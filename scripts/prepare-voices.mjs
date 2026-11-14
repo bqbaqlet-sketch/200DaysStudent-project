@@ -13,7 +13,7 @@ function replaceOne(pattern,replacement,label){
 }
 const voices='const characterVoices=Object.freeze({'+Object.entries(manifest.characters).map(([name,value])=>JSON.stringify(name)+':Object.freeze('+JSON.stringify(value.profile)+')').join(',')+'});';
 replaceOne(/const characterVoices=Object\.freeze\(\{[\s\S]*?\}\);/,()=>voices,'voice profiles');
-for(const [character,constant] of [['medvedev','medvedevDialogue'],['larisa','director110Dialogue']]){
+for(const [character,constant] of [['medvedev','medvedevDialogue'],['larisa','director110Dialogue'],['irina','irinaDialogue'],['mom','apartmentMomDialogue']]){
  const dialogue=buildCharacterDialogue(root,character,manifest);
  replaceOne(new RegExp('const '+constant+'=[^\\r\\n]*;'),()=> 'const '+constant+'='+JSON.stringify(dialogue)+';',constant);
  console.log(character+': '+Object.entries(dialogue).map(([id,line])=>id+' '+line.ms+' ms').join(', '));

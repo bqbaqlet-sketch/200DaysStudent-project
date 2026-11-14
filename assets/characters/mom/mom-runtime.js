@@ -1,8 +1,8 @@
 const apartmentMomSchedule=[
  [0,'sleep','Спит'],
  [7*60,'bathroom','В ванной'],
- [7*60+20,'cook','Готовит завтрак'],
- [7*60+50,'eat','Завтракает'],
+ [7*60+10,'cook','Готовит завтрак'],
+ [7*60+20,'eat','Завтракает'],
  [8*60+15,'rest','Отдыхает в гостиной'],
  [11*60+45,'cook','Готовит обед'],
  [12*60+30,'eat','Обедает'],
@@ -71,11 +71,11 @@ function createApartmentMomProps(anchor,television){
 
  const tableBounds=[-3.615,-4.53,-2.895,-3.53,.40,.47];
  const tv=createApartmentTelevision(television),remote=createApartmentRemote(anchor);
- function update(action,settled,time){
+ function update(action,settled,time,sleeping=0){
   pan.visible=action==='cook';meal.visible=action==='eat';
   spoon.visible=pan.visible||meal.visible;
   food.rotation.y=.18*Math.sin(time*3.2);
-  duvet.visible=action==='sleep'&&settled;
+  duvet.visible=action==='sleep'&&settled||sleeping>.72;
   duvet.position.y=.705+.003*Math.sin(time*1.7);
 
  }
@@ -84,8 +84,9 @@ function createApartmentMomProps(anchor,television){
 
 function buildApartmentMom(scene,floorScale,door,television){
  const anchor=new THREE.Group();anchor.scale.set(1/floorScale,1,1/floorScale);scene.add(anchor);
- const model=buildClassroomCharacter(apartmentMomAsset,'apartment-mom',.822,1.12,undefined,{phase:.08,armSwing:.68,bodySway:.72});
- const {root,pose,standingHeight,cycleLength}=model;
+ const model=buildClassroomCharacter(apartmentMomAsset,'apartment-mom',.822,.94);
+ const {root,standingHeight,cycleLength}=model,locomotion=createMomLocomotion(model),pose=locomotion.pose;
+ root.userData={characterId:'apartment-mom',locomotion:locomotion.style,stride:cycleLength};
  root.scale.x=1;anchor.add(root);root.updateWorldMatrix(true,true);
  model.mesh.material.map.encoding=THREE.sRGBEncoding;model.mesh.material.emissive.setHex(0x0b0907);
  const eyes=buildApartmentMomEyes(model,apartmentMomEyeProfile);
@@ -95,13 +96,13 @@ function buildApartmentMom(scene,floorScale,door,television){
  const hub=[0,-.65],bathOutside=[-.64,2.04],bathInside=[-2.4,2.04];
  const stations={
   cook:{route:[[.90,1.20],[3.7665,1.09]],yaw:Math.PI},
-  eat:{route:[[.90,1.45],[1.92,1.58],[2.27,2.91]],yaw:Math.PI/2,
+  eat:{route:[[.90,1.45],[1.92,1.58],[2.7925,2.35]],yaw:Math.PI/2,
    seat:{x:2.7925,z:3.007,height:.593,yaw:Math.PI/2,sitting:1,lean:.06}},
    sofa:{route:[[-1.84,-1.64],[-3.97,-2.94],[-4.18,-4.00]],yaw:Math.PI/2,
     seat:{x:-4.64,z:-4.00,height:.644,yaw:Math.PI/2,sitting:1,lean:-.045,footLock:1}},
   bedroom:{route:[[1.70,-2.40],[3.13,-5.47]],yaw:-Math.PI/2,
-   edge:{x:3.54,z:-5.47,yaw:-Math.PI/2,height:.765,sitting:1,lean:.07},
-   bed:{x:3.82,z:-4.98,y:.815,pitch:-Math.PI/2,yaw:0,height:standingHeight,sitting:0,lean:0}},
+   edge:{x:3.54,z:-5.47,yaw:-Math.PI/2,height:.765,sitting:1,lean:.07,bedSupport:.65},
+   bed:{x:3.82,z:-4.98,y:.815,pitch:-Math.PI/2,yaw:0,height:standingHeight,sitting:0,lean:0,bedRest:1}},
   bathroom:{route:[[0,1.85],bathOutside],yaw:-Math.PI/2}
  };
  const zone={cook:'cook',eat:'eat',rest:'sofa',tv:'sofa',sleep:'bedroom',bathroom:'bathroom'};
@@ -126,15 +127,18 @@ function buildApartmentMom(scene,floorScale,door,television){
    const yaw=turnDelta(a.yaw,b.yaw),fromState=sequence.state();
    sequence.clip(seconds,t=>{
     const k=ease(t),pitch=mix(a.pitch??0,b.pitch??0,k),height=mix(a.height??standingHeight,b.height??standingHeight,k);
-    const hipLift=bed?mix((a.y??0)+(a.height??standingHeight)*Math.cos(a.pitch??0),
-     (b.y??0)+(b.height??standingHeight)*Math.cos(b.pitch??0),k)-height*Math.cos(pitch):mix(a.y??0,b.y??0,k);
-    return {...fromState,x:mix(a.x,b.x,k),z:mix(a.z,b.z,k),yaw:a.yaw+yaw*k,height,
+    const rotation=new THREE.Euler(pitch,a.yaw+yaw*k,0,'YXZ'),point=new THREE.Vector3(mix(a.x,b.x,k),mix(a.y??0,b.y??0,k),mix(a.z,b.z,k));
+    if(bed){
+     const hip=state=>new THREE.Vector3(0,state.height??standingHeight,apartmentMomAsset.joints[0][2][2]).applyEuler(new THREE.Euler(state.pitch??0,state.yaw,0,'YXZ')).add(new THREE.Vector3(state.x,state.y??0,state.z));
+     point.copy(hip(a)).lerp(hip(b),k).sub(new THREE.Vector3(0,height,apartmentMomAsset.joints[0][2][2]).applyEuler(rotation));
+    }
+    return {...fromState,x:point.x,z:point.z,yaw:a.yaw+yaw*k,height,
      sitting:mix(a.sitting??0,b.sitting??0,k),lean:mix(a.lean??0,b.lean??0,k)+.14*Math.sin(Math.PI*t),
-      y:hipLift,pitch,footLock:a===stations.sofa.seat||b===stations.sofa.seat?1:0};
+      y:point.y,pitch,bedSupport:mix(a.bedSupport??0,b.bedSupport??0,k),bedRest:mix(a.bedRest??0,b.bedRest??0,k),footLock:a===stations.sofa.seat||b===stations.sofa.seat?1:0};
    });
    sequence.setPosition({x:b.x,z:b.z,yaw:b.yaw});
   }
-  function follow(points,speed=1.22){
+  function follow(points,speed=1.06){
    const start=sequence.state(),first=points.find(([x,z])=>Math.hypot(x-start.x,z-start.z)>.01);
    if(!first)return;
    sequence.turn(Math.atan2(first[0]-start.x,first[1]-start.z));
@@ -174,8 +178,15 @@ function buildApartmentMom(scene,floorScale,door,television){
    });
   }
 
+  function reclined(pitch,sitting,bedRest){
+   const height=standingHeight,hip=new THREE.Vector3(3.82,.815,-5.80),offset=new THREE.Vector3(0,height,apartmentMomAsset.joints[0][2][2]).applyEuler(new THREE.Euler(pitch,0,0,'YXZ')),position=hip.sub(offset);
+   return {x:position.x,y:position.y,z:position.z,pitch,yaw:0,height,sitting,lean:.025,bedRest,bedSupport:(1-bedRest)*.45};
+  }
   if(previous==='tv')pressRemote(false);
-  if(from.bed){changePose(from.bed,from.edge,1.6,true);changePose(from.edge,standing(from),.98)}
+  if(from.bed){
+   events.wakeStart=sequence.duration;changePose(from.bed,reclined(-.58,.56,.35),1.35,true);changePose(reclined(-.58,.56,.35),from.edge,1.55,true);
+   sequence.clip(.30,()=>({...from.edge}));changePose(from.edge,standing(from),1.30);events.wakeEnd=sequence.duration;
+  }
    else if(from.seat)changePose(from.seat,standing(from),from===stations.sofa?1.65:1.12);
   else if(previous==='bathroom')crossBathroom(false);
 
@@ -198,7 +209,11 @@ function buildApartmentMom(scene,floorScale,door,television){
   if(action==='bathroom')crossBathroom(true);
   else{
    sequence.turn(to.yaw);
-   if(to.bed){changePose(standing(to),to.edge,1.10);changePose(to.edge,to.bed,1.90,true)}
+   if(to.bed){
+    events.bedSitAt=sequence.duration;changePose(standing(to),to.edge,1.35);
+    events.bedReclineAt=sequence.duration;changePose(to.edge,reclined(-.55,.60,.25),1.35,true);changePose(reclined(-.55,.60,.25),reclined(-1.18,.20,.70),1.35,true);changePose(reclined(-1.18,.20,.70),to.bed,1.0,true);
+    sequence.clip(.65,t=>({...to.bed,headPitch:.035*Math.sin(Math.PI*t),bedRest:1}));events.bedSettledAt=sequence.duration;
+   }
     else if(to.seat){
      if(action==='tv')pressRemote(true,standing(to));
      events.sitStart=sequence.duration;changePose(standing(to),to.seat,to===stations.sofa?1.75:1.35);events.sitEnd=sequence.duration;
@@ -287,9 +302,16 @@ function buildApartmentMom(scene,floorScale,door,television){
     if(aiming){const target=root.worldToLocal(tvPosition.clone()),angle=Math.atan2(target.x,target.z),turn=THREE.MathUtils.clamp(angle*.28,-.34,.34);torsoTurn=mix(torsoTurn,turn,aiming);look=mix(look,THREE.MathUtils.clamp(angle-turn,-.90,.90),aiming);headPitch=mix(headPitch,-.04,aiming)}
    }
   const sleeping=THREE.MathUtils.clamp(-(sample.pitch??0)/(Math.PI/2),0,1);
+  if(sample.bedSupport>.01&&!handTargets){
+   root.updateWorldMatrix(true,false);const brace=root.worldToLocal(new THREE.Vector3(3.31,.78,-5.46));
+   handTargets=[{x:brace.x,y:brace.y,z:brace.z,flex:.08,weight:sample.bedSupport},{x:.12,y:sample.height+.12,z:.17,flex:.06,weight:sample.bedSupport}];
+  }else if((sample.bedRest>.01||activity==='sleep')&&!handTargets){
+   handTargets=[-1,1].map(sign=>({x:sign*.11,y:standingHeight+.03,z:.065,flex:.04,weight:activity==='sleep'?1:sample.bedRest}));
+  }
    pose({...sample,time,look,headPitch,torsoTurn,leanSide,handTargets,sleeping});
    if(sample.footLock){const k=ease(sample.sitting??0),feet=sofaFeet.map((point,i)=>point.map((v,j)=>mix(v,seatedFeet[i][j],k)));applyApartmentMomFeet(model,anchor,feet,stations.sofa.yaw)}
    if(remoteWeight)props.remote.orientHand(root,remoteWeight);
+   orientMomSleepingHands(model,activity==='sleep'?1:ease(((sample.bedRest??0)-.55)/.45));
    eyes.sample(time,sleeping);
   if(handTargets&&(activity==='cook'||activity==='eat')){
    root.updateWorldMatrix(true,false);
@@ -298,14 +320,15 @@ function buildApartmentMom(scene,floorScale,door,television){
    props.moveSpoon(root.localToWorld(gripPoint),root.localToWorld(tipPoint));
   }
    props.remote.update(root,held,remotePosition,pressing);
-  props.update(activity,settled,time);
+  props.update(activity,settled,time,sleeping);
   const watching=slot.action==='tv'?next>=events.powerOnAt:previous==='tv'&&next<events.powerOffAt;
   const tvIndex=apartmentMomSchedule.findIndex(item=>item.action==='tv');
   const onAt=transitions[tvIndex].events.powerOnAt;
   const contentSeconds=(local-apartmentMomSchedule[tvIndex].minute*REAL_MS_PER_GAME_MINUTE)/1000-onAt;
   props.tv.update(watching,Math.max(0,contentSeconds),day,seek);
-   snapshot={action:slot.action,activity,elapsed:next,duration:track.sequence.duration,settled,held,aiming,pressing,sitting:sample.sitting??0,height:sample.height,footLock:!!sample.footLock,position:root.position.toArray(),events:{...events},gripError:props.remote.state.gripError};
+   snapshot={action:slot.action,activity,elapsed:next,duration:track.sequence.duration,settled,held,aiming,pressing,sitting:sample.sitting??0,height:sample.height,footLock:!!sample.footLock,position:root.position.toArray(),events:{...events},gripError:props.remote.state.gripError,walking:sample.walking??0,gait:sample.gait??0,sleeping,walkStyle:locomotion.style};
+   momFamily.updateHome(clockMs,{model,state:snapshot});
  }
   return {name:'Мама',model,eyes,props,stations,schedule:apartmentMomSchedule,get activity(){return activity},get state(){return snapshot},
-   get television(){return props.tv},get remote(){return props.remote.mesh},update};
+   get television(){return props.tv},get remote(){return props.remote.mesh},locomotion,update};
 }

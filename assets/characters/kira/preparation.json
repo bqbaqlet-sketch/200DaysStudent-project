@@ -1,0 +1,20 @@
+{
+  "characterId": "kira-108",
+  "characterName": "Кира",
+  "sourceArchive": "a0874b42-010e-43d6-ae54-210f7e0f7808.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "03048cc3cb0a1f5789072626cc9ffdd5151ce5007207a79837cb9c10c9b6b152",
+  "reference": "reference.jpg",
+  "sourceTriangles": 1000000,
+  "triangles": 40000,
+  "vertices": 24580,
+  "joints": 15,
+  "height": 1.7,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0.0015439435373991728,
+  "packedGeometryBytes": 756180
+}

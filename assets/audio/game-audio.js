@@ -217,7 +217,7 @@ function createGameAudio(){
   if(/College|^(enter|exit|exitApartment)$/.test(action))play('door-open',{volume:.44});
   else if(action==='wardrobe')play('wardrobe',{volume:.42});
   else if(action==='outfit')play('cloth',{volume:.65});
-  else if(['busSeat','playUse','playExit'].includes(action))play('chair',{volume:.30});
+  else if(['busSeat','playUse','playExit','diningSit','diningExit'].includes(action))play('chair',{volume:.30});
  }
  function synthesize(){
   const makeNoise=(name,duration,filter,decay=0)=>{

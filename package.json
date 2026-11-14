@@ -55,7 +55,19 @@
     "prepare:map-ru": "node scripts/prepare-map-ru.mjs",
     "test:map-ru": "node .preview/check-map-russian.cjs",
     "prepare:world-audio": "node scripts/prepare-world-audio.mjs",
-    "test:world-audio": "node .preview/check-world-audio.cjs"
+    "test:world-audio": "node .preview/check-world-audio.cjs",
+    "prepare:irina": "node scripts/prepare-irina.mjs && node scripts/sync-irina.mjs",
+    "sync:irina": "node scripts/sync-irina.mjs",
+    "test:irina": "node .preview/check-irina.cjs",
+    "prepare:mom-family": "node scripts/prepare-mom-snore.mjs && node scripts/prepare-mom.mjs && node scripts/sync-player-runtime.mjs && node scripts/sync-mom-family.mjs && node scripts/prepare-main-menu.mjs && node scripts/prepare-voices.mjs",
+    "test:mom-family": "node .preview/check-mom-family.cjs",
+    "prepare:kira": "node scripts/prepare-kira.mjs && node scripts/fit-kira-eyes.cjs && node scripts/sync-kira.mjs",
+    "sync:kira": "node scripts/sync-kira.mjs",
+    "test:kira": "node .preview/check-kira.cjs",
+    "prepare:ksyusha": "node scripts/prepare-ksyusha.mjs && node scripts/fit-ksyusha-eyes.cjs && node scripts/sync-ksyusha.mjs && node scripts/sync-female-motion.mjs",
+    "sync:ksyusha": "node scripts/sync-ksyusha.mjs && node scripts/sync-female-motion.mjs",
+    "sync:female-motion": "node scripts/sync-female-motion.mjs",
+    "test:ksyusha": "node .preview/check-ksyusha.cjs"
   },
   "engines": {
     "node": ">=20"

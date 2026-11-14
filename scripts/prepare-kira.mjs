@@ -1,0 +1,73 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import * as THREE from 'three';
+import {MeshoptSimplifier} from 'meshoptimizer';
+import {createCanvas,loadImage} from '@napi-rs/canvas';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),out=path.join(root,'assets/characters/kira');
+const source=fs.readFileSync(path.join(out,'source/original.glb'));
+const jsonBytes=source.readUInt32LE(12),g=JSON.parse(source.subarray(20,20+jsonBytes)),bin=source.subarray(28+jsonBytes);
+function access(id){
+ const a=g.accessors[id],view=g.bufferViews[a.bufferView],Type={5126:Float32Array,5125:Uint32Array,5123:Uint16Array}[a.componentType],width={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type];
+ if(!Type||!width||view.byteStride&&view.byteStride!==width*Type.BYTES_PER_ELEMENT)throw Error('Unsupported Kira accessor');
+ return new Type(bin.buffer,bin.byteOffset+(view.byteOffset??0)+(a.byteOffset??0),a.count*width);
+}
+const node=g.nodes.find(n=>n.mesh!==undefined),primitive=g.meshes[node.mesh].primitives[0];
+const position=Float32Array.from(access(primitive.attributes.POSITION)),normal=Float32Array.from(access(primitive.attributes.NORMAL)),uv=Float32Array.from(access(primitive.attributes.TEXCOORD_0)),index=Uint32Array.from(access(primitive.indices));
+const height=1.70,bounds=new THREE.Box3(),point=new THREE.Vector3();
+for(let i=0;i<position.length;i+=3)bounds.expandByPoint(point.fromArray(position,i));
+const scale=height/(bounds.max.y-bounds.min.y),centerX=(bounds.min.x+bounds.max.x)/2;
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+for(let i=0;i<position.length;i+=3){
+ const x=(position[i]-centerX)*scale,y=(position[i+1]-bounds.min.y)*scale,z=position[i+2]*scale;
+ // A very small cheek/chin correction keeps the reference's natural proportions.
+ const chin=(1-smooth(1.45,1.50,y))*smooth(1.415,1.45,y)*smooth(.018,.055,z);
+ position[i]=x*(1-.025*chin);position[i+1]=y;position[i+2]=z;
+}
+const attributes=new Float32Array(position.length/3*5);
+for(let i=0;i<position.length/3;i++)attributes.set([...normal.subarray(i*3,i*3+3),...uv.subarray(i*2,i*2+2)],i*5);
+await MeshoptSimplifier.ready;
+const [simplified,error]=MeshoptSimplifier.simplifyWithAttributes(index,position,3,attributes,5,[.40,.40,.40,.9,.9],null,40000*3,.012,['Regularize']);
+const [remap,count]=MeshoptSimplifier.compactMesh(simplified);if(count>=65536)throw Error('Kira exceeds packed vertex limit');
+const pp=new Float32Array(count*3),nn=new Float32Array(count*3),uu=new Float32Array(count*2);
+for(let i=0;i<remap.length;i++){const destination=remap[i];if(destination===0xffffffff)continue;pp.set(position.subarray(i*3,i*3+3),destination*3);nn.set(normal.subarray(i*3,i*3+3),destination*3);uu.set(uv.subarray(i*2,i*2+2),destination*2);}
+// Smooth close facial normals across UV seams, keeping lips, brows and silhouette.
+const face=[];
+for(let i=0;i<count;i++)if(pp[i*3+1]>1.43&&pp[i*3+1]<1.64&&Math.abs(pp[i*3])<.093&&pp[i*3+2]>.035)face.push(i);
+for(const i of face){
+ const average=new THREE.Vector3(),p=point.fromArray(pp,i*3);
+ for(const j of face){const d=p.distanceToSquared(new THREE.Vector3().fromArray(pp,j*3));if(d<.008**2)average.addScaledVector(new THREE.Vector3().fromArray(nn,j*3),Math.exp(-d/(2*.0035**2)));}
+ if(average.lengthSq())new THREE.Vector3().fromArray(nn,i*3).lerp(average.normalize(),.55).normalize().toArray(nn,i*3);
+}
+const material=g.materials[primitive.material],pbr=material.pbrMetallicRoughness,maps={};
+for(const [key,id] of Object.entries({color:pbr.baseColorTexture.index,normal:material.normalTexture.index,surface:pbr.metallicRoughnessTexture.index})){
+ const view=g.bufferViews[g.images[g.textures[id].source].bufferView],image=await loadImage(bin.subarray(view.byteOffset??0,(view.byteOffset??0)+view.byteLength));
+ const size=key==='color'?1536:1024,canvas=createCanvas(size,size);canvas.getContext('2d').drawImage(image,0,0,size,size);
+ const bytes=await canvas.encode('webp',key==='color'?95:93);fs.writeFileSync(path.join(out,key+'.webp'),bytes);maps[key]='data:image/webp;base64,'+bytes.toString('base64');
+}
+const joints=[['hips',-1,[0,.865,-.013]],['body',0,[0,1.025,-.013]],['head',1,[0,1.472,.005]],
+ ['armL',1,[-.178,1.345,-.007]],['elbowL',3,[-.418,1.330,-.007]],['handL',4,[-.657,1.315,.013]],
+ ['thighL',0,[-.088,.860,-.013]],['shinL',6,[-.100,.470,.006]],['footL',7,[-.105,.093,.018]],
+ ['armR',1,[.178,1.345,-.007]],['elbowR',9,[.418,1.330,-.007]],['handR',10,[.657,1.315,.013]],
+ ['thighR',0,[.088,.860,-.013]],['shinR',12,[.100,.470,.006]],['footR',13,[.105,.093,.018]]];
+const si=new Uint8Array(count*4),sw=new Uint8Array(count*4);
+for(let i=0;i<count;i++){
+ const x=pp[i*3],y=pp[i*3+1],ax=Math.abs(x),right=x>0,weights=new Map(),add=(id,w)=>weights.set(id,(weights.get(id)??0)+w);
+ // The source is a T pose. Include the thumb and the lower sleeve in the arm;
+ // excluding them by shoulder height would leave spikes anchored to the torso.
+ const arm=smooth(.16,.245,ax)*smooth(1.12,1.20,y)*(1-smooth(1.43,1.48,y));
+ if(arm>.0001){const elbow=smooth(.36,.48,ax),hand=smooth(.615,.695,ax),base=right?9:3;add(1,1-arm);add(base,arm*(1-elbow));add(base+1,arm*elbow*(1-hand));add(base+2,arm*elbow*hand);}
+ else if(y<.90){const leg=1-smooth(.83,.92,y),knee=1-smooth(.42,.52,y),foot=1-smooth(.105,.19,y),side=smooth(-.040,.040,x);add(0,1-leg);for(const [base,s] of [[6,1-side],[12,side]]){add(base,leg*s*(1-knee));add(base+1,leg*s*knee*(1-foot));add(base+2,leg*s*knee*foot);}}
+ else{const head=smooth(1.43,1.49,y),body=smooth(.89,1.04,y);add(0,(1-body)*(1-head));add(1,body*(1-head));add(2,head);}
+ const list=[...weights].filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]).slice(0,4),sum=list.reduce((n,[,w])=>n+w,0);let total=0;
+ list.forEach(([id,w],j)=>{si[i*4+j]=id;sw[i*4+j]=Math.round(w/sum*255);total+=sw[i*4+j]});sw[i*4]+=255-total;
+}
+const chunks=[];let packedBytes=0;
+for(const array of [Int16Array.from(pp,v=>Math.round(v*12000)),Int8Array.from(nn,v=>Math.round(Math.max(-1,Math.min(1,v))*127)),Uint16Array.from(uu,v=>Math.round(Math.max(0,Math.min(1,v))*65535)),si,sw,Uint16Array.from(simplified)]){
+ const b=Buffer.from(array.buffer,array.byteOffset,array.byteLength);chunks.push(b);packedBytes+=b.length;const pad=(4-packedBytes%4)%4;if(pad){chunks.push(Buffer.alloc(pad));packedBytes+=pad;}
+}
+const asset={vertices:count,indexCount:simplified.length,joints,mesh:Buffer.concat(chunks).toString('base64'),maps,armBindCorrection:true,restHandsInLap:true};
+fs.writeFileSync(path.join(out,'kira-asset.json'),JSON.stringify(asset));
+const metadata={characterId:'kira-108',characterName:'Кира',sourceArchive:'a0874b42-010e-43d6-ae54-210f7e0f7808.zip',source:'source/original.glb',sourceSha256:createHash('sha256').update(source).digest('hex'),reference:'reference.jpg',sourceTriangles:index.length/3,triangles:simplified.length/3,vertices:count,joints:joints.length,height,textureSizes:{color:1536,normal:1024,surface:1024},simplificationError:error,packedGeometryBytes:packedBytes};
+fs.writeFileSync(path.join(out,'preparation.json'),JSON.stringify(metadata,null,2)+'\n');console.log(JSON.stringify(metadata,null,2));

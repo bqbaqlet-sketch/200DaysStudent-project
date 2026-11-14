@@ -118,11 +118,11 @@ function createGameFrontEnd(){
  function resume(){phase='game';root.dataset.screen='game';panel.hidden=true;currentPanel=null;start.style.display='none';clockFrame=null;last=performance.now();resetInput();}
  function pause(){
   if(phase!=='game')return;
-  timeControls.close();phase='pause';root.dataset.screen='pause';resetInput();clockFrame=null;gameAudio?.pause();
+  timeControls.close();phase='pause';root.dataset.screen='pause';resetInput();clockFrame=null;gameAudio?.pause();momFamily.pause();
   if(!activeWorld.playground)activeWorld.pauseMedia?.();showPanel('pause','game');
  }
  function returnToMenu(){
-  if(!activeWorld.playground)activeWorld.pauseMedia?.();timeControls.close();gameAudio?.pause();stopMusic(true);enterMenu();
+  if(!activeWorld.playground)activeWorld.pauseMedia?.();timeControls.close();gameAudio?.pause();momFamily.pause();stopMusic(true);enterMenu();
  }
  document.getElementById('gameMenu').onclick=pause;document.getElementById('resumeGame').onclick=resume;document.getElementById('returnMainMenu').onclick=returnToMenu;
  function resetTrip(){
@@ -133,6 +133,8 @@ function createGameFrontEnd(){
   if(!['story','tester'].includes(mode))throw Error('Unknown game mode');
   stopMusic(true);resetInput();timeControls.close();panel.hidden=true;currentPanel=null;intro.hidden=true;start.style.display='none';
   phase='launching';gameMode=mode;root.dataset.mode=mode;root.dataset.screen='chapter';
+  irinaAttendance.reset();
+  momFamily.reset();
   playerClothing.equipped='casual';playerClothing.stored='uniform';playerAvatar.setOutfit('casual');
   resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
   gameTime.set(1,mode==='story'?6:7,mode==='story'?55:30);
@@ -166,7 +168,7 @@ function createGameFrontEnd(){
  addEventListener('keydown',event=>{
   if(phase==='game'){
    if(gameMode==='story'&&['KeyF','KeyL','KeyT'].includes(event.code)){event.preventDefault();event.stopImmediatePropagation();return;}
-   if(event.code==='Escape'&&!event.repeat&&!timeControls.opened&&!choicesOpen()&&!activeWorld.playground?.occupied){event.preventDefault();event.stopImmediatePropagation();pause();}return;
+   if(event.code==='Escape'&&!event.repeat&&!timeControls.opened&&!choicesOpen()&&!activeWorld.playground?.occupied&&!activeWorld.dining?.occupied){event.preventDefault();event.stopImmediatePropagation();pause();}return;
   }
   // Let form controls receive their native keyboard actions. Their bubbling
   // events stop at the panel, before the game's movement listeners on window.

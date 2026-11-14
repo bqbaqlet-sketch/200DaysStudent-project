@@ -15,6 +15,7 @@ function createTimeControls(){
  }
  function open(){
   if(gameMode!=='tester')return;
+  if(activeWorld.dining?.occupied){showNotice('Сначала встаньте из-за стола');return;}
   if(opened||document.hidden||sh>sw||document.getElementById('start').style.display!=='none')return;
   previousFocus=document.activeElement;resetInput();doorPointer=transitionPointer=null;closeDoorChoices();
   // Home's pauseMedia also advances ride physics on resume; keep those frozen here.

@@ -1,0 +1,20 @@
+{
+  "characterId": "ksyusha-108",
+  "characterName": "Ксюша",
+  "sourceArchive": "b769fb69-1fa7-4d14-9915-1261732d1c10.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "9cdb4a5964328303246d36bd10f951b350108dfd3a3ea9ad48a119d0d1611622",
+  "reference": "reference.jpg",
+  "sourceTriangles": 8777,
+  "triangles": 8709,
+  "vertices": 5884,
+  "joints": 15,
+  "height": 1.68,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 175820
+}

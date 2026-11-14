@@ -23,7 +23,7 @@ function applyPlaygroundFeet(model,targets){
  }
 }
 function playerGripFrame(side,profile){
- const forward=new THREE.Vector3(side*.64,-.768,0).normalize(),normal=new THREE.Vector3(side*.768,.64,0).normalize(),width=new THREE.Vector3(0,0,1),radius=profile==='chain'?.018:.035;
+ const forward=new THREE.Vector3(side*.64,-.768,0).normalize(),normal=new THREE.Vector3(side*.768,.64,0).normalize(),width=new THREE.Vector3(0,0,1),radius=profile==='spoon'?.024:profile==='chain'?.018:.035;
  return {forward,normal,width,radius,center:forward.clone().multiplyScalar(.072).addScaledVector(normal,-radius).addScaledVector(width,.006)};
 }
 function playerClosedHands(geometry,profile){
@@ -31,13 +31,13 @@ function playerClosedHands(geometry,profile){
  // bind space; keep the texture, wrist, skin weights and the original open mesh.
  const result=geometry.clone(),position=result.attributes.position,point=new THREE.Vector3(),smooth=THREE.MathUtils.smoothstep;
  for(let i=0;i<position.count;i++){
-  const x=position.getX(i),side=Math.sign(x);if(Math.abs(x)<.62)continue;
+  const x=position.getX(i),side=Math.sign(x);if(Math.abs(x)<.62||profile==='spoon'&&side<0)continue;
   const wrist=playerCharacterAsset.joints[side<0?5:11][2],frame=playerGripFrame(side,profile);
   point.set(x-wrist[0],position.getY(i)-wrist[1],position.getZ(i)-wrist[2]);
-  const u=point.dot(frame.forward),v=point.z,w=point.dot(frame.normal),hinge=.072-.012*smooth(-v,.025,.055),angle=Math.min(2.7,Math.max(0,u-hinge)/frame.radius);
+  const u=point.dot(frame.forward),v=point.z,w=point.dot(frame.normal),hinge=.072-.012*smooth(-v,.025,.055),angle=Math.min(profile==='spoon'?1.65:2.7,Math.max(0,u-hinge)/frame.radius);
   let bentU=angle?hinge+(frame.radius+w)*Math.sin(angle):u,bentW=angle?(frame.radius+w)*Math.cos(angle)-frame.radius:w,bentV=v;
   const thumb=smooth(v,.040,.063)*(1-smooth(u,.060,.083))*smooth(u,.006,.026);
-  if(thumb>0){const radius=profile==='chain'?.019:.027,a=Math.min(2.5,Math.max(0,v-.035)/radius);bentV=THREE.MathUtils.lerp(bentV,.035+(radius+w)*Math.sin(a),thumb);bentW=THREE.MathUtils.lerp(bentW,(radius+w)*Math.cos(a)-radius,thumb);bentU+=thumb*.024;}
+  if(thumb>0){const radius=profile==='spoon'?.023:profile==='chain'?.019:.027,a=Math.min(profile==='spoon'?1.6:2.5,Math.max(0,v-.035)/radius);bentV=THREE.MathUtils.lerp(bentV,.035+(radius+w)*Math.sin(a),thumb);bentW=THREE.MathUtils.lerp(bentW,(radius+w)*Math.cos(a)-radius,thumb);bentU+=thumb*.024;}
   point.copy(frame.forward).multiplyScalar(bentU).addScaledVector(frame.normal,bentW).addScaledVector(frame.width,bentV).add(new THREE.Vector3(...wrist));
   position.setXYZ(i,point.x,point.y,point.z);
  }
@@ -63,6 +63,10 @@ function applyPlaygroundGrips(model,grips){
   upperTurn.multiply(upperRoll);lowerTurn.premultiply(upperRoll.clone().invert());
   arm.quaternion.copy(upperTurn);elbow.quaternion.copy(lowerTurn);hand.quaternion.copy(upperTurn.clone().multiply(lowerTurn).invert().multiply(handTurn));
  }
+}
+function applyPlayerHandRotations(model,rotations){
+ if(!rotations)return;model.root.updateWorldMatrix(true,false);const rootTurn=model.root.getWorldQuaternion(new THREE.Quaternion());
+ for(const [i,side]of ['L','R'].entries())if(rotations[i]){const hand=model.names['hand'+side];hand.parent.updateWorldMatrix(true,false);hand.quaternion.copy(hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rootTurn).multiply(rotations[i]));}
 }
 function createWardrobeGarment(outfit){
  const asset=outfit==='uniform'?playerUniformAsset:playerCharacterAsset;
@@ -172,7 +176,7 @@ function createPlayerAvatar(){
   const changed=world!==activeWorld;
   if(changed){anchor.parent?.remove(anchor);activeWorld.scene.add(anchor);world=activeWorld;previous.copy(C.position);walking=0;lastSpeed=0;}
   C.updateMatrixWorld();C.getWorldDirection(direction);const desiredYaw=Math.atan2(direction.x,direction.z);
-  const activity=activeWorld.playground?.avatarPose,activityChanged=!!activity!==wasPlayground,rider=busTransit?.rider,seatTarget=rider?.seated?1:0;
+  const activity=activeWorld.dining?.avatarPose||activeWorld.playground?.avatarPose,activityChanged=!!activity!==wasPlayground,rider=busTransit?.rider,seatTarget=rider?.seated?1:0;
   sitting=activity?(activity.sitting||0):changed||activityChanged?seatTarget:THREE.MathUtils.lerp(sitting,seatTarget,1-Math.exp(-dt*10));
   const distance=Math.hypot(C.position.x-previous.x,C.position.z-previous.z),teleported=distance>1.2;
   const moving=!activity&&!activityChanged&&!fly&&!rider?.motion&&distance>.00002&&!teleported&&!changed&&sitting<.1;
@@ -192,11 +196,11 @@ function createPlayerAvatar(){
   rotation.setFromAxisAngle(new THREE.Vector3(0,1,0),bodyYaw);matrix.compose(worldPosition,rotation,unit);
   world.scene.updateWorldMatrix(true,false);anchor.matrix.copy(world.scene.matrixWorld).invert().multiply(matrix);anchor.matrixWorldNeedsUpdate=true;
   model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045,leanSide:activity?.leanSide||0,handTargets:activity?.hands,look:THREE.MathUtils.clamp(headTurn,-.75,.75),headPitch:THREE.MathUtils.clamp(-C.rotation.x,-.65,.60)});
-  setGrip(activity?.grips?.[0]?.profile);applyPlaygroundGrips(model,activity?.grips);applyPlaygroundFeet(model,activity?.feet);eyes.sample(now);shadow.visible=!activity&&!fly&&sitting<.15;wasPlayground=!!activity;
+  setGrip(activity?.handProfile||activity?.grips?.find(grip=>grip)?.profile);applyPlaygroundGrips(model,activity?.grips);applyPlayerHandRotations(model,activity?.handRotations);applyPlaygroundFeet(model,activity?.feet);eyes.sample(now);shadow.visible=!activity&&!fly&&sitting<.15;wasPlayground=!!activity;
   previous.copy(C.position);anchor.updateWorldMatrix(true,true);
  }
  setOutfit(playerClothing.equipped);
- return {root:anchor,model,eyes,firstPersonMesh,update,setOutfit,get outfit(){return outfit},get uniformMesh(){return uniformMesh},get uniformFirstPerson(){return uniformFirstPerson},get neckMesh(){return neckMesh},get state(){return {location:world===activeWorld?currentLocation:null,gait,walking,sitting,speed:lastSpeed,bodyYaw,outfit,activity:activeWorld.playground?.rider?.unit.id||null};}};
+  return {root:anchor,model,eyes,firstPersonMesh,update,setOutfit,get outfit(){return outfit},get uniformMesh(){return uniformMesh},get uniformFirstPerson(){return uniformFirstPerson},get neckMesh(){return neckMesh},get state(){return {location:world===activeWorld?currentLocation:null,gait,walking,sitting,speed:lastSpeed,bodyYaw,outfit,activity:activeWorld.dining?.occupied?'kitchen-dining':activeWorld.playground?.rider?.unit.id||null};}};
 }
 // Planar reflection adapted from Three.js r128 examples/js/objects/Reflector.js
 // (Three.js contributors, MIT). One extra scene pass, only when facing the mirror.

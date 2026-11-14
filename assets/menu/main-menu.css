@@ -32,8 +32,9 @@ html[data-mode="story"] #gameMenu{top:calc(10px + var(--st))}html[data-mode="sto
 @media(max-height:350px){.menuBrand svg{display:none}.menuBrand h1{font-size:27px}.brandRule{margin-top:4px}.menuBrand{margin-bottom:3px}#start .menuAction{min-height:44px;padding-top:3px;padding-bottom:3px}.menuLabel{font-size:19px}.primary .menuLabel{font-size:24px}#start .menuAction small{font-size:9px}.menuActions{width:230px}#menuSoundLabel{display:none}}
 @media(max-width:650px) and (orientation:portrait){.menuActions{width:280px}.menuBrand h1{font-size:35px}.menuShade{background:#0b1421b8}}
 @media(prefers-reduced-motion:reduce){#studioLogo,.menuAction{transition:none!important}}
-/* END MAIN_MENU_STYLE */
+
 
 /* Keep all three audio controls visible on short landscape phone screens. */
 @media(max-height:540px){.musicSetting{font-size:15px;line-height:1.3}#menuMusicVolume,#gameEffectsVolume,#gameAmbienceVolume{margin:0 0 1px}[data-menu-panel="settings"] .menuHelp{font-size:12px;line-height:1.3;margin:6px 0}[data-menu-panel="settings"] .musicCredit{font-size:10px;line-height:1.3;margin-top:8px}.menuDialogHeading{margin-bottom:6px}}
 @media(max-height:350px){[data-menu-panel="settings"] .menuHelp,[data-menu-panel="settings"] .musicCredit{display:none}}
+/* END MAIN_MENU_STYLE */

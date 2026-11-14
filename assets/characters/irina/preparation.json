@@ -1,0 +1,18 @@
+{
+  "source": "source/base_basic_pbr.glb",
+  "sourceArchive": "e27f8c50-181c-4aa7-8c1a-ff904c6fb85c.zip",
+  "sourceSha256": "73895b4acd0768cd0cb10b6d73be5834265f7f5f6ee6a1a737b63154c7e59095",
+  "sourceTriangles": 1000000,
+  "triangles": 36000,
+  "vertices": 29431,
+  "joints": 15,
+  "height": 1.7,
+  "sourceScale": 0.8901122040820505,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0.0017260457389056683,
+  "packedGeometryBytes": 834056
+}

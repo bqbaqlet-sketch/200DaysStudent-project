@@ -20,7 +20,17 @@ const ui=fs.readFileSync(path.join(root,'assets/menu/main-menu.html'),'utf8');
 if(!html.includes('<!-- BEGIN MAIN_MENU_UI -->')){
  const original=html.match(/<div class="ov" id="start">[^\r\n]*<\/div>/)?.[0];if(!original)throw Error('Original start screen missing');replaceOne(original,normalize(ui.trim()));
 }else embed('<!-- BEGIN MAIN_MENU_UI -->','<!-- END MAIN_MENU_UI -->',ui,'</body>');
-embed('/* BEGIN MAIN_MENU_STYLE */','/* END MAIN_MENU_STYLE */',fs.readFileSync(path.join(root,'assets/menu/main-menu.css'),'utf8'),'</style>');
+const menuCss=fs.readFileSync(path.join(root,'assets/menu/main-menu.css'),'utf8');
+embed('/* BEGIN MAIN_MENU_STYLE */','/* END MAIN_MENU_STYLE */',menuCss,'</style>');
+// Older audio preparation appended these rules after the end marker. Keep
+// them inside the editable block and remove only exact leftover copies.
+const audioMarker='/* Keep all three audio controls visible on short landscape phone screens. */';
+if(menuCss.includes(audioMarker)){
+ const end='/* END MAIN_MENU_STYLE */',rules=normalize(menuCss.slice(menuCss.indexOf(audioMarker)).replace(end,'').trim());
+ const first=html.indexOf(end)+end.length,last=html.indexOf('</style>',first);
+ if(last<first)throw Error('Missing menu style boundary');
+ const tail=html.slice(first,last).split(rules).join('');html=html.slice(0,first)+(tail.trim()?tail:newline)+html.slice(last);
+}
 if(!html.includes("let gameMode='tester',frontEnd=null;"))replaceOne("const R=new THREE.WebGLRenderer",normalize("let gameMode='tester',frontEnd=null;\nconst R=new THREE.WebGLRenderer"));
 const oldStart=html.match(/document\.getElementById\('play'\)\.onclick=\(\)=>\{document\.getElementById\('start'\)\.style\.display='none';[\s\S]*?requestAnimationFrame\(loop\)\};/);
 if(oldStart)replaceOne(oldStart[0],'// The main menu owns session launch and fullscreen entry.');

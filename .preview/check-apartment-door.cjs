@@ -6,6 +6,7 @@ const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(script);
 const dom=new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g,''),{runScripts:'outside-only',pretendToBeVisual:true});
 const w=dom.window,d=w.document,context=dom.getInternalVMContext();let clock=1000;
+require('./mock-media.cjs')(w);
 Object.defineProperty(w.performance,'now',{value:()=>clock});
 Object.defineProperty(d.documentElement,'clientWidth',{value:1280});
 Object.defineProperty(d.documentElement,'clientHeight',{value:800});
@@ -20,12 +21,8 @@ class Renderer{
  render(scene,camera){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true)}
 }
 const sounds=[];
-class Audio{
- constructor(){this.sampleRate=8000;this.currentTime=1;this.state='running';this.destination={}}
- createBuffer(channels,length){return{getChannelData:()=>new Float32Array(length)}}
- createBufferSource(){return{connect(){},disconnect(){},start(at){sounds.push(at)}}}
- createBiquadFilter(){return{frequency:{value:0},connect(){},disconnect(){}}}
- createGain(){return{gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}
+class Audio extends require('./mock-audio-context.cjs'){
+ createBufferSource(){const source=super.createBufferSource();source.start=at=>sounds.push(at);return source;}
 }
 w.THREE={...realThree,WebGLRenderer:Renderer};w.AudioContext=Audio;
 const evaluate=code=>vm.runInContext(code,context);

@@ -1,0 +1,107 @@
+function buildDirector110Routine(anchor,chair,crossing,door){
+ const standingHeight=.908,cycleLength=.76,pace=1.18;
+ const model=applyFemaleMotion(buildClassroomCharacter(director110Asset,'director-110',standingHeight,cycleLength),director110Asset,'larisa');
+ const {root,pose}=model;
+ root.userData={characterId:'director-110',characterName:'Лариса',role:'Директриса',locomotion:model.motion.style};
+ root.visible=false;anchor.add(root);anchor.updateMatrix();
+ const shadow=createClassroomCharacterShadow(anchor);
+ const clipboard=buildDirectorClipboard(root.getObjectByName('handR'));
+ const access=buildDirector110Access(anchor,door);
+ const seatX=chair.position.x,chairHome=chair.position.z,restZ=chairHome-.058,aisleX=2.23,pulledZ=chairHome-.43;
+ const seated={x:seatX,z:restZ,yaw:0,chairPosition:restZ-.018,gait:0,height:.55,sitting:1,lean:.055};
+ const standingZ=2.225,seatBack=pulledZ+.018;
+ const ease=t=>t*t*(3-2*t),mix=THREE.MathUtils.lerp;
+ const depart=buildClassroomSequence({x:seatX,z:restZ,yaw:0,chairPosition:seated.chairPosition},cycleLength,standingHeight);
+ // Лариса готовится к обходу, первые шаги приходятся на 01-ю минуту часа.
+ depart.clip(1.38,()=>seated);
+ depart.clip(.64,t=>({...seated,z:mix(restZ,seatBack,ease(t)),chairPosition:mix(seated.chairPosition,pulledZ,ease(t))}));
+ depart.clip(.98,t=>{
+  const k=ease(t);
+  return {...seated,z:mix(seatBack,standingZ,k),chairPosition:pulledZ,height:mix(.55,standingHeight,k),
+   sitting:1-k,lean:.33*Math.sin(Math.PI*t)+.055*(1-k)};
+ });
+ depart.setPosition({z:standingZ,chairPosition:pulledZ});
+ depart.walk(aisleX,standingZ,.88);depart.walk(aisleX,1.49,.94);
+ depart.turn(-Math.PI/2);
+ const pushChair=depart.state();
+ depart.clip(.58,t=>({...pushChair,chairPosition:mix(pulledZ,chairHome,ease(t)),
+  reach:.43*Math.sin(Math.PI*t),lean:.12*Math.sin(Math.PI*t)}));
+ depart.setPosition({chairPosition:chairHome});
+ depart.walk(0,1.46,pace);depart.walk(0,.98,pace);
+ const leaveOpen=depart.duration,leaveAtDoor=depart.state();
+ depart.clip(.84,()=>leaveAtDoor);
+ const leaveThrough=depart.duration;
+ depart.walk(0,-1.109,pace);
+
+ const planToRoom=anchor.matrix.clone().invert();
+ function hallPoint(x,z){
+  const point=new THREE.Vector3(-x,0,z).applyMatrix4(planToRoom);
+  return [point.x,point.z];
+ }
+ const points=[
+  [16.45,8.975],[-16.6,8.975],[.85,8.975],[.85,3.72],[.85,8.975],
+  [16.45,8.975],[-16.6,8.975],[-3.0,8.975],[8.1,8.975]
+ ].map(([x,z])=>hallPoint(x,z));
+ const patrolStart=depart.state(),patrolEnd=points[points.length-1];
+ const back=buildClassroomSequence({...patrolStart,x:patrolEnd[0],z:patrolEnd[1],yaw:Math.PI/2},cycleLength,standingHeight);
+ back.turn(0);
+ const returnOpen=back.duration,returnAtDoor=back.state();
+ back.clip(.84,()=>returnAtDoor);
+ const returnThrough=back.duration;
+ back.walk(0,1.49,pace);
+ const returnClear=returnThrough+(1.109+.92)/pace;
+ back.walk(aisleX,1.49,pace);back.turn(-Math.PI/2);
+ const pullChair=back.state();
+ back.clip(.74,t=>({...pullChair,chairPosition:mix(chairHome,pulledZ,ease(t)),
+  reach:.55*Math.sin(Math.PI*t),lean:.17*Math.sin(Math.PI*t)}));
+ back.setPosition({chairPosition:pulledZ});
+ back.walk(aisleX,standingZ,.92);back.walk(seatX,standingZ,.88);back.turn(0);
+ const sit=back.state();
+ back.clip(1.03,t=>{
+  const k=ease(t);
+  return {...sit,z:mix(standingZ,seatBack,k),height:mix(standingHeight,.55,k),
+   sitting:k,lean:.30*Math.sin(Math.PI*t)+.055*k};
+ });
+ back.clip(.64,t=>({...seated,z:mix(seatBack,restZ,ease(t)),chairPosition:mix(pulledZ,seated.chairPosition,ease(t))}));
+ const returnStarts=60*REAL_MS_PER_GAME_MINUTE/1000-back.duration;
+ function makePatrol(speed){
+  const path=buildClassroomSequence(patrolStart,cycleLength,standingHeight);
+  for(const [x,z] of points)path.walk(x,z,speed);
+  return path;
+ }
+ let previous=[patrolStart.x,patrolStart.z],distance=0;
+ for(const point of points){
+  distance+=Math.hypot(point[0]-previous[0],point[1]-previous[1]);previous=point;
+ }
+ const turns=makePatrol(1).duration-distance;
+ const patrol=makePatrol(distance/(returnStarts-depart.duration-turns));
+
+ function atDoor(seconds,open,through,clear,sync){
+  if(seconds<open||seconds>=clear){crossing.release(root,sync);return seconds}
+  if(!crossing.claim(root))return open;
+  const ready=crossing.open(root,sync);
+  return ready?seconds:Math.min(seconds,through-.002);
+ }
+ function update(clockMs,sync=false){
+  const {hour,seconds,seated:inOffice}=directorSchedule(clockMs);
+  root.visible=shadow.visible=hour>=7;
+  if(!root.visible){crossing.release(root,sync);chair.position.z=chairHome;return}
+  clipboard.visible=!inOffice;
+  let next=seated;
+  if(inOffice)crossing.release(root,sync);
+  else if(seconds<depart.duration){
+   const time=atDoor(seconds,leaveOpen,leaveThrough,depart.duration,sync);
+   next=depart.sample(time,patrolStart);
+  }else if(seconds<returnStarts){
+   crossing.release(root,sync);
+   next=patrol.sample(seconds-depart.duration,patrol.state());
+  }else{
+   const time=atDoor(seconds-returnStarts,returnOpen,returnThrough,returnClear,sync);
+   next=back.sample(time,seated);
+  }
+  root.position.set(next.x,0,next.z);root.rotation.y=next.yaw;chair.position.z=next.chairPosition;
+  shadow.position.set(next.x,.009,next.z);
+  pose({...next,carrying:inOffice?0:1,time:seconds,look:Math.sin(seconds*.48)*.12});
+ }
+ return {name:'Лариса',role:'директриса',voice:characterVoices.larisa,root,model,motion:model.motion,access,update};
+}
