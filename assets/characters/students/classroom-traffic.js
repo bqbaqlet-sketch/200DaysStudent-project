@@ -10,7 +10,7 @@ function classroomTrafficFor(anchor){
    for(const other of actors){
     if(other===root||!other.visible)continue;other.getWorldPosition(otherPoint);
     if(Math.abs(candidate.y-otherPoint.y)>.75)continue;
-    const radius=other.userData.routinePhase==='seated'?.53:.64;
+    const radius=(other.userData.routinePhase==='seated'||root.userData.chairManeuver||other.userData.chairManeuver) ? .53 : .64;
     const distance=Math.hypot(candidate.x-otherPoint.x,candidate.z-otherPoint.z),before=Math.hypot(current.x-otherPoint.x,current.z-otherPoint.z);
     if(distance<radius&&(spawning||distance<before-.00001))return other.name;
    }

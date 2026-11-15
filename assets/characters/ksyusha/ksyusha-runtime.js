@@ -1,4 +1,4 @@
-const KSYUSHA=Object.freeze({id:'ksyusha-108',characterName:'Ксюша',arrivalMinute:7*60+46,walkSpeed:1.22,stride:1.02,seat:{tableX:4.95,tableZ:13.32,side:-1}});
+const KSYUSHA=Object.freeze({id:'ksyusha-108',characterName:'Ксюша',arrivalMinute:7*60+22,walkSpeed:1.22,stride:1.02,seat:{tableX:4.95,tableZ:13.32,side:-1}});
 function buildKsyushaGlasses(model){
  const group=new THREE.Group();group.name='ksyusha-reference-glasses';
  model.names.head.add(group);

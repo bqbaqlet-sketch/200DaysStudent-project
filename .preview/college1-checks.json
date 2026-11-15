@@ -49,8 +49,8 @@
     "finalGroundDeskFront": true,
     "finalGroundEnd": true
   },
-  "visibleMeshes": 2204,
-  "batchedParts": 16904,
+  "visibleMeshes": 2243,
+  "batchedParts": 16880,
   "finiteGeometry": true,
   "exitReturnsToSameDoor": true,
   "sceneReused": true,

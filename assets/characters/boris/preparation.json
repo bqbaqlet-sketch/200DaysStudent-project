@@ -1,0 +1,30 @@
+{
+  "characterId": "boris-108",
+  "characterName": "Борис",
+  "sourceArchive": "ce6693e5-91ea-4941-9e44-16dc75c17a78.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "f55bd361384dac5d6ad3ebdfe564fadc5c74daa844b3c1c8269c620ea6970de9",
+  "reference": "supplied PBR model; no separate photo",
+  "sourceTriangles": 8612,
+  "triangles": 8612,
+  "removedDegenerate": 0,
+  "vertices": 5493,
+  "joints": 15,
+  "height": 1.74,
+  "hairVertices": 409,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 167028,
+  "repairs": [
+    "fitted A-pose skeleton and normalized weights",
+    "3D sleeve/torso separation",
+    "hair follows torso/head",
+    "smooth facial seam normals",
+    "recessed broken source eye fragments",
+    "fitted eyes and blinking"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "characterId": "sonya-108",
+  "characterName": "Соня",
+  "sourceArchive": "f879e8ae-0860-434b-b66b-4bd4788d0f3a.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "95c724095474dfc2d4f77105f7e8eda8ad9cbb454ec3dc881a70feaf07d06f35",
+  "reference": "reference.jpg",
+  "referenceSha256": "9683a3f9da59ffc3a32b6908b0c81334991fce0004c3d2527e73468735fac521",
+  "sourceTriangles": 8845,
+  "triangles": 8845,
+  "vertices": 5861,
+  "joints": 15,
+  "height": 1.64,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 176156,
+  "faceAdjustments": [
+    "soft seam normals",
+    "subtle oval cheeks and tapered chin",
+    "slightly narrower nose tip",
+    "fitted dark brown almond eyes"
+  ]
+}

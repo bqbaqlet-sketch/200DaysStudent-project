@@ -1,0 +1,30 @@
+{
+  "characterId": "denis-108",
+  "characterName": "Денис",
+  "sourceArchive": "87205a0f-82f7-405f-a5af-7c19a2c6d866.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "d7f036fe018c41d6b780ae8dc838bede54b35a0b39de5b4362afc2a0cb4ba2f6",
+  "reference": "supplied PBR model; no separate photo",
+  "sourceTriangles": 9204,
+  "triangles": 9204,
+  "removedDegenerate": 0,
+  "vertices": 5641,
+  "joints": 15,
+  "height": 1.71,
+  "hairVertices": 322,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 173688,
+  "repairs": [
+    "fitted A-pose skeleton and normalized weights",
+    "3D sleeve/torso separation",
+    "hair follows torso/head",
+    "smooth facial seam normals",
+    "recessed broken source eye fragments",
+    "fitted eyes and blinking"
+  ]
+}

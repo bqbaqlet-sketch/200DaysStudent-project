@@ -1,0 +1,33 @@
+{
+  "characterId": "andrey-108",
+  "characterName": "Андрей",
+  "sourceArchive": "266ae6dd-8425-4f44-b406-ba2b8f7e7071.zip",
+  "source": "source/base.obj",
+  "sourceSha256": "cea17b08521364e37cd51fbb52ee15a95b0cd91e6eb77c3cc3689a1e064b0e14",
+  "reference": "supplied OBJ and texture maps; no separate photo",
+  "sourceFormat": "OBJ",
+  "sourcePositionVertices": 4468,
+  "objUvFlipped": true,
+  "sourceTriangles": 8932,
+  "triangles": 8932,
+  "removedDegenerate": 0,
+  "vertices": 5682,
+  "joints": 15,
+  "height": 1.77,
+  "hairVertices": 348,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 172916,
+  "repairs": [
+    "fitted A-pose skeleton and normalized weights",
+    "3D sleeve/torso separation",
+    "hair follows torso/head",
+    "smooth facial seam normals",
+    "recessed broken source eye fragments",
+    "fitted eyes and blinking"
+  ]
+}

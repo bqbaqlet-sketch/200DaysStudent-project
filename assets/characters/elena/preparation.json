@@ -1,0 +1,30 @@
+{
+  "characterId": "elena-110",
+  "characterName": "Елена",
+  "sourceArchive": "b2899e19-20ac-4a19-a0a2-97c3a78c3608.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "0866a15591ec6dc3ecb7cdc00dfef4cfa39dbf67d289e896af3491eb7360ce2d",
+  "reference": "supplied PBR model; no separate photo",
+  "sourceTriangles": 8522,
+  "triangles": 8522,
+  "removedDegenerate": 0,
+  "vertices": 5863,
+  "joints": 15,
+  "height": 1.69,
+  "hairVertices": 335,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 174260,
+  "repairs": [
+    "fitted A-pose skeleton and normalized weights",
+    "3D sleeve/torso separation; welded topology weight smoothing; jacket hem and trouser cuffs",
+    "hair follows torso/head",
+    "smooth facial seam normals",
+    "recessed broken source eye fragments",
+    "fitted eyes and blinking"
+  ]
+}

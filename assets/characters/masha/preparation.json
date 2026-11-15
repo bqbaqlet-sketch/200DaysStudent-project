@@ -1,0 +1,30 @@
+{
+  "characterId": "masha-108",
+  "characterName": "Маша",
+  "sourceArchive": "18c80f02-a5fa-4340-b25b-6fe9cead2e68.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "30be8ad83fe7ddd4f16a3d4a41caed0869ffa262c5af46bb4e509c946016c51b",
+  "reference": "supplied PBR model; no separate photo",
+  "sourceTriangles": 9180,
+  "triangles": 9179,
+  "removedDegenerate": 1,
+  "vertices": 5940,
+  "joints": 15,
+  "height": 1.68,
+  "hairVertices": 973,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 179816,
+  "repairs": [
+    "fitted A-pose skeleton and normalized weights",
+    "3D sleeve/torso separation",
+    "hair follows torso/head",
+    "smooth facial seam normals",
+    "recessed broken source eye fragments",
+    "fitted eyes and blinking"
+  ]
+}

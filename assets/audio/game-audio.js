@@ -125,7 +125,7 @@ function createGameAudio(){
  }
  function npcSteps(){
   const world=activeWorld;
-  const people=[world.frontStudent108,world.misha108,world.student108,world.sanya108,world.alexey108,world.teacher110,world.visitor110,world.director110,world.nvp110,world.medvedev,world.clothingSeller];
+  const people=[world.vlad108,world.elena110,world.denis108,world.alan108,world.andrey108,world.boris108,world.eva108,world.masha108,world.valya108,world.sonya108,world.frontStudent108,world.misha108,world.student108,world.sanya108,world.alexey108,world.teacher110,world.visitor110,world.director110,world.nvp110,world.medvedev,world.clothingSeller];
   for(const actor of people){
    const root=actor?.root??actor?.model?.root;if(!root?.visible)continue;
    root.getWorldPosition(point);const distanceToPlayer=point.distanceTo(C.position);if(distanceToPlayer>9)continue;

@@ -5,14 +5,14 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'ksyusha-qa');fs
  await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));
  await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject()});
  await page.goto(pathToFileURL(path.join(root,fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')))).href,{waitUntil:'load',timeout:60000});
- await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601)});await page.locator('#testerMode').click();
+ await page.evaluate(()=>mainMenu.start('tester'));
  const report=await page.evaluate(()=>{
   switchLocation('college1',{fresh:true});const w=activeWorld,k=w.ksyusha108,m=w.misha108,far={x:999,z:999,feet:0};
-  const students=[w.student108,w.alexey108,w.sanya108,m,w.frontStudent108,w.kira108,k],door=w.interactiveClassroomDoors.find(d=>d.number==='108');
+  const students=[w.student108,w.alexey108,w.sanya108,m,w.frontStudent108,w.kira108,k,w.sonya108,w.valya108,w.masha108,w.eva108,w.boris108,w.andrey108,w.alan108,w.denis108],door=w.interactiveClassroomDoors.find(d=>d.number==='108');
   const routes=students.map(s=>({id:s.root.name,visibleAt:null,seatedAt:null}));
-  gameTime.set(1,7,45);const hiddenBeforeStart=!k.root.visible;gameTime.set(1,7,27);
+  gameTime.set(1,7,21);const hiddenBeforeStart=!k.root.visible;gameTime.set(1,7,0);
   let minimum=Infinity,doorClear=true,maxCrossers=0,pathClear=true,kiraOrder=true;
-  for(let time=447*REAL_MS_PER_GAME_MINUTE;time<=520*REAL_MS_PER_GAME_MINUTE;time+=50){
+  for(let time=420*REAL_MS_PER_GAME_MINUTE;time<=520*REAL_MS_PER_GAME_MINUTE;time+=50){
    clockElapsedMs=time;w.update(.05,far);let crossers=0;const points=students.map(s=>s.root.getWorldPosition(new THREE.Vector3()));
    students.forEach((s,i)=>{
     if(!s.root.visible)return;routes[i].visibleAt??=time/REAL_MS_PER_GAME_MINUTE;if(s.state.phase==='seated')routes[i].seatedAt??=time/REAL_MS_PER_GAME_MINUTE;
@@ -25,11 +25,11 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'ksyusha-qa');fs
   const seat=w.student108Seats.find(s=>s.id===KSYUSHA.id),mSeat=w.student108Seats.find(s=>s.id==='misha-108');
   const behind={tableX:seat.tableX,tableZ:seat.tableZ,side:seat.side,mishaTableX:mSeat.tableX,mishaTableZ:mSeat.tableZ,mishaSide:mSeat.side,offset:k.root.position.clone().sub(m.root.position).toArray(),name:k.name,chair:k.chair.position.toArray()};
   // Occupying the actual hall spawn must delay her, then let everyone finish.
-  gameTime.set(2,7,44);let waited=false;const release=(1440+490)*REAL_MS_PER_GAME_MINUTE;
-  for(let time=(1440+464)*REAL_MS_PER_GAME_MINUTE;time<=(1440+550)*REAL_MS_PER_GAME_MINUTE;time+=50){clockElapsedMs=time;w.update(.05,time<release?{x:.85,z:8.975,feet:0}:far);if(time>(1440+466)*REAL_MS_PER_GAME_MINUTE&&time<release)waited||=!k.root.visible&&!!k.state.waitingFor;}
+  gameTime.set(2,7,21);let waited=false;const release=(1440+490)*REAL_MS_PER_GAME_MINUTE;
+  for(let time=(1440+441)*REAL_MS_PER_GAME_MINUTE;time<=(1440+550)*REAL_MS_PER_GAME_MINUTE;time+=50){clockElapsedMs=time;w.update(.05,time<release?{x:.85,z:8.975,feet:0}:far);if(time>(1440+442)*REAL_MS_PER_GAME_MINUTE&&time<release)waited||=!k.root.visible&&!!k.state.waitingFor;}
   const queue={waited,allSeated:students.every(s=>s.state.phase==='seated')};
   const previous=k.root;switchLocation('college');switchLocation('college1');const reentry=activeWorld.ksyusha108.root===previous&&k.state.phase==='seated';
-  gameTime.set(3,7,45);const nextDayHidden=!k.root.visible;gameTime.set(3,9,0);const lateScene=k.state.phase==='seated';gameTime.set(3,7,45);const rewindHidden=!k.root.visible;
+  gameTime.set(3,7,21);const nextDayHidden=!k.root.visible;gameTime.set(3,9,0);const lateScene=k.state.phase==='seated';gameTime.set(3,7,21);const rewindHidden=!k.root.visible;
   gameTime.set(3,8,40);let blink=0;const modes=new Set();
   for(let t=0;t<35;t+=.025){clockElapsedMs+=25;w.update(.025,far);blink=Math.max(blink,k.eyes.closed);modes.add(k.animation.mode);}
   const life={blink,modes:[...modes],eyes:k.eyes.eyes.length,glasses:k.model.glasses.children.length};

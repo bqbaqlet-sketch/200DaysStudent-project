@@ -1,0 +1,32 @@
+{
+  "characterId": "eva-108",
+  "characterName": "Ева",
+  "sourceArchive": "5ef35f4d-ca03-46ba-ae46-31797877ec5f.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "9990812784415bc4aecf49227cea76959fcff99f7cd1d28363d72b1bef317cd5",
+  "reference": "supplied PBR model; no separate photo",
+  "sourceTriangles": 8666,
+  "triangles": 8666,
+  "removedDegenerate": 0,
+  "vertices": 5701,
+  "joints": 15,
+  "height": 1.67,
+  "hairVertices": 583,
+  "lipPixelsRepaired": 362,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 171720,
+  "repairs": [
+    "fitted A-pose skeleton and normalized weights",
+    "3D sleeve/torso separation",
+    "hair follows torso/head",
+    "smooth facial seam normals",
+    "subdued baked lower-lip highlight",
+    "recessed broken source eye fragments",
+    "fitted eyes and blinking"
+  ]
+}

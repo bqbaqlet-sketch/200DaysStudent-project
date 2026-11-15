@@ -1,0 +1,10 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'elena-qa');fs.mkdirSync(out,{recursive:true});
+(async()=>{const browser=await chromium.launch({...require('./test-runtime.cjs').browserOptions(),headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-sandbox']});try{
+ const page=await browser.newPage({viewport:{width:1280,height:800},hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));
+ await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject()});
+ await page.goto(pathToFileURL(path.join(root,fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')))).href,{waitUntil:'load',timeout:60000});
+ await page.evaluate(()=>{mainMenu.start('tester');switchLocation('college1',{fresh:true})});
+ await page.evaluate(()=>gameTime.set(1,8,0));await page.addScriptTag({path:path.join(__dirname,'elena-model-checks.js')});const model=await page.evaluate(()=>runElenaModelChecks());fs.writeFileSync(path.join(out,'model-report.json'),JSON.stringify(model,null,2)+'\n');assert.equal(model.routeBlocked.length,0);assert.equal(model.bones,15);assert(Math.abs(model.height-1.69)<.0001);assert(model.finite&&model.weightError<1e-6);assert(model.armStretch<2.5&&model.seatedArmStretch<3);assert(model.plantError<.02&&model.handError<.015);assert(model.tableContactMin>.765&&model.tableContactMax<.782);assert.deepEqual(errors,[]);console.log(JSON.stringify(model,null,2));
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -10,8 +10,8 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'kira-qa');fs.mk
   switchLocation('college1',{fresh:true});const w=activeWorld,k=w.kira108,m=w.misha108,far={x:999,z:999,feet:0};
   const students=[w.student108,w.alexey108,w.sanya108,m,w.frontStudent108,k],door=w.interactiveClassroomDoors.find(d=>d.number==='108');
   const routes=students.map(s=>({id:s.root.name,firstVisible:null,seatedAt:null}));
-  gameTime.set(1,7,27);let minimum=Infinity,doorClear=true,maxCrossers=0,pathClear=true,ordering=true;const blocked=[];
-  for(let time=447*REAL_MS_PER_GAME_MINUTE;time<=510*REAL_MS_PER_GAME_MINUTE;time+=50){
+  gameTime.set(1,7,0);let minimum=Infinity,doorClear=true,maxCrossers=0,pathClear=true,ordering=true;const blocked=[];
+  for(let time=420*REAL_MS_PER_GAME_MINUTE;time<=510*REAL_MS_PER_GAME_MINUTE;time+=50){
    clockElapsedMs=time;w.update(.05,far);let crossers=0;const points=students.map(s=>s.root.getWorldPosition(new THREE.Vector3()));
    for(let i=0;i<students.length;i++){
     const s=students[i];if(!s.root.visible)continue;
@@ -26,9 +26,9 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'kira-qa');fs.mk
   const seat=w.student108Seats.find(s=>s.id==='kira-108'),mSeat=w.student108Seats.find(s=>s.id==='misha-108');
   const adjacent={tableX:seat.tableX,tableZ:seat.tableZ,side:seat.side,mishaSide:mSeat.side,distance:k.root.position.distanceTo(m.root.position),position:k.root.position.toArray(),chair:k.chair.position.toArray(),name:k.root.userData.characterName};
   // Delay Misha at the actual entrance past the entire normal arrival window.
-  gameTime.set(2,7,42);let waited=false,earlyKira=false,delayedMishaAt=null,delayedKiraAt=null;
+  gameTime.set(2,7,20);let waited=false,earlyKira=false,delayedMishaAt=null,delayedKiraAt=null;
   const release=(1440+505)*REAL_MS_PER_GAME_MINUTE;
-  for(let time=(1440+462)*REAL_MS_PER_GAME_MINUTE;time<=(1440+550)*REAL_MS_PER_GAME_MINUTE;time+=50){
+  for(let time=(1440+440)*REAL_MS_PER_GAME_MINUTE;time<=(1440+550)*REAL_MS_PER_GAME_MINUTE;time+=50){
    clockElapsedMs=time;const blocking=time<release;w.update(.05,blocking?{x:.85,z:8.975,feet:0}:far);
    if(blocking&&time>(1440+490)*REAL_MS_PER_GAME_MINUTE){waited||=k.state.waitingFor==='misha-108';earlyKira||=k.root.visible;}
    if(m.state.phase==='seated')delayedMishaAt??=time;
@@ -36,8 +36,8 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'kira-qa');fs.mk
   }
   const delayed={waited,earlyKira,mishaAt:delayedMishaAt,kiraAt:delayedKiraAt,allSeated:students.every(s=>s.state.phase==='seated'),release};
   // Block Misha while he is already visible, in front of the classroom door.
-  gameTime.set(3,7,42);let hold=null,held=false,visibleBeforeMisha=false,finishedAfterRelease=false;
-  for(let time=(2880+462)*REAL_MS_PER_GAME_MINUTE;time<=(2880+555)*REAL_MS_PER_GAME_MINUTE;time+=50){
+  gameTime.set(3,7,20);let hold=null,held=false,visibleBeforeMisha=false,finishedAfterRelease=false;
+  for(let time=(2880+440)*REAL_MS_PER_GAME_MINUTE;time<=(2880+555)*REAL_MS_PER_GAME_MINUTE;time+=50){
    clockElapsedMs=time;
    if(!hold&&m.root.visible&&m.state.elapsed>=m.schedule.queueAt-1.7&&m.state.elapsed<m.schedule.queueAt){const p=m.root.getWorldPosition(new THREE.Vector3());const q=m.sequence.sample(m.state.elapsed+.32,m.seated);const next=m.root.parent.localToWorld(new THREE.Vector3(q.x,0,q.z));hold={player:{x:next.x,z:next.z,feet:0},until:time+60000};}
    const blocking=hold&&time<hold.until;w.update(.05,blocking?hold.player:far);
@@ -48,9 +48,9 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'kira-qa');fs.mk
   // Ordinary scene return must preserve a delayed start rather than spawning a second actor.
   const oldStart=k.dependency.releasedAt,oldRoot=k.root;switchLocation('college');switchLocation('college1');
   const reentry=activeWorld.kira108.root===oldRoot&&k.dependency.releasedAt===oldStart&&k.state.phase==='seated';
-  gameTime.set(4,7,42);const nextDayHidden=!k.root.visible&&k.dependency.releasedAt===null;
+  gameTime.set(4,7,20);const nextDayHidden=!k.root.visible&&k.dependency.releasedAt===null;
   gameTime.set(4,10,0);const lateScene=k.state.phase==='seated'&&m.state.phase==='seated';
-  gameTime.set(4,7,44);const rewindHidden=!k.root.visible&&k.dependency.releasedAt===null;
+  gameTime.set(4,7,24);const rewindHidden=!k.root.visible&&k.dependency.releasedAt===null;
   gameTime.set(4,8,30);
   const modes=new Set(),pos=k.root.position.clone();let blink=0;
   for(let t=0;t<32;t+=.025){clockElapsedMs+=25;w.update(.025,far);modes.add(k.animation.mode);blink=Math.max(blink,k.eyes.closed);}
@@ -77,6 +77,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'kira-qa');fs.mk
  for(const key of ['doorClear','pathClear','ordering','reentry','nextDayHidden','lateScene','rewindHidden'])assert.equal(report[key],true,key);
  assert.equal(report.adjacent.name,'Кира');assert.equal(report.adjacent.tableX,6.65);assert.equal(report.adjacent.tableZ,13.32);assert.equal(report.adjacent.side,-report.adjacent.mishaSide);assert.ok(Math.abs(report.adjacent.distance-.57)<.001);
  assert.ok(report.routes.every(r=>r.seatedAt!==null),'Everyone must reach their chair');assert.ok(report.minimum>.53);assert.ok(report.maxCrossers<=1);
+ assert.ok(report.routes.every(r=>r.seatedAt<480),'Kira and the other students must be seated before 08:00 in a free morning');
  assert.equal(report.delayed.waited,true);assert.equal(report.delayed.earlyKira,false);assert.equal(report.delayed.allSeated,true);assert.ok(report.delayed.kiraAt>=report.delayed.mishaAt+1100);
  assert.deepEqual(report.doorDelay,{held:true,visibleBeforeMisha:false,finishedAfterRelease:true});
  assert.ok(report.life.blink>.95&&report.life.eyes===2&&report.life.stationary&&report.life.modes.includes('look-at-misha'));

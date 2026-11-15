@@ -1,0 +1,24 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
+import {embedFittedEyes} from './lib/embed-fitted-eyes.mjs';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),folder=path.join(root,'assets/characters/denis'),file=path.join(root,fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')));
+let html=fs.readFileSync(file,'utf8');const nl=html.includes('\r\n')?'\r\n':'\n',begin='// BEGIN DENIS_108',end='// END DENIS_108';
+const block=[begin,'const denisAsset='+fs.readFileSync(path.join(folder,'denis-asset.json'),'utf8').trim()+';','const denisEyes='+fs.readFileSync(path.join(folder,'eye-profile.json'),'utf8').trim()+';',fs.readFileSync(path.join(folder,'denis-runtime.js'),'utf8').trim(),end,''].join('\n').replace(/\r?\n/g,nl);
+if(html.includes(begin)){const a=html.indexOf(begin),b=html.indexOf(end,a);if(b<a)throw Error('Missing Denis block end');html=html.slice(0,a)+block+html.slice(b+end.length).replace(/^\r?\n/,'');}
+else{const anchor='function buildCollegeEntranceInterior(){';if(html.split(anchor).length!==2)throw Error('Missing college builder');html=html.replace(anchor,block+nl+anchor);}
+if(!html.includes('denis108=buildDenisRoutine(')){
+ const replace=(from,to)=>{if(html.split(from).length!==2)throw Error('Ambiguous Denis hook: '+from.slice(0,90));html=html.replace(from,to);};
+ replace('alan108,student108Seats,classroom108Crossing','alan108,denis108,student108Seats,classroom108Crossing');
+ replace('{id:ALAN.id,...ALAN.seat}','{id:ALAN.id,...ALAN.seat},'+nl+'    {id:DENIS.id,...DENIS.seat}');
+ replace('andreySeat,alanSeat]=seats;','andreySeat,alanSeat,denisSeat]=seats;');
+ replace("   student108.name='Дима';","   denis108=buildDenisRoutine(studentAnchor,denisSeat.chair,classroom108Crossing,door108X,door108Z);"+nl+"   student108.name='Дима';");
+ replace('andrey108,alan108])student.root.userData','andrey108,alan108,denis108])student.root.userData');
+ replace('masha108,andrey108,nvp110','masha108,andrey108,denis108,nvp110');
+ replace('alan108,student108Seats,teacher110','alan108,denis108,student108Seats,teacher110');
+}
+if(!html.includes('world.denis108,world.alan108'))html=html.replace('world.alan108,world.andrey108','world.denis108,world.alan108,world.andrey108');
+html=embedFittedEyes(html,nl);new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
+for(let attempt=0;;attempt++){try{fs.writeFileSync(file,html);break;}catch(error){if(!['EBUSY','EPERM'].includes(error.code)||attempt>=9)throw error;await new Promise(resolve=>setTimeout(resolve,500));}}
+console.log('Updated Denis, 1.71 m, same desk as Ilya, first row');

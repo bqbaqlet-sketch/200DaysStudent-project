@@ -1,0 +1,33 @@
+{
+  "characterId": "alan-108",
+  "characterName": "Алан",
+  "sourceArchive": "3fc6b086-71ce-4086-b203-a3bb2df2b336.zip",
+  "source": "source/base.obj",
+  "sourceSha256": "ba2490663bc664addb7ddee9c63a3b3743190dd065d5e3f74952d51fb75f9566",
+  "reference": "supplied OBJ and texture maps; no separate photo",
+  "sourceFormat": "OBJ",
+  "sourcePositionVertices": 4679,
+  "objUvFlipped": true,
+  "sourceTriangles": 9354,
+  "triangles": 9352,
+  "removedDegenerate": 2,
+  "vertices": 5806,
+  "joints": 15,
+  "height": 1.8,
+  "hairVertices": 383,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 178040,
+  "repairs": [
+    "fitted A-pose skeleton and normalized weights",
+    "3D sleeve/torso separation",
+    "hair follows torso/head",
+    "smooth facial seam normals",
+    "recessed broken source eye fragments",
+    "fitted eyes and blinking"
+  ]
+}

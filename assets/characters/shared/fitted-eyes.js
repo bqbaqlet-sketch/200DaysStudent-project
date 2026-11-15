@@ -38,7 +38,11 @@ function buildFittedCharacterEyes(model,profile,options){
   const mesh=new THREE.Mesh(geometry,material);mesh.name=options.id+'-eye-'+side;mesh.userData={eyeStyle:'fitted-texture-v2',side};mesh.position.copy(model.names.head.worldToLocal(new THREE.Vector3(...center)));mesh.quaternion.copy(model.names.head.getWorldQuaternion(new THREE.Quaternion()).invert());group.add(mesh);
   const sx=W/(profile.halfWidth*2),sy=H/(profile.halfHeight*2),X=x=>W/2+x*sx,Y=y=>H/2-y*sy;
   function paint(closed,gaze){
-   ctx.putImageData(base,0,0);const tilt=(side?1:-1)*.00022,shut=-lower*.30,top=mix(upper,shut,closed),bottom=mix(-lower,shut,closed);
+   ctx.putImageData(base,0,0);const tilt=(side?1:-1)*(options.outerTilt??.00022),shut=-lower*.30,top=mix(upper,shut,closed),bottom=mix(-lower,shut,closed);
+   if(options.softMakeup){
+    ctx.save();ctx.globalCompositeOperation='source-atop';ctx.translate(X(0),Y(offset+upper*.6));ctx.scale(width*1.3*sx,(upper+.006)*sy);
+    const shadow=ctx.createRadialGradient(0,0,.18,0,0,1);shadow.addColorStop(0,'rgba(66,38,32,.34)');shadow.addColorStop(.5,'rgba(85,49,40,.23)');shadow.addColorStop(1,'rgba(85,49,40,0)');ctx.fillStyle=shadow;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();
+   }
    const left=-width,right=width,canthus=x=>offset+tilt*x/width;
    const upperPath=()=>{ctx.moveTo(X(left),Y(canthus(left)));const inner=side?-1:1;ctx.bezierCurveTo(X(-width*.55),Y(top*(options.naturalLids?1.33-inner*.17:1.33)+canthus(-width*.55)),X(width*.52),Y(top*(options.naturalLids?1.33+inner*.17:1.33)+canthus(width*.52)),X(right),Y(canthus(right)));};
    ctx.save();ctx.beginPath();upperPath();ctx.bezierCurveTo(X(width*.55),Y(bottom*1.33+canthus(width*.55)),X(-width*.52),Y(bottom*1.33+canthus(-width*.52)),X(left),Y(canthus(left)));ctx.closePath();ctx.clip();
@@ -52,6 +56,10 @@ function buildFittedCharacterEyes(model,profile,options){
    if(options.catchlightScale){ctx.fillStyle='rgba(235,240,236,.32)';ctx.beginPath();ctx.ellipse(X(irisX+.0016),Y(irisY-.0015),.00023*sx,.00017*sy,0,0,Math.PI*2);ctx.fill();}
    ctx.restore();
    ctx.beginPath();upperPath();ctx.strokeStyle=rgb(average[0]*.36,average[1]*.33,average[2]*.31,options.naturalLids?.45:.64);ctx.lineWidth=(options.naturalLids?.00038:.00028)*sy;ctx.lineCap='round';ctx.stroke();
+   if(options.softMakeup){
+    ctx.beginPath();upperPath();ctx.strokeStyle='rgba(30,22,20,.77)';ctx.lineWidth=.00055*sy;ctx.stroke();
+    const sign=side?1:-1,outer=sign*width,y=canthus(outer);ctx.beginPath();ctx.moveTo(X(outer-sign*.002),Y(y+.0009*(1-closed)));ctx.quadraticCurveTo(X(outer),Y(y+.0004),X(outer+sign*.0025),Y(y+.0014));ctx.quadraticCurveTo(X(outer+sign*.001),Y(y-.0002),X(outer-sign*.001),Y(y-.0002));ctx.closePath();ctx.fillStyle='rgba(30,22,20,.70)';ctx.fill();
+   }
    ctx.beginPath();ctx.moveTo(X(right),Y(canthus(right)));ctx.bezierCurveTo(X(width*.55),Y(bottom*1.33+canthus(width*.55)),X(-width*.52),Y(bottom*1.33+canthus(-width*.52)),X(left),Y(canthus(left)));ctx.strokeStyle=rgb(average[0]*.65,average[1]*.58,average[2]*.54,.23);ctx.lineWidth=.00022*sy;ctx.stroke();
    ctx.beginPath();ctx.moveTo(X(-width*.84),Y(offset+top*.55+.0013));ctx.bezierCurveTo(X(-width*.40),Y(offset+top*1.24+.0015),X(width*.38),Y(offset+top*1.24+.0015),X(width*.82),Y(offset+top*.60+.0013));ctx.strokeStyle=rgb(average[0]*.63,average[1]*.54,average[2]*.48,.19);ctx.lineWidth=.00032*sy;ctx.stroke();
    texture.needsUpdate=true;

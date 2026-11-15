@@ -13,14 +13,14 @@ const project=path.resolve(__dirname,'..'),out=path.join(__dirname,'misha-qa');f
    switchLocation('college1',{fresh:true});const world=activeWorld,misha=world.misha108;
    const students=[world.student108,world.alexey108,world.sanya108,misha];
    const door=world.interactiveClassroomDoors.find(d=>d.number==='108'),far={x:999,z:999,feet:0};
-   gameTime.set(1,7,43);clockElapsedMs=(7*60+44)*REAL_MS_PER_GAME_MINUTE-50;world.update(.05,far);
+   gameTime.set(1,7,24);clockElapsedMs=(7*60+25)*REAL_MS_PER_GAME_MINUTE-50;world.update(.05,far);
    const hiddenBeforeStart=!misha.root.visible;
-   clockElapsedMs=(7*60+44)*REAL_MS_PER_GAME_MINUTE;world.update(.05,far);
+   clockElapsedMs=(7*60+25)*REAL_MS_PER_GAME_MINUTE;world.update(.05,far);
    const start=misha.root.getWorldPosition(new THREE.Vector3()).toArray();
-   gameTime.set(1,7,27);
+   gameTime.set(1,7,0);
    const routes=students.map(s=>({id:s.root.name,seatedAt:null}));let minimum=Infinity,doorClear=true,maxCrossers=0,pathClear=true;
    const trace=[],blocked=[];
-   for(let time=(7*60+27)*REAL_MS_PER_GAME_MINUTE;time<=(8*60+15)*REAL_MS_PER_GAME_MINUTE;time+=50){
+   for(let time=(7*60)*REAL_MS_PER_GAME_MINUTE;time<=(8*60+15)*REAL_MS_PER_GAME_MINUTE;time+=50){
     clockElapsedMs=time;world.update(.05,far);let crossers=0;
     const positions=students.map(s=>s.root.getWorldPosition(new THREE.Vector3()));
     students.forEach((s,i)=>{
@@ -41,18 +41,18 @@ const project=path.resolve(__dirname,'..'),out=path.join(__dirname,'misha-qa');f
    const seat=world.student108Seats.find(s=>s.id==='misha-108');
    const seated={root:misha.root.position.toArray(),chair:misha.chair.position.toArray(),state:{...misha.state},name:misha.root.userData.characterName};
    // Keep the player in the hall at the spawn, then release the whole queue.
-   gameTime.set(2,7,43);let waited=false,queueMinimum=Infinity;
-   const startMs=(1440+7*60+43)*REAL_MS_PER_GAME_MINUTE,endMs=(1440+8*60+20)*REAL_MS_PER_GAME_MINUTE;
+   gameTime.set(2,7,24);let waited=false,queueMinimum=Infinity;
+   const startMs=(1440+7*60+24)*REAL_MS_PER_GAME_MINUTE,endMs=(1440+8*60+20)*REAL_MS_PER_GAME_MINUTE;
    for(let time=startMs;time<=endMs;time+=50){
-    clockElapsedMs=time;const blocking=time<(1440+7*60+46)*REAL_MS_PER_GAME_MINUTE;
+    clockElapsedMs=time;const blocking=time<(1440+7*60+27)*REAL_MS_PER_GAME_MINUTE;
     world.update(.05,blocking?{x:.85,z:8.975,feet:0}:far);
-    if(blocking&&time>=(1440+7*60+44)*REAL_MS_PER_GAME_MINUTE&&!misha.root.visible&&misha.state.waitingFor)waited=true;
+    if(blocking&&time>=(1440+7*60+25)*REAL_MS_PER_GAME_MINUTE&&!misha.root.visible&&misha.state.waitingFor)waited=true;
     const positions=students.map(s=>s.root.getWorldPosition(new THREE.Vector3()));
     for(let i=0;i<students.length;i++)for(let j=i+1;j<students.length;j++)if(students[i].root.visible&&students[j].root.visible)queueMinimum=Math.min(queueMinimum,positions[i].distanceTo(positions[j]));
    }
    const queue={waited,minimum:queueMinimum,allSeated:students.every(s=>s.state.phase==='seated')};
    switchLocation('college');switchLocation('college1');const sceneReused=world===activeWorld&&activeWorld.misha108===misha&&misha.state.phase==='seated';
-   gameTime.set(3,7,43);const nextDayHidden=!misha.root.visible;gameTime.set(3,8,20);const nextDaySeated=misha.state.phase==='seated';
+   gameTime.set(3,7,24);const nextDayHidden=!misha.root.visible;gameTime.set(3,8,20);const nextDaySeated=misha.state.phase==='seated';
    const m=misha.model,root=m.root,parent=root.parent,position=root.position.clone(),rotation=root.quaternion.clone(),scale=root.scale.clone();
    parent.remove(root);root.position.set(0,0,0);root.quaternion.identity();root.scale.set(1,1,1);
    const bounds=new THREE.Box3(),point=new THREE.Vector3();let finite=true,weightError=0,hipMin=Infinity,hipMax=-Infinity;
@@ -69,7 +69,7 @@ const project=path.resolve(__dirname,'..'),out=path.join(__dirname,'misha-qa');f
     model:{triangles:m.mesh.geometry.index.count/3,bones:m.mesh.skeleton.bones.length,finite,weightError,hipRange:[hipMin,hipMax],bounds:[bounds.min.toArray(),bounds.max.toArray()]}};
   });
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
-  assert.equal(report.hiddenBeforeStart,true);assert.equal(report.arrivalMinute,464);
+  assert.equal(report.hiddenBeforeStart,true);assert.equal(report.arrivalMinute,445);
   assert.ok(Math.abs(report.start[0]-.85)<.01&&Math.abs(report.start[2]-8.975)<.01,'Misha must start in the hall');
   assert.deepEqual(report.seat,{tableX:6.65,tableZ:13.32,side:-1});assert.equal(report.seated.name,'Миша');
   assert.ok(Math.abs(report.seated.chair[0]-6.146)<.001&&Math.abs(report.seated.chair[2]-13.035)<.001);

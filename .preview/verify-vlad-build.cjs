@@ -1,0 +1,14 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{createHash}=require('node:crypto'),{spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..'),file=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
+const backup=path.join(root,'.backups/before-vlad-20261116'),hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const before=hash(fs.readFileSync(path.join(root,file)));
+for(const script of ['scripts/prepare-vlad.mjs','scripts/fit-vlad-eyes.cjs','scripts/sync-vlad.mjs']){const r=spawnSync(process.execPath,[script],{cwd:root,encoding:'utf8'});if(r.status!==0)throw Error(r.stderr||r.stdout||script);console.log(script+' passed');}
+const html=fs.readFileSync(path.join(root,file),'utf8');assert.equal(hash(Buffer.from(html)),before,'Full Vlad preparation must be deterministic');
+const blocks=s=>new Map([...s.matchAll(/\/\/ BEGIN ([A-Z0-9_]+)\r?\n[\s\S]*?\/\/ END \1/g)].map(m=>[m[1],m[0]])),old=blocks(fs.readFileSync(path.join(backup,file),'utf8')),current=blocks(html);let preserved=0;
+for(const [id,block]of old){if(id==='WORLD_COLLISION_AUDIO'){assert.equal(current.get(id),block.replace('world.elena110,world.denis108','world.vlad108,world.elena110,world.denis108'));continue;}assert.equal(hash(current.get(id)),hash(block),'Unexpected previous block change: '+id);preserved++;}
+assert(preserved>=40);assert(current.has('VLAD_108'));
+for(const source of ['assets/characters/students/classroom-traffic.js','assets/characters/shared/student-arrival-dependency.js','.preview/college1-checks.json'])assert.equal(hash(fs.readFileSync(path.join(root,source))),hash(fs.readFileSync(path.join(backup,source))),source+' must remain unchanged');
+const qa=JSON.parse(fs.readFileSync(path.join(__dirname,'vlad-qa/report.json')));
+ assert.deepEqual(qa.model.previousSeats,[{id:'student-108',tableX:3.25,tableZ:16.69,side:1},{id:'sanya-108',tableX:1.55,tableZ:16.69,side:-1},{id:'alexey-108',tableX:4.95,tableZ:16.69,side:1},{id:'misha-108',tableX:6.65,tableZ:13.32,side:-1},{id:'student-front-108',tableX:6.65,tableZ:15.51,side:-1},{id:'kira-108',tableX:6.65,tableZ:13.32,side:1},{id:'ksyusha-108',tableX:4.95,tableZ:13.32,side:-1},{id:'sonya-108',tableX:3.25,tableZ:13.32,side:-1},{id:'valya-108',tableX:1.55,tableZ:13.32,side:-1},{id:'masha-108',tableX:1.55,tableZ:13.32,side:1},{id:'eva-108',tableX:4.95,tableZ:13.32,side:1},{id:'boris-108',tableX:4.95,tableZ:15.51,side:-1},{id:'andrey-108',tableX:4.95,tableZ:16.69,side:-1},{id:'alan-108',tableX:4.95,tableZ:15.51,side:1},{id:'denis-108',tableX:3.25,tableZ:15.51,side:-1}]);
+assert.equal(qa.model.previousSeats.length,15);assert(qa.mobile?.length===2&&qa.errors?.length===0,'Complete browser QA report required');
+console.log(JSON.stringify({deterministic:true,preservedBlocks:preserved,previousRoutinesPreserved:true,collegeReportPreserved:true,sha256:before}));

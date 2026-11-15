@@ -54,7 +54,7 @@ function buildFrontStudentModel(){
  model.root.userData={characterId:FRONT_STUDENT.id,characterName:FRONT_STUDENT.characterName,role:'Студент',reference:'image_4d95113c.jpg',locomotion:'retargeted-native-walk'};return model;
 }
 function buildFrontStudentRoutine(anchor,chair,crossing,doorX,doorZ){
- const model=buildFrontStudentModel(),routine=buildStudent108Routine(anchor,chair,crossing,doorX,doorZ,{model,arrivalMinute:FRONT_STUDENT.arrivalMinute,walkSpeed:FRONT_STUDENT.walkSpeed,entranceRoute:classroom108EntranceRoute.slice(3),seatSide:1,aisleOffset:.82,passingOffset:.285});
+ const model=buildFrontStudentModel(),routine=buildStudent108Routine(anchor,chair,crossing,doorX,doorZ,{model,arrivalMinute:FRONT_STUDENT.arrivalMinute,walkSpeed:FRONT_STUDENT.walkSpeed,entranceRoute:classroom108EntranceRoute.slice(3),seatSide:-1,aisleOffset:.82,passingOffset:.24});
  model.setSeatedAt(routine.sequence.duration);const update=routine.update;let lastClock=null,attention=0;
  routine.update=(clockMs,player,sync=false)=>{
   const dt=lastClock===null||sync||clockMs<lastClock?0:Math.min(.1,(clockMs-lastClock)/1000);lastClock=clockMs;let target=0;
