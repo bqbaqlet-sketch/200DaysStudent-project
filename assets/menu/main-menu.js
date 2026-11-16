@@ -117,11 +117,13 @@ function createGameFrontEnd(){
  function requestLandscape(){const element=document.documentElement;try{element.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});}catch{}}
  function resume(){phase='game';root.dataset.screen='game';panel.hidden=true;currentPanel=null;start.style.display='none';clockFrame=null;last=performance.now();resetInput();}
  function pause(){
+  gameCalendar.close();
   if(phase!=='game')return;
   timeControls.close();phase='pause';root.dataset.screen='pause';resetInput();clockFrame=null;gameAudio?.pause();momFamily.pause();
   if(!activeWorld.playground)activeWorld.pauseMedia?.();showPanel('pause','game');
  }
  function returnToMenu(){
+  gameCalendar.close();
   if(!activeWorld.playground)activeWorld.pauseMedia?.();timeControls.close();gameAudio?.pause();momFamily.pause();stopMusic(true);enterMenu();
  }
  document.getElementById('gameMenu').onclick=pause;document.getElementById('resumeGame').onclick=resume;document.getElementById('returnMainMenu').onclick=returnToMenu;
@@ -135,6 +137,7 @@ function createGameFrontEnd(){
   phase='launching';gameMode=mode;root.dataset.mode=mode;root.dataset.screen='chapter';
   irinaAttendance.reset();
   momFamily.reset();
+  playerInventory.reset(mode);
   playerClothing.equipped='casual';playerClothing.stored='uniform';playerAvatar.setOutfit('casual');
   resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
   gameTime.set(1,mode==='story'?6:7,mode==='story'?55:30);

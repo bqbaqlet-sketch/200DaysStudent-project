@@ -5,6 +5,10 @@
   "description": "Браузерная 3D-игра про жизнь студента",
   "scripts": {
     "start": "node scripts/serve.cjs",
+    "prepare:rendering": "node scripts/prepare-rendering.mjs",
+    "test:rendering": "node .preview/check-rendering-recovery.cjs",
+    "prepare:apartment": "node scripts/prepare-apartment-essentials.mjs",
+    "test:apartment": "node .preview/check-apartment-essentials.cjs",
     "test": "node .preview/run-checks.cjs",
     "test:bus": "node .preview/check-bus-route.cjs",
     "test:college2": "node .preview/check-college2-browser.cjs",

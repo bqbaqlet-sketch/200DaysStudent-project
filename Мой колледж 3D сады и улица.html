@@ -179,10 +179,97 @@ html[data-mode="story"] #gameMenu{top:calc(10px + var(--st))}html[data-mode="sto
 <script>
 let gameMode='tester',frontEnd=null;
 let gameAudio=null;
-const R=new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
-R.domElement.setAttribute('aria-label','3D-игра');
+// BEGIN RENDERING_RECOVERY
+const renderingRecovery=createRenderingRecovery();
+function createGameRenderer(recovering=false){
+ const renderer=new THREE.WebGLRenderer({antialias:!recovering,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,recovering?1:1.5));
+ renderer.domElement.setAttribute('aria-label','3D-игра');
+ renderingRecovery.watch(renderer);
+ return renderer;
+}
+function releaseGameGraphics(){
+ // dispose() releases GPU allocations and old renderer listeners, while the
+ // geometry arrays, images, scene objects and gameplay state remain reusable.
+ const geometries=new Set(),materials=new Set(),textures=new Set();
+ const scenes=[...Object.values(locations).filter(Boolean).map(world=>world.scene),...(frontEnd?.previews||[]).map(view=>view.scene)];
+ for(const scene of scenes){
+  if(scene.background?.isTexture)textures.add(scene.background);
+  scene.traverse(object=>{
+   if(object.geometry)geometries.add(object.geometry);
+   if(object.skeleton?.boneTexture)textures.add(object.skeleton.boneTexture);
+   for(const material of object.material?(Array.isArray(object.material)?object.material:[object.material]):[]){
+    materials.add(material);
+    for(const value of Object.values(material))if(value?.isTexture)textures.add(value);
+   }
+  });
+ }
+ for(const world of Object.values(locations))world?.bathroomMirror?.dispose();
+ for(const resource of [...geometries,...materials,...textures])resource.dispose();
+}
+function createRenderingRecovery(){
+ let blocked=false,timer=null,panel=null,button=null,attempts=0,losses=0,restores=0,replacements=0;
+ function clearTimer(){if(timer!==null)clearTimeout(timer);timer=null;}
+ function showStatus(failed=false){
+  if(!panel){
+   panel=document.createElement('div');panel.id='renderingRecovery';panel.setAttribute('role','status');panel.setAttribute('aria-live','polite');
+   panel.style.cssText='position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;box-sizing:border-box;padding:24px;background:#0b1421;color:#f2eee6;text-align:center;font:16px/1.5 system-ui;touch-action:manipulation';
+   panel.append(document.createElement('span'));button=document.createElement('button');button.type='button';button.textContent='Повторить';
+   button.style.cssText='min-width:130px;min-height:48px;padding:10px 22px;border:1px solid #ddc583;border-radius:5px;background:#16243a;color:#f2eee6;font:inherit;touch-action:manipulation';
+   button.onclick=()=>{attempts=0;showStatus();schedule();};panel.append(button);document.body.append(panel);
+  }
+  panel.hidden=false;panel.style.display='flex';button.hidden=!failed;
+  panel.firstChild.textContent=failed?'Не удалось восстановить изображение. Попробуйте ещё раз.':'Восстанавливаем изображение…';
+  if(failed)button.focus({preventScroll:true});
+ }
+ function paint(){
+  clockFrame=null;last=performance.now();resetInput();resize();applyGameLighting(activeWorld);
+  if(frontEnd?.blocking)frontEnd.render(last);else R.render(activeWorld.scene,C);
+  if(R.getContext().isContextLost())return;
+  blocked=false;attempts=0;clearTimer();
+  if(panel){panel.hidden=true;panel.style.display='none';}
+ }
+ function schedule(){
+  clearTimer();if(document.hidden)return;
+  timer=setTimeout(rebuild,1500);
+ }
+ function rebuild(){
+  timer=null;if(!blocked||document.hidden)return;
+  attempts++;
+  const previous=R;
+  try{
+   releaseGameGraphics();
+   const replacement=createGameRenderer(true);
+   previous.dispose();previous.domElement.replaceWith(replacement.domElement);R=replacement;
+   installPlayerRendering(playerAvatar);replacements++;paint();
+  }catch(error){
+   console.warn('Unable to restore game rendering',error);
+   if(attempts<3)schedule();else showStatus(true);
+  }
+ }
+ function watch(renderer){
+  renderer.domElement.addEventListener('webglcontextlost',event=>{
+   event.preventDefault();if(renderer!==R)return;
+   blocked=true;losses++;attempts=0;clockFrame=null;resetInput();
+   gameAudio?.pause();momFamily.pause();activeWorld.pauseMedia?.();
+   showStatus();schedule();
+  });
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+   if(renderer!==R||!blocked)return;
+   restores++;clearTimer();
+   try{renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));paint();}
+   catch(error){console.warn('Unable to redraw the restored context',error);schedule();}
+  });
+ }
+ document.addEventListener('visibilitychange',()=>{if(blocked){if(document.hidden)clearTimer();else schedule();}});
+ // Prevent keys held before a GPU reset from moving the player after recovery.
+ for(const type of ['keydown','keyup'])addEventListener(type,event=>{if(blocked&&event.target!==button){event.preventDefault();event.stopImmediatePropagation();}},true);
+ return {watch,get blocked(){return blocked},get losses(){return losses},get restores(){return restores},get replacements(){return replacements}};
+}
+let R=createGameRenderer();
 document.body.prepend(R.domElement);
+window.renderingRecovery=renderingRecovery;
+// END RENDERING_RECOVERY
 const S=new THREE.Scene(),SKY=0xa9c4ee;S.background=new THREE.Color(SKY);S.fog=new THREE.Fog(SKY,45,130);
 const C=new THREE.PerspectiveCamera(70,1,.1,250);C.rotation.order='YXZ';
 S.add(new THREE.HemisphereLight(0xffffff,0x7a8aa0,.95));
@@ -5077,6 +5164,227 @@ function buildApartmentMom(scene,floorScale,door,television){
 }
 // END APARTMENT_MOM
 
+// BEGIN APARTMENT_ESSENTIALS
+const playerInventory=createPlayerInventory();
+const gameCalendar=createGameCalendar();
+function createPlayerInventory(){
+ const owned=new Set();
+ function updateClock(){
+  const button=document.getElementById('gameClock'),time=document.getElementById('clockTime'),known=owned.has('watch');
+  button.style.display=known?'':'none';button.setAttribute('aria-hidden',String(!known));
+  const state=gameTime.get();
+  time.textContent=known?String(state.hour).padStart(2,'0')+':'+String(state.minute).padStart(2,'0'):'';
+  if(known)time.dateTime=time.textContent;else time.removeAttribute('datetime');
+ }
+ function refresh(){updateClock();locations.apartment?.livingRoom?.refreshItems();}
+ return {
+  has:id=>owned.has(id),get items(){return [...owned];},updateClock,
+  collect(id){if(!['watch','intercomKey'].includes(id)||owned.has(id))return false;owned.add(id);refresh();dispatchEvent(new CustomEvent('game:item-collected',{detail:{id}}));return true;},
+  reset(mode='story'){owned.clear();if(mode==='tester'){owned.add('intercomKey');owned.add('watch');}refresh();locations.apartment?.livingRoom?.reset();gameCalendar.close();}
+ };
+}
+function gameDate(day=gameTime.get().day){
+ // UTC arithmetic keeps the fictional date independent of the device timezone.
+ const value=new Date(Date.UTC(2025,8,day)),year=value.getUTCFullYear(),month=value.getUTCMonth(),date=value.getUTCDate();
+ const monthNames=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+ const genitive=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+ const weekdays=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+ return {year,month,date,weekday:value.getUTCDay(),title:monthNames[month]+' '+year,label:date+' '+genitive[month]+' '+year,
+  weekdayLabel:weekdays[value.getUTCDay()],offset:(new Date(Date.UTC(year,month,1)).getUTCDay()+6)%7,days:new Date(Date.UTC(year,month+1,0)).getUTCDate()};
+}
+function createGameCalendar(){
+ let opened=false,panel=null,lastDay=null,previousFocus=null;
+ function ensurePanel(){
+  if(panel)return;
+  const css=document.createElement('style');css.textContent=`
+   #calendarPanel[hidden]{display:none}#calendarPanel{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:#06101bd9;touch-action:manipulation}
+   #calendarSheet{width:min(100%,490px);max-height:100%;overflow:auto;box-sizing:border-box;background:#f5f0e5;color:#29332f;border-radius:6px;padding:18px 22px;font:16px/1.3 system-ui;box-shadow:0 12px 60px #0008}
+   #calendarHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}#calendarTitle{margin:0;font-size:26px}#calendarClose{min-width:44px;min-height:44px;border:0;background:transparent;color:#29332f;font-size:28px;cursor:pointer}
+   #calendarToday{margin:4px 0 18px;color:#7a322c}#calendarWeek,#calendarGrid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:4px}
+   #calendarWeek{font-size:13px;font-weight:600;color:#6e756c;margin-bottom:6px}#calendarGrid .date{position:relative;display:grid;place-items:center;min-height:42px;isolation:isolate}
+   #calendarGrid .today:before{content:'';position:absolute;width:34px;height:34px;border:3px solid #bf352e;border-radius:50%;transform:rotate(-8deg)}
+   #calendarGrid .past:before,#calendarGrid .past:after{content:'';position:absolute;width:31px;height:2px;background:#bf352e;transform:rotate(38deg);opacity:.8}#calendarGrid .past:after{transform:rotate(-38deg)}
+   #calendarLegend{font-size:12px;color:#6a6d62;margin:16px 0 0}@media(max-height:420px){#calendarSheet{width:min(100%,450px);padding:10px 18px}#calendarTitle{font-size:21px}#calendarToday{margin:0 0 6px;font-size:13px}#calendarGrid .date{min-height:28px}#calendarGrid .today:before{width:24px;height:24px;border-width:2px}#calendarLegend{margin-top:8px}}
+  `;document.head.append(css);
+  panel=document.createElement('div');panel.id='calendarPanel';panel.hidden=true;
+  panel.innerHTML='<section id="calendarSheet" role="dialog" aria-modal="true" aria-labelledby="calendarTitle"><div id="calendarHeading"><h2 id="calendarTitle"></h2><button id="calendarClose" type="button" aria-label="Закрыть календарь">×</button></div><p id="calendarToday"></p><div id="calendarWeek" aria-hidden="true"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span></div><div id="calendarGrid"></div><p id="calendarLegend">Красный круг — сегодня · Красный крест — прошедший день</p></section>';
+  document.body.append(panel);document.getElementById('calendarClose').onclick=close;
+  panel.addEventListener('click',event=>{if(event.target===panel)close();});
+  for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])panel.addEventListener(type,event=>event.stopPropagation());
+ }
+ function refreshDate(){
+  if(!panel||lastDay===gameTime.get().day)return;lastDay=gameTime.get().day;
+  const date=gameDate(),grid=document.getElementById('calendarGrid');
+  document.getElementById('calendarTitle').textContent=date.title;
+  document.getElementById('calendarToday').textContent='Сегодня '+date.label+' · '+date.weekdayLabel;
+  grid.replaceChildren();
+  for(let i=0;i<date.offset;i++)grid.append(document.createElement('span'));
+  for(let number=1;number<=date.days;number++){
+   const cell=document.createElement('span');cell.className='date'+(number===date.date?' today':number<date.date?' past':'');cell.textContent=number;cell.dataset.date=number;
+   cell.setAttribute('aria-label',number+(number===date.date?' — сегодня':number<date.date?' — прошедший день':''));if(number===date.date)cell.setAttribute('aria-current','date');grid.append(cell);
+  }
+ }
+ function open(){
+  if(opened||frontEnd?.blocking||document.hidden||sh>sw)return;
+  ensurePanel();previousFocus=document.activeElement;resetInput();closeDoorChoices();timeControls.close();gameAudio?.pause();activeWorld.pauseMedia?.();
+  opened=true;clockFrame=null;refreshDate();panel.hidden=false;document.getElementById('calendarClose').focus({preventScroll:true});
+ }
+ function close(){
+  if(!opened)return;opened=false;panel.hidden=true;clockFrame=null;resetInput();
+  if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
+ }
+ addEventListener('keydown',event=>{
+  if(!opened||renderingRecovery.blocked)return;event.preventDefault();event.stopImmediatePropagation();
+  if(event.code==='Escape'||event.code==='KeyE'||['Enter','Space'].includes(event.code)&&event.target===document.getElementById('calendarClose')){if(!event.repeat)close();}
+  else if(event.code==='Tab')document.getElementById('calendarClose').focus({preventScroll:true});
+ },true);
+ addEventListener('keyup',event=>{if(opened)event.stopImmediatePropagation();},true);
+ return {open,close,refreshDate,get opened(){return opened}};
+}
+function createApartmentLivingRoom(scene,floorScale,p,colliders){
+ const root=new THREE.Group();root.name='apartment-tv-cabinets';root.position.set(-2.1,0,-.1);root.scale.set(1/floorScale,1,1/floorScale);scene.add(root);
+ const boxGeometry=new THREE.BoxGeometry(1,1,1),rodGeometry=new THREE.CylinderGeometry(1,1,1,16);
+ const mesh=(parent,geometry,material,position,scale)=>{const object=new THREE.Mesh(geometry,material);object.position.set(...position);object.scale.set(...scale);parent.add(object);return object;};
+ const box=(parent,material,x,y,z,w,h,d)=>mesh(parent,boxGeometry,material,[x,y,z],[w,h,d]);
+ const metal=new THREE.MeshStandardMaterial({color:0xa4abb0,metalness:.65,roughness:.3}),dark=new THREE.MeshStandardMaterial({color:0x20333a,roughness:.55});
+ // A real hollow cabinet: back, floor, top, sides and dividers. The previous
+ // solid decorative box would conceal the objects even with open doors.
+ box(root,p.beige,.005,.635,-.295,1.49,.04,.49);box(root,p.beige,.005,.105,-.295,1.49,.05,.49);
+ box(root,p.beige,.005,.37,-.065,1.49,.50,.035);
+ for(const x of [-.725,-.235,.255,.735])box(root,p.beige,x,.37,-.295,.035,.50,.46);
+ for(const x of [-.66,.67])for(const z of [-.48,-.11])box(root,p.dark,x,.055,z,.055,.08,.055);
+ const unitCenter=new THREE.Vector3(-2.1*floorScale,0,-.1*floorScale);
+ colliders.push([unitCenter.x-.75,unitCenter.z-.55,unitCenter.x+.76,unitCenter.z-.045,0,.66]);
+ const cabinets=[];
+ for(let i=0;i<3;i++){
+  const hinge=new THREE.Group();hinge.position.set(-.71+i*.49,.38,-.545);root.add(hinge);
+  const door=box(hinge,p.trim,.23,0,0,.46,.48,.025);door.name='tv-cabinet-door-'+i;
+  const handle=box(hinge,metal,.38,0,-.027,.065,.016,.025);handle.name=door.name;
+  const inside=box(root,p.wood,-.48+i*.49,.24,-.29,.44,.025,.42);
+  const hitbox=box(root,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),-.48+i*.49,.38,-.31,.43,.46,.43);
+  const cabinet={id:i,hinge,door,handle,inside,open:0,target:0,objects:[door,handle,hitbox],item:null};cabinets.push(cabinet);
+ }
+ function item(id,index){
+  const group=new THREE.Group();group.name='pickup-'+id;group.position.set(-.48+index*.49,.255,-.32);root.add(group);
+  if(id==='intercomKey'){
+   const fob=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),dark);fob.scale.set(.04,.012,.056);fob.rotation.y=-.35;fob.position.z=.018;group.add(fob);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.026,.004,8,24),metal);ring.rotation.x=Math.PI/2;ring.position.set(.01,.012,-.045);group.add(ring);
+   box(group,metal,0,.014,.017,.025,.003,.025);
+  }else{
+   box(group,dark,0,.009,0,.052,.016,.18);
+   const face=mesh(group,rodGeometry,metal,[0,.026,0],[.037,.025,.037]);
+   const dial=mesh(group,rodGeometry,p.cream,[0,.041,0],[.031,.006,.031]);
+   box(group,dark,0,.046,-.009,.003,.002,.022);box(group,dark,.009,.047,0,.022,.002,.003);
+   face.name=dial.name=group.name;
+  }
+  const hitbox=box(group,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,.04,0,.23,.16,.24);
+  hitbox.name=group.name;const result={id,root:group,hitbox,cabinet:index};cabinets[index].item=result;return result;
+ }
+ const items=[item('intercomKey',0),item('watch',1)];
+ // The third compartment remains useful as an independently opening cabinet.
+ for(let i=0;i<3;i++)box(root,[p.blue,p.burgundy,p.cream][i],.50+i*.012,.265+i*.021,-.28,.28,.018,.24);
+ const side=new THREE.Group();side.name='sofa-calendar-cabinet';side.position.set(-4.88/floorScale,0,-5.60/floorScale);side.scale.set(1/floorScale,1,1/floorScale);scene.add(side);
+ box(side,p.beige,0,.33,0,.48,.53,.50);box(side,p.trim,0,.61,0,.51,.045,.53);
+ for(const y of [.22,.45]){box(side,p.trim,.248,y,0,.018,.205,.44);box(side,metal,.269,y,0,.025,.014,.115);}
+ for(const x of [-.19,.19])for(const z of [-.20,.20])box(side,p.dark,x,.045,z,.045,.09,.045);
+ colliders.push([-5.145,-5.88,-4.615,-5.32,0,.64]);
+ const calendarCanvas=document.createElement('canvas');calendarCanvas.width=1024;calendarCanvas.height=900;
+ const calendarTexture=new THREE.CanvasTexture(calendarCanvas);calendarTexture.anisotropy=4;
+ const calendarRoot=new THREE.Group();calendarRoot.name='living-room-calendar';calendarRoot.position.set(.025,.80,0);calendarRoot.rotation.y=Math.PI/2;side.add(calendarRoot);
+ const paper=new THREE.Mesh(new THREE.PlaneGeometry(.37,.32),new THREE.MeshLambertMaterial({map:calendarTexture,side:THREE.DoubleSide}));paper.rotation.x=-.30;calendarRoot.add(paper);
+ const back=new THREE.Mesh(new THREE.PlaneGeometry(.37,.32),p.beige);back.rotation.x=.38;back.position.z=-.105;calendarRoot.add(back);
+ box(side,p.brown,.015,.642,0,.29,.012,.41);
+ for(const x of [-.13,-.065,0,.065,.13]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.009,.002,6,12),metal);ring.position.set(x,.157,-.049);calendarRoot.add(ring);}
+ let calendarDay=null,calendarState=null;
+ function updateCalendar(){
+  const day=gameTime.get().day;if(calendarDay===day)return;calendarDay=day;
+  const date=gameDate(day),g=calendarCanvas.getContext('2d'),W=calendarCanvas.width,H=calendarCanvas.height;
+  g.fillStyle='#f5f0e5';g.fillRect(0,0,W,H);g.fillStyle='#293c36';g.fillRect(0,0,W,165);
+  g.fillStyle='#faf5e9';g.textAlign='center';g.font='600 64px Georgia';g.fillText(date.title,W/2,110);
+  const columns=['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'],left=46,top=265,cw=(W-92)/7,ch=86;
+  g.font='500 34px sans-serif';columns.forEach((label,i)=>{g.fillStyle=i>4?'#a33831':'#68756d';g.fillText(label,left+(i+.5)*cw,225);});
+  for(let number=1;number<=date.days;number++){
+   const slot=date.offset+number-1,x=left+(slot%7+.5)*cw,y=top+Math.floor(slot/7)*ch;
+   g.fillStyle='#29352f';g.font='46px sans-serif';g.fillText(String(number),x,y+26);
+   if(number<date.date){g.strokeStyle='#ba352f';g.lineWidth=5;g.beginPath();g.moveTo(x-27,y-20);g.lineTo(x+27,y+33);g.moveTo(x+27,y-20);g.lineTo(x-27,y+33);g.stroke();}
+   if(number===date.date){g.strokeStyle='#ba352f';g.lineWidth=6;g.beginPath();g.ellipse(x,y+8,42,37,-.1,0,Math.PI*2);g.stroke();}
+  }
+  g.fillStyle='#7a493f';g.font='30px sans-serif';g.fillText('Сегодня '+date.label,W/2,H-53);
+  calendarTexture.needsUpdate=true;calendarState={...date,current:date.date,crossed:Array.from({length:date.date-1},(_,i)=>i+1)};
+ }
+ function refreshItems(){for(const item of items)item.root.visible=!playerInventory.has(item.id);}
+ function reset(){for(const cabinet of cabinets){cabinet.open=cabinet.target=0;cabinet.hinge.rotation.y=0;}refreshItems();}
+ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),position=new THREE.Vector3();
+ function prepareRay(pointer){
+  const rect=R.domElement.getBoundingClientRect();
+  ndc.set(pointer?(pointer.x-rect.left)/rect.width*2-1:0,pointer?1-(pointer.y-rect.top)/rect.height*2:0);
+  scene.updateMatrixWorld(true);C.updateMatrixWorld();ray.setFromCamera(ndc,C);ray.far=2.7;
+ }
+ function near(object){object.getWorldPosition(position);return Math.abs(feetY)<.2&&Math.hypot(C.position.x-position.x,C.position.z-position.z)<1.65;}
+ function target(pointer=null){
+  if(gameCalendar.opened)return null;prepareRay(pointer);
+  for(const item of items)if(item.root.visible&&cabinets[item.cabinet].open>.88&&near(item.root)&&ray.intersectObject(item.hitbox).length){
+   const name=item.id==='watch'?'часы':'домофонный ключ';return {id:item.root.name,action:'pickupItem',item:item.id,allowed:true,caption:'Взять',hint:'Взять '+name+' · E или кнопка'};
+  }
+  if(near(calendarRoot)&&ray.intersectObject(paper).length)return {id:calendarRoot.name,action:'readCalendar',allowed:true,caption:'Календарь',hint:'Посмотреть календарь · E или кнопка'};
+  for(const cabinet of cabinets){
+   // The open interior remains selectable, so it can also be closed while
+   // looking into an empty compartment after taking its item.
+   const selectable=[...cabinet.objects,cabinet.inside];
+   if(near(cabinet.hinge)&&ray.intersectObjects(selectable).length)return {id:'tv-cabinet-'+cabinet.id,action:'livingCabinet',cabinet:cabinet.id,allowed:true,open:cabinet.target===1,caption:cabinet.target?'Закрыть':'Открыть',hint:'Тумбочка '+(cabinet.id+1)+' · '+(cabinet.target?'Закрыть':'Открыть')+' · E или кнопка'};
+  }
+  return null;
+ }
+ function act(action){
+  if(action.action==='readCalendar'){if(near(calendarRoot))gameCalendar.open();return;}
+  if(action.action==='livingCabinet'){
+   const cabinet=cabinets[action.cabinet];if(cabinet&&near(cabinet.hinge))cabinet.target=1-cabinet.target;return;
+  }
+  if(action.action==='pickupItem'){
+   const item=items.find(item=>item.id===action.item);
+   if(!item||!item.root.visible||cabinets[item.cabinet].open<.88||!near(item.root))return;
+   if(playerInventory.collect(item.id))showNotice(item.id==='watch'?'Часы надеты. Теперь вы видите время.':'Вы взяли домофонный ключ.',2600);
+  }
+ }
+ const collisionPoint=new THREE.Vector3();
+ function leafHit(cabinet,x,z,feet){
+  if(feet>.63||feet+1.65<.14)return false;
+  cabinet.hinge.updateWorldMatrix(true,false);cabinet.hinge.worldToLocal(collisionPoint.set(x,feet,z));
+  const dx=collisionPoint.x-THREE.MathUtils.clamp(collisionPoint.x,0,.46),dz=collisionPoint.z-THREE.MathUtils.clamp(collisionPoint.z,-.02,.02);
+  return dx*dx+dz*dz<.34*.34;
+ }
+ function blocks(x,z,feet){return cabinets.some(cabinet=>cabinet.open>.01&&leafHit(cabinet,x,z,feet));}
+ function update(dt,player={x:C.position.x,z:C.position.z,feet:feetY}){
+  for(const cabinet of cabinets){
+   const step=Math.min(1,Math.max(0,dt)*3.2),next=THREE.MathUtils.clamp(cabinet.open+Math.sign(cabinet.target-cabinet.open)*Math.min(Math.abs(cabinet.target-cabinet.open),step),0,1),previous=cabinet.hinge.rotation.y;
+   cabinet.hinge.rotation.y=1.47*characterEase(next);
+   if(leafHit(cabinet,player.x,player.z,player.feet))cabinet.hinge.rotation.y=previous;else cabinet.open=next;
+  }
+  refreshItems();updateCalendar();
+ }
+ reset();updateCalendar();
+ return {root,side,cabinets,items,calendarRoot,calendarCanvas,calendarTexture,calendarPaper:paper,target,act,update,blocks,refreshItems,reset,updateCalendar,get calendarState(){return calendarState}};
+}
+// Direct taps use the same actions as E and the action button. A drag starting
+// over furniture becomes camera movement instead of opening a door on release.
+let livingRoomPointer=null;
+addEventListener('pointerdown',event=>{
+ if(event.target!==R.domElement||currentLocation!=='apartment'||frontEnd?.blocking||gameCalendar.opened||fly||document.hidden||sh>sw||(event.button!==undefined&&event.button!==0))return;
+ const target=activeWorld.livingRoom?.target({x:event.clientX,y:event.clientY});if(!target)return;
+ livingRoomPointer={id:event.pointerId,x:event.clientX,y:event.clientY,target};event.preventDefault();event.stopImmediatePropagation();
+});
+addEventListener('pointermove',event=>{
+ const tap=livingRoomPointer;if(tap?.id!==event.pointerId)return;
+ if(Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>7){livingRoomPointer=null;ptr[event.pointerId]={t:'l',x:tap.x,y:tap.y};}
+});
+addEventListener('pointerup',event=>{
+ const tap=livingRoomPointer;if(tap?.id!==event.pointerId)return;livingRoomPointer=null;
+ if(currentLocation!=='apartment'||Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>7)return;
+ const target=activeWorld.livingRoom?.target({x:event.clientX,y:event.clientY});
+ if(target?.id===tap.target.id){event.preventDefault();event.stopImmediatePropagation();completeInteraction(target);}
+});
+addEventListener('pointercancel',()=>{livingRoomPointer=null;});
+// END APARTMENT_ESSENTIALS
 function buildApartmentInterior(){
  const floorScale=1.55;
  const scene=new THREE.Scene(),colliders=[],batches=new Map(),geometryCache=new Map(),furniture=[];
@@ -5341,8 +5649,7 @@ function buildApartmentInterior(){
  endDetail();
  startDetail(-2.1,-.1);
  contact(-2.1,-.38,1.9,.9);
- box(-2.84,.08,-.62,-1.35,.65,-.17,p.beige,true);
- for(let x=-2.81;x< -1.36;x+=.49){box(x,.14,-.64,x+.46,.62,-.625,p.trim);rod([x+.34,.4,-.66],[x+.41,.4,-.66],.01,p.steel)}
+ // The three TV cabinet compartments are built as hollow, interactive furniture below.
  box(-2.61,1.12,-.145,-1.47,1.83,-.11,p.dark);
  const television=panel(-2.04,1.48,-.151,1.08,.64,new THREE.MeshBasicMaterial({color:0x182023}),Math.PI);
  television.name='apartment-television-screen';
@@ -5709,13 +6016,14 @@ function buildApartmentInterior(){
   kitchenChairCount:2,furniture,layoutReconstructedFromPhotos:true,floorScale,designVersion:2,normalSizeFurniture:true,bathroomDoor:true};
  const mom=buildApartmentMom(scene,floorScale,bathroomDoor,television);
  const dining=createApartmentDining(scene,floorScale,kitchenChairs,colliders,groundAt);
+ const livingRoom=createApartmentLivingRoom(scene,floorScale,p,colliders);
  function updateCharacters(player,sync=false){
   mom.update(clockElapsedMs,player??{x:C.position.x,z:C.position.z,feet:feetY},sync);
   if(sync)dining.update(0);
  }
- return {name:'Квартира',scene,colliders,groundAt,roomAt,areas,bathroomDoor,bathroomMirror,wardrobe,mom,dining,kitchenChairs,updateCharacters,interactionObjects:[entryDoor,bathroomLeaf,kitchenChairs.player,...wardrobeLeaves.map(leaf=>leaf.leaf)],
-  dynamicHit:(x,z,feet)=>bathroomDoor.blocksEntrance(x,z,feet)||bathroomDoor.intersects(x,z,feet),
-  update(dt,player){updateCharacters(player);bathroomDoor.update(dt,player);wardrobe.update(dt);dining.update(dt)},
+ return {name:'Квартира',scene,colliders,groundAt,roomAt,areas,bathroomDoor,bathroomMirror,wardrobe,mom,dining,livingRoom,kitchenChairs,updateCharacters,interactionObjects:[entryDoor,bathroomLeaf,kitchenChairs.player,...wardrobeLeaves.map(leaf=>leaf.leaf)],
+  dynamicHit:(x,z,feet)=>bathroomDoor.blocksEntrance(x,z,feet)||bathroomDoor.intersects(x,z,feet)||livingRoom.blocks(x,z,feet),
+  update(dt,player){updateCharacters(player);bathroomDoor.update(dt,player);wardrobe.update(dt);dining.update(dt);livingRoom.update(dt)},
   pauseMedia:(options)=>{mom.television.pause();momFamily.pause(options);},exitDoor:{x:0,z:2.17*floorScale,radius:1.25},
   spawn:[.3*floorScale,1.7,1.58*floorScale],yaw:0,pitch:-.03,state:null};
 }
@@ -7189,8 +7497,8 @@ function createBathroomMirror(width,height){
  mirror.dispose=()=>{target.dispose();mirror.geometry.dispose();material.dispose()};
  return mirror;
 }
-function installPlayerRendering(){
- const avatar=createPlayerAvatar(),render=R.render.bind(R);C.layers.enable(2);
+function installPlayerRendering(avatar=createPlayerAvatar()){
+ const render=R.render.bind(R);C.layers.enable(2);
  R.render=function(scene,camera){if(camera===C&&scene===activeWorld.scene)avatar.update();return render(scene,camera)};
  return avatar;
 }
@@ -14565,7 +14873,7 @@ function publishGameClock(){
  const previous=clockState;
  clockState={day,hour,minute,minuteOfDay,absoluteMinute,period};
  const display=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
- clockTime.textContent=display;clockTime.dateTime=display;
+ playerInventory.updateClock();gameCalendar.refreshDate();locations.apartment?.livingRoom?.updateCalendar();
  clockPhase.textContent='День '+day+' · '+label;
  if(previous)dispatchEvent(new CustomEvent('game:timechange',{detail:{previous:{...previous},current:{...clockState}}}));
 }
@@ -14778,7 +15086,7 @@ const doorChoice={target:null,open:undefined,heldPointer:null,ignoreClickUntil:0
 function choicesOpen(){return !doorActions.hidden}
 function showNotice(text,duration=2500){notice.textContent=text;notice.style.display='block';noticeUntil=performance.now()+duration}
 function getInteractionTarget(){
- if(fly||document.hidden||document.getElementById('start').style.display!=='none'||sh>sw)return null;
+ if(fly||gameCalendar.opened||document.hidden||document.getElementById('start').style.display!=='none'||sh>sw)return null;
  if(activeWorld.dining?.occupied)return activeWorld.dining.target();
  if(activeWorld.playground?.occupied)return activeWorld.playground.target();
  if(busTransit?.aboard)return busTransit.target();
@@ -14812,7 +15120,7 @@ function getInteractionTarget(){
   for(let i=0;i<5;i++){
    const x=-29.6+i*14.8;
    if(C.position.z>.5&&Math.hypot(C.position.x-x,C.position.z-.75)<2.4)
-    return {id:'intercom-'+(i+1),entry:i+1,allowed:i===3,action:'enter'};
+    return {id:'intercom-'+(i+1),entry:i+1,allowed:i===3&&playerInventory.has('intercomKey'),action:'enter'};
   }
  }
  if(currentLocation==='entrance4'&&feetY<.2&&Math.hypot(C.position.x-.4,C.position.z-4.98)<1.65)
@@ -14821,6 +15129,7 @@ function getInteractionTarget(){
   Math.hypot(C.position.x-APARTMENT_DOOR.x,C.position.z-APARTMENT_DOOR.z)<1.65)
   return {id:APARTMENT_DOOR.id,allowed:true,action:'apartment'};
  if(currentLocation==='apartment'){
+  const livingTarget=activeWorld.livingRoom?.target();if(livingTarget)return livingTarget;
   const diningTarget=activeWorld.dining?.target();if(diningTarget)return diningTarget;
   const candidates=[],door=activeWorld.bathroomDoor,exit=activeWorld.exitDoor;
   const wardrobe=activeWorld.wardrobe,scale=activeWorld.scene.scale.x;
@@ -14926,7 +15235,7 @@ function selectDoorAction(){
 function exitApartment(){
  if(currentLocation!=='apartment')return;
  locations.entrance4.state={position:[APARTMENT_DOOR.x+.95,4.7,APARTMENT_DOOR.z],yaw:-Math.PI/2,pitch:0,fly:0,feetY:3};
- switchLocation('entrance4',{fromApartment:true});showNotice('Подъезд 4 · Второй этаж',1800);
+ switchLocation('entrance4',{fromApartment:true});showNotice(playerInventory.has('intercomKey')?'Подъезд 4 · Второй этаж':'Ключ остался дома. Без него не вернуться в подъезд с улицы.',3000);
 }
 document.getElementById('knockDoor').onclick=knockAtDoor;
 doorActionButton.onclick=selectDoorAction;
@@ -14967,6 +15276,8 @@ function exitCollegeInterior(){
  switchLocation('college',{exitingCollege:true});
 }
 function completeInteraction(target){
+ if(target.action==='enter'&&(!target.allowed||!playerInventory.has('intercomKey'))){showNotice('Нужен домофонный ключ. Он лежит в тумбочке под телевизором.',3500);return;}
+ if(['livingCabinet','pickupItem','readCalendar'].includes(target.action)){cancelInteraction();activeWorld.livingRoom?.act(target);updateInteraction(performance.now());return;}
  gameAudio?.interact(target);
  if(target.action==='bathroomBusy'){momFamily.bathroomAttempt();return;}
  if(target.action==='diningSit'||target.action==='diningExit'){cancelInteraction();activeWorld.dining?.act(target.action);updateInteraction(performance.now());return;}
@@ -14983,7 +15294,7 @@ function completeInteraction(target){
  if(isCollegeExit(target)){exitCollegeInterior();return}
  if(target.action==='directDoor'){target.door.toggle();updateInteraction(performance.now());return}
  if(target.action==='enter'&&currentLocation==='home'&&target.entry===4){
-  switchLocation('entrance4',{fresh:true});showNotice('Подъезд 4 · Первый этаж',1800);
+  if(switchLocation('entrance4',{fresh:true}))showNotice('Подъезд 4 · Первый этаж',1800);
  }else if(target.action==='exit'&&currentLocation==='entrance4')exitEntrance();
  else if(target.action==='exitApartment')exitApartment();
  else if(target.action==='bathroomDoor'&&currentLocation==='apartment'){
@@ -15013,7 +15324,8 @@ function updateInteraction(now){
  if(choicesOpen()&&(!target||!isChoiceDoor(target)||target.id!==doorChoice.target||target.door?.open!==doorChoice.open))closeDoorChoices();
  if(!target){interactionUI.style.display='none';return}
  const icon=interactButton.querySelector('.interactionIcon'),seatIcon=target.action==='busSeat'||target.action==='playUse'||target.action==='diningSit';
- if(icon.dataset.seat!==String(seatIcon)){icon.dataset.seat=String(seatIcon);icon.innerHTML=seatIcon?'<path d="M9 15V5h14v10M7 15h18v6H7zM9 21v7m14-7v7"/>':defaultInteractionIcon}
+ const iconType=target.action==='pickupItem'?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);
+ if(icon.dataset.seat!==iconType){icon.dataset.seat=iconType;icon.innerHTML=iconType==='pickup'?'<path d="M10 17V9a2 2 0 0 1 4 0v7-11a2 2 0 0 1 4 0v11-8a2 2 0 0 1 4 0v9-5a2 2 0 0 1 4 0v9c0 5-3 8-8 8h-3c-3 0-5-2-7-5l-4-5a2 2 0 0 1 3-3l3 3"/>':iconType==='calendar'?'<path d="M6 7h20v21H6zM6 13h20M11 4v6m10-6v6"/><circle cx="16" cy="20" r="4"/>':seatIcon?'<path d="M9 15V5h14v10M7 15h18v6H7zM9 21v7m14-7v7"/>':defaultInteractionIcon}
  interactionUI.style.display='block';interactButton.dataset.mode=requiresHold(target)?'hold':'press';
  const caption=interactButton.querySelector('.interactionCaption'),collegeDoor=isCollegeEnter(target)||isCollegeExit(target);
  caption.hidden=!(collegeDoor||target.caption);caption.textContent=target.caption||(isCollegeExit(target)?'Выйти':'Войти');interactionUI.dataset.caption=String(!!(collegeDoor||target.caption));
@@ -15116,7 +15428,7 @@ addEventListener('pointerup',e=>{
   }
 });
 addEventListener('pointercancel',()=>{doorPointer=null;transitionPointer=null;closeDoorChoices()});
- function resetInput(){Object.keys(keys).forEach(k=>delete keys[k]);Object.keys(ptr).forEach(k=>delete ptr[k]);joy.x=joy.y=vy=0;jb.style.display='none';jk.style.transform='';clothingPointer=null;playgroundPointer=null;activeWorld.playground?.resetControls();cancelInteraction()}
+ function resetInput(){Object.keys(keys).forEach(k=>delete keys[k]);Object.keys(ptr).forEach(k=>delete ptr[k]);joy.x=joy.y=vy=0;jb.style.display='none';jk.style.transform='';clothingPointer=null;playgroundPointer=null;livingRoomPointer=null;activeWorld.playground?.resetControls();cancelInteraction()}
 addEventListener('blur',()=>{resetInput();doorPointer=null;transitionPointer=null;closeDoorChoices()});
 document.addEventListener('visibilitychange',()=>{
  clockFrame=null;
@@ -15191,6 +15503,7 @@ function setFly(v){
 }
 const locationButton=document.getElementById('location');
 function switchLocation(id=currentLocation==='college'?'home':currentLocation==='apartment'?'entrance4':currentLocation==='entrance4'?'home':'college',options={}){
+ if(id==='entrance4'&&currentLocation==='home'&&!playerInventory.has('intercomKey')){showNotice('Без домофонного ключа дверь подъезда закрыта.',3000);return false;}
  if(activeWorld.dining?.occupied){showNotice('Сначала встаньте из-за стола — E или кнопка');return false;}
  if(activeWorld.playground?.occupied){showNotice('Сначала сойдите с оборудования — E или кнопка');return false;}
  if(busTransit?.aboard&&!options.busTransfer)return false;
@@ -15245,6 +15558,8 @@ function walkInterior(x,z){
  return true;
 }
 function loop(t){requestAnimationFrame(loop);if((window.visualViewport ? Math.round(visualViewport.width) : document.documentElement.clientWidth)!==sw || (window.visualViewport ? Math.round(visualViewport.height) : document.documentElement.clientHeight)!==sh)resize();const dt=Math.min((t-last)/1000,.05);last=t;
+  if(renderingRecovery.blocked){clockFrame=null;return;}
+ if(gameCalendar.opened){clockFrame=null;R.render(activeWorld.scene,C);return;}
  gameAudio?.update(dt);momFamily.tick();
  if(frontEnd?.blocking){clockFrame=null;frontEnd.render(t);return;}
  if(timeControls.opened){clockFrame=null;R.render(activeWorld.scene,C);return;}
@@ -15715,11 +16030,13 @@ function createGameFrontEnd(){
  function requestLandscape(){const element=document.documentElement;try{element.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});}catch{}}
  function resume(){phase='game';root.dataset.screen='game';panel.hidden=true;currentPanel=null;start.style.display='none';clockFrame=null;last=performance.now();resetInput();}
  function pause(){
+  gameCalendar.close();
   if(phase!=='game')return;
   timeControls.close();phase='pause';root.dataset.screen='pause';resetInput();clockFrame=null;gameAudio?.pause();momFamily.pause();
   if(!activeWorld.playground)activeWorld.pauseMedia?.();showPanel('pause','game');
  }
  function returnToMenu(){
+  gameCalendar.close();
   if(!activeWorld.playground)activeWorld.pauseMedia?.();timeControls.close();gameAudio?.pause();momFamily.pause();stopMusic(true);enterMenu();
  }
  document.getElementById('gameMenu').onclick=pause;document.getElementById('resumeGame').onclick=resume;document.getElementById('returnMainMenu').onclick=returnToMenu;
@@ -15733,7 +16050,7 @@ function createGameFrontEnd(){
   phase='launching';gameMode=mode;root.dataset.mode=mode;root.dataset.screen='chapter';
   irinaAttendance.reset();
   momFamily.reset();
-  irinaAttendance.reset();
+  playerInventory.reset(mode);
   playerClothing.equipped='casual';playerClothing.stored='uniform';playerAvatar.setOutfit('casual');
   resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
   gameTime.set(1,mode==='story'?6:7,mode==='story'?55:30);

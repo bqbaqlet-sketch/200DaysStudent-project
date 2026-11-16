@@ -265,8 +265,8 @@ function createBathroomMirror(width,height){
  mirror.dispose=()=>{target.dispose();mirror.geometry.dispose();material.dispose()};
  return mirror;
 }
-function installPlayerRendering(){
- const avatar=createPlayerAvatar(),render=R.render.bind(R);C.layers.enable(2);
+function installPlayerRendering(avatar=createPlayerAvatar()){
+ const render=R.render.bind(R);C.layers.enable(2);
  R.render=function(scene,camera){if(camera===C&&scene===activeWorld.scene)avatar.update();return render(scene,camera)};
  return avatar;
 }
