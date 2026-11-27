@@ -1,10 +1,20 @@
-// Individual, restrained movement profiles. Distances are in model metres;
-// stance contacts are stored in world space so turns do not slide the feet.
+// Quaternius Walk_Loop (CC0) supplies lateral weight transfer and arm motion.
+// The authored routes still drive position and world-space foot contacts.
+let femaleWalkValues;
+function sampleFemaleWalk(gait){
+ if(!femaleWalkValues)femaleWalkValues=new Float32Array(Uint8Array.from(atob(femaleWalkClip.samples),c=>c.charCodeAt(0)).buffer);
+ const at=((gait+.44)%1+1)%1*femaleWalkClip.frames;
+ const i=Math.floor(at),a=i*femaleWalkClip.channels,b=a+femaleWalkClip.channels,f=at-i;
+ return {
+  value:k=>THREE.MathUtils.lerp(femaleWalkValues[a+k],femaleWalkValues[b+k],f),
+  rotation:k=>new THREE.Quaternion().fromArray(femaleWalkValues,a+k).slerp(new THREE.Quaternion().fromArray(femaleWalkValues,b+k),f)
+ };
+}
 const FEMALE_MOTION_PROFILES=Object.freeze({
- student:{sway:.013,roll:.026,twist:.030,shoulder:.046,arm:.17,lift:.055,width:.88,phase:.18,idle:.004},
- mom:{sway:.011,roll:.019,twist:.025,shoulder:.043,arm:.16,lift:.052,width:.96,phase:0,idle:.003},
- irina:{sway:.009,roll:.018,twist:.022,shoulder:.038,arm:.13,lift:.045,width:.94,phase:.11,idle:.0025},
- larisa:{sway:.009,roll:.017,twist:.020,shoulder:.034,arm:.13,lift:.046,width:.94,phase:.26,idle:.0025}
+ student:{sway:.59,body:.53,arm:.87,lift:.077,width:.93,idle:.004},
+ mom:{sway:.48,body:.44,arm:.74,lift:.070,width:.99,idle:.003},
+ irina:{sway:.46,body:.42,arm:.72,lift:.065,width:.97,idle:.0025},
+ larisa:{sway:.44,body:.40,arm:.68,lift:.064,width:.98,idle:.0025}
 });
 function createFemaleMotion(model,asset,profileId='student'){
  const weights=model.mesh.geometry.attributes.skinWeight;
@@ -36,12 +46,13 @@ function createFemaleMotion(model,asset,profileId='student'){
   root.updateWorldMatrix(true,true);
   const palms=limbs.map(l=>l.hand.getWorldQuaternion(new THREE.Quaternion()));
   const handPoints=limbs.map((l,i)=>sample.handTargets?.[i]||(i===1&&sample.gripTarget?{x:sample.gripTarget.x,y:sample.gripTarget.y+.014,z:sample.gripTarget.z-.078,flex:-.10,weight:sample.grip||0}:null));
-  const wave=Math.sin((gait+profile.phase)*Math.PI*2),double=Math.cos((gait+profile.phase)*Math.PI*4);
-  if(walking>.01){
-   hips.position.x=profile.sway*wave*walking;hips.position.y+=(.0045-.0045*double)*walking;
-   hips.rotation.set(.006*double*walking,profile.twist*wave*walking,profile.roll*wave*walking);
-   names.body.rotation.y-=profile.shoulder*wave*walking;names.body.rotation.z-=profile.roll*.75*wave*walking;
-   names.head.rotation.z-=.006*wave*walking;
+  const capture=walking>.01?sampleFemaleWalk(gait):null;
+  if(capture){
+   hips.position.x=capture.value(0)*profile.sway*walking;
+   hips.position.y+=(capture.value(1)-.883)*.42*walking;
+   hips.quaternion.slerp(capture.rotation(3),profile.body*walking);
+   names.body.quaternion.slerp(capture.rotation(7),profile.body*walking);
+   names.head.rotation.z-=hips.rotation.z*.3;
   }else if(!sample.turning){
    const quiet=1-clamp(Math.max(sample.reach||0,sample.grip||0,sample.carrying||0),0,1);
    hips.position.x+=profile.idle*Math.sin(t*.55)*quiet*(1-sitting*.7);
@@ -56,7 +67,9 @@ function createFemaleMotion(model,asset,profileId='student'){
     const phase=((gait+(i?.5:0))%1+1)%1,stance=.62,step=model.cycleLength*stance,swing=clamp((phase-stance)/(1-stance),0,1);
     let z=step/2-phase/stance*step;
     if(phase>=stance){const u=swing,u2=u*u,u3=u2*u,m=-model.cycleLength*(1-stance);z=(2*u3-3*u2+1)*(-step/2)+(u3-2*u2+u)*m+(-2*u3+3*u2)*(step/2)+(u3-u2)*m;}
-    const target=l.ankle.clone();target.x*=profile.width;target.z+=z;target.y+=phase>=stance?profile.lift*Math.sin(Math.PI*swing)**1.3:0;
+    const target=l.ankle.clone();target.x*=profile.width;target.z+=z;
+    const recordedLift=clamp((capture.value(16+i*7)-femaleWalkClip.reference[i].footMin)/.23,0,1);
+    if(phase>=stance)target.y+=profile.lift*Math.sin(Math.PI*swing)**1.3*(.60+.55*recordedLift);
     const nominal=target.clone(),planted=phase<stance;
     if(planted){
      if(reset||!l.stance||!l.contact){l.contact=root.localToWorld(target.clone());l.contactTurn=rootTurn.clone();}
@@ -91,7 +104,8 @@ function createFemaleMotion(model,asset,profileId='student'){
     const goal=target.applyMatrix4(inverse).sub(l.thigh.position),pole=new THREE.Vector3(l.sign*.022,0,1).applyQuaternion(hips.quaternion.clone().invert());
     const {a,b}=solve(l.shin.position,l.foot.position,goal,pole);
     l.thigh.quaternion.slerp(a,walking);l.shin.quaternion.slerp(b,walking);
-    const roll=planted?-.10*Math.exp(-phase/.055)+.15*characterEase(clamp((phase-.49)/.13,0,1)):-.085*Math.sin(Math.PI*swing);
+    const roll=planted?-.15*Math.exp(-phase/.06)+.22*characterEase(clamp((phase-.40)/.22,0,1)):
+     mix(.22,-.15,characterEase(swing))-.095*Math.sin(Math.PI*swing);
     const desired=new THREE.Quaternion().setFromEuler(new THREE.Euler(roll,0,0));
     if(planted)desired.premultiply(rootTurn.clone().invert().multiply(l.contactTurn));
     const footTurn=hips.quaternion.clone().multiply(a).multiply(b).invert().multiply(desired);l.foot.quaternion.slerp(footTurn,walking);
@@ -115,12 +129,15 @@ function createFemaleMotion(model,asset,profileId='student'){
     const goal=new THREE.Vector3(point.x,point.y,point.z).applyMatrix4(inverseBody).sub(l.arm.position),{a,b}=solve(l.elbow.position,l.hand.position,goal,new THREE.Vector3(l.sign*.42,-1,-.20));
     l.arm.quaternion.slerp(a,weight);l.elbow.quaternion.slerp(b,weight);
     l.hand.parent.updateWorldMatrix(true,false);const local=l.hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(palms[i]);l.hand.quaternion.slerp(local,weight);
-   }else if(walking>.01&&!(sample.reach>.01)&&!(sample.grip>.01)&&!(i===1&&sample.carrying>.01)){
-    const drop=asset.armBindCorrection?Math.atan2(l.elbow.position.y,Math.abs(l.elbow.position.x)):0;
-    const arm=new THREE.Quaternion().setFromEuler(new THREE.Euler(.045+l.sign*profile.arm*wave,0,l.sign*(-1.49-drop+.022)));
-    l.arm.quaternion.slerp(arm,walking);l.elbow.rotation.y=mix(l.elbow.rotation.y,l.sign*(-.12-.05*Math.max(0,-l.sign*wave)),walking);
-    l.hand.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(.035,l.sign*.025+.013*Math.sin(gait*Math.PI*2-.4),l.sign*.018)),walking);
+   }else if(capture&&!(sample.reach>.01)&&!(sample.grip>.01)&&!(i===1&&sample.carrying>.01)){
+    const k=29+i*3,span=l.elbow.position.length()+l.hand.position.length();
+    const relative=new THREE.Vector3(l.sign*clamp(Math.abs(capture.value(k))*.64,.044,.092),capture.value(k+1),
+     (capture.value(k+2)-.064)*profile.arm).multiplyScalar(span/femaleWalkClip.reference[i].armLength);
+    const {a,b}=solve(l.elbow.position,l.hand.position,relative,new THREE.Vector3(l.sign*.40,-.40,-.52));
+    l.arm.quaternion.slerp(a,walking);l.elbow.quaternion.slerp(b,walking);
+    l.hand.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(.038,l.sign*.055,l.sign*.024)),walking);
    }
+   shareWristTwist(l.elbow,l.hand);
   }
   previousPelvis=hips.position.y;previousSeconds=t;previousWalking=walking;previousYaw=root.rotation.y;
  }

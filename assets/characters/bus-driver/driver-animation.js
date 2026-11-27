@@ -52,6 +52,7 @@ function buildBusDriver(){
    grip.y+=.065;
    const handRotation=new THREE.Quaternion().setFromEuler(new THREE.Euler(.14,-sign*1.30,sign*.15));
    solve(arm,elbow,hand,grip,new THREE.Vector3(sign*.55,-1,-.15),handRotation);
+   shareWristTwist(elbow,hand);
    names[sign<0?'fingersL':'fingersR'].rotation.z=-sign*.95;
    const pedal=sign===1?driving*(.008+.013*Math.sin(time*.73)):0;
    solve(thigh,shin,foot,new THREE.Vector3(sign*.135,-.485-pedal,.45+pedal),new THREE.Vector3(sign*.10,.12,1),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.06-pedal*.9));

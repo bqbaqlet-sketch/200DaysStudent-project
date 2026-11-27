@@ -1,6 +1,6 @@
 const CLOTHING_SELLER=Object.freeze({id:'clothing-shop-seller',opens:6*60,closes:22*60,walkSpeed:1.25,stride:1.36});
 function buildClothingSeller(scene,shop,world){
- const model=buildClassroomCharacter(clothingSellerAsset,CLOTHING_SELLER.id,clothingSellerAsset.joints[0][2][1],CLOTHING_SELLER.stride,undefined,{phase:.17,armSwing:.87,bodySway:.72});
+ const model=applyFemaleMotion(buildClassroomCharacter(clothingSellerAsset,CLOTHING_SELLER.id,clothingSellerAsset.joints[0][2][1],CLOTHING_SELLER.stride),clothingSellerAsset,'irina');
  const {root}=model;root.scale.x=1;root.updateMatrixWorld(true);const eyes=buildClothingSellerEyes(model,clothingSellerEyes);scene.add(root);
  root.userData={characterId:CLOTHING_SELLER.id,role:'Продавец магазина одежды',workingHours:'06:00–22:00'};
  const shadow=createClassroomCharacterShadow(scene),point=new THREE.Vector3(),stand=new THREE.Vector3(...shop.stand);

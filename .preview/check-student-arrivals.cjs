@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'student-arrival
  await page.goto(pathToFileURL(path.join(root,fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')))).href,{waitUntil:'load',timeout:60000});
  await page.evaluate(()=>{mainMenu.start('tester');switchLocation('college1',{fresh:true})});
  const report=await page.evaluate(()=>{
-  const world=activeWorld,students=[world.valya108,world.masha108,world.sonya108,world.misha108,world.student108,world.alexey108,world.kira108,world.sanya108,world.frontStudent108,world.ksyusha108,world.eva108,world.boris108,world.andrey108,world.alan108,world.denis108,world.vlad108];
+  const world=activeWorld,students=[world.valya108,world.masha108,world.sonya108,world.misha108,world.student108,world.alexey108,world.kira108,world.sanya108,world.frontStudent108,world.ksyusha108,world.eva108,world.boris108,world.andrey108,world.alan108,world.denis108,world.vlad108,world.bogdan108];
   const door=world.interactiveClassroomDoors.find(d=>d.number==='108'),far={x:999,z:999,feet:0},ms=REAL_MS_PER_GAME_MINUTE;
   function simulate(day,step,block=null){
    gameTime.set(day,7,0);const base=(day-1)*1440*ms,start=base+420*ms,end=base+(block?550:485)*ms;
@@ -46,7 +46,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'student-arrival
  });
  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
  for(const name of ['normal','slowFrames','hallBlocked','doorBlocked']){
-  const s=report[name];assert(s.allSeated,name+' must finish without deadlock');assert(s.minimum>.53,name+' student overlap');assert(s.doorClear&&s.maxCrossers<=1,name+' door conflict');assert(s.kiraOrder,name+' Kira must wait for Misha');assert(s.evaOrder,name+' Eva must wait for Ksyusha');assert.equal(s.routes.length,16);assert(s.alanOrder&&s.borisOrder,name+' Andrey, Alan and Boris must seat in order');
+  const s=report[name];assert(s.allSeated,name+' must finish without deadlock');assert(s.minimum>.53,name+' student overlap');assert(s.doorClear&&s.maxCrossers<=1,name+' door conflict');assert(s.kiraOrder,name+' Kira must wait for Misha');assert(s.evaOrder,name+' Eva must wait for Ksyusha');assert.equal(s.routes.length,17);assert(s.alanOrder&&s.borisOrder,name+' Andrey, Alan and Boris must seat in order');
   const eva=s.routes.find(r=>r.id==='eva-108'),ksyusha=s.routes.find(r=>r.id==='ksyusha-108');
   assert(eva.firstVisible>=ksyusha.seatedAt+2.2/3-.02,name+' Eva must respect the release delay after actual seating');
   const alan=s.routes.find(r=>r.id==='alan-108'),andrey=s.routes.find(r=>r.id==='andrey-108'),boris=s.routes.find(r=>r.id==='boris-108');assert(alan.firstVisible>=andrey.seatedAt+2.2/3-.02&&boris.firstVisible>=alan.seatedAt+1.2/3-.02,name+' arrival chain must respect actual seating delays');
@@ -55,14 +55,14 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'student-arrival
  }
  assert(report.seekMinimum>.53,'Clock jumps must not overlap students');for(const key of ['reentry','nextDayHidden','nextDaySeated','rewindHidden'])assert(report[key],key);
  await page.evaluate(async()=>{
-  for(const actor of [activeWorld.valya108,activeWorld.masha108,activeWorld.sonya108,activeWorld.misha108,activeWorld.student108,activeWorld.alexey108,activeWorld.kira108,activeWorld.sanya108,activeWorld.frontStudent108,activeWorld.ksyusha108,activeWorld.eva108,activeWorld.boris108,activeWorld.andrey108,activeWorld.alan108,activeWorld.denis108,activeWorld.vlad108])for(const key of ['map','normalMap','roughnessMap'])await actor.model.mesh.material[key].image.decode();
+  for(const actor of [activeWorld.valya108,activeWorld.masha108,activeWorld.sonya108,activeWorld.misha108,activeWorld.student108,activeWorld.alexey108,activeWorld.kira108,activeWorld.sanya108,activeWorld.frontStudent108,activeWorld.ksyusha108,activeWorld.eva108,activeWorld.boris108,activeWorld.andrey108,activeWorld.alan108,activeWorld.denis108,activeWorld.vlad108,activeWorld.bogdan108])for(const key of ['map','normalMap','roughnessMap'])await actor.model.mesh.material[key].image.decode();
   const a=activeWorld.sonya108.root.parent;C.position.copy(a.localToWorld(new THREE.Vector3(7.8,1.95,14.75)));C.lookAt(a.localToWorld(new THREE.Vector3(4.6,1.02,13.20)));C.updateMatrixWorld();notice.style.display='none';applyGameLighting(activeWorld);R.render(activeWorld.scene,C);
  });await page.screenshot({path:path.join(out,'everyone-before-eight.png')});
  report.mobile=[];
  for(const size of [[844,390],[568,320]]){
   await page.setViewportSize({width:size[0],height:size[1]});const before=await page.evaluate(()=>{resize();gameTime.set(7,8,0);R.render(activeWorld.scene,C);return clockElapsedMs;});
   await page.locator('#gameMenu').tap();assert.equal(await page.evaluate(()=>mainMenu.phase),'pause');await page.locator('#resumeGame').tap();assert.equal(await page.evaluate(()=>mainMenu.phase),'game');
-  const state=await page.evaluate(()=>({clock:clockElapsedMs,allSeated:[activeWorld.valya108,activeWorld.masha108,activeWorld.sonya108,activeWorld.misha108,activeWorld.student108,activeWorld.alexey108,activeWorld.kira108,activeWorld.sanya108,activeWorld.frontStudent108,activeWorld.ksyusha108,activeWorld.eva108,activeWorld.boris108,activeWorld.andrey108,activeWorld.alan108,activeWorld.denis108,activeWorld.vlad108].every(s=>s.state.phase==='seated')}));
+  const state=await page.evaluate(()=>({clock:clockElapsedMs,allSeated:[activeWorld.valya108,activeWorld.masha108,activeWorld.sonya108,activeWorld.misha108,activeWorld.student108,activeWorld.alexey108,activeWorld.kira108,activeWorld.sanya108,activeWorld.frontStudent108,activeWorld.ksyusha108,activeWorld.eva108,activeWorld.boris108,activeWorld.andrey108,activeWorld.alan108,activeWorld.denis108,activeWorld.vlad108,activeWorld.bogdan108].every(s=>s.state.phase==='seated')}));
   assert.equal(state.clock,before);assert(state.allSeated);await page.screenshot({path:path.join(out,'before-eight-mobile-'+size[0]+'.png')});report.mobile.push({size,touchPauseResume:true,allSeated:true});
  }
  assert.deepEqual(errors,[]);report.errors=errors;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');

@@ -23,21 +23,22 @@ function applyPlaygroundFeet(model,targets){
  }
 }
 function playerGripFrame(side,profile){
- const forward=new THREE.Vector3(side*.64,-.768,0).normalize(),normal=new THREE.Vector3(side*.768,.64,0).normalize(),width=new THREE.Vector3(0,0,1),radius=profile==='spoon'?.024:profile==='chain'?.018:.035;
+ const forward=new THREE.Vector3(side*.64,-.768,0).normalize(),normal=new THREE.Vector3(side*.768,.64,0).normalize(),width=new THREE.Vector3(0,0,1),radius=profile==='spoon'?.024:profile==='chain'?.018:profile==='run'?.052:.035;
  return {forward,normal,width,radius,center:forward.clone().multiplyScalar(.072).addScaledVector(normal,-radius).addScaledVector(width,.006)};
 }
 function playerClosedHands(geometry,profile){
+ if(profile==='spoon')return curlMealHand(geometry,new THREE.Vector3(...playerCharacterAsset.joints[11][2]),playerGripFrame(1,'spoon'));
  // The supplied models have rigid open hands. Bend their existing fingers in
  // bind space; keep the texture, wrist, skin weights and the original open mesh.
  const result=geometry.clone(),position=result.attributes.position,point=new THREE.Vector3(),smooth=THREE.MathUtils.smoothstep;
  for(let i=0;i<position.count;i++){
-  const x=position.getX(i),side=Math.sign(x);if(Math.abs(x)<.62||profile==='spoon'&&side<0)continue;
+  const x=position.getX(i),side=Math.sign(x);if(Math.abs(x)<.62)continue;
   const wrist=playerCharacterAsset.joints[side<0?5:11][2],frame=playerGripFrame(side,profile);
   point.set(x-wrist[0],position.getY(i)-wrist[1],position.getZ(i)-wrist[2]);
-  const u=point.dot(frame.forward),v=point.z,w=point.dot(frame.normal),hinge=.072-.012*smooth(-v,.025,.055),angle=Math.min(profile==='spoon'?1.65:2.7,Math.max(0,u-hinge)/frame.radius);
+  const u=point.dot(frame.forward),v=point.z,w=point.dot(frame.normal),hinge=.072-.012*smooth(-v,.025,.055),angle=Math.min(profile==='run'?1.5:2.7,Math.max(0,u-hinge)/frame.radius);
   let bentU=angle?hinge+(frame.radius+w)*Math.sin(angle):u,bentW=angle?(frame.radius+w)*Math.cos(angle)-frame.radius:w,bentV=v;
   const thumb=smooth(v,.040,.063)*(1-smooth(u,.060,.083))*smooth(u,.006,.026);
-  if(thumb>0){const radius=profile==='spoon'?.023:profile==='chain'?.019:.027,a=Math.min(profile==='spoon'?1.6:2.5,Math.max(0,v-.035)/radius);bentV=THREE.MathUtils.lerp(bentV,.035+(radius+w)*Math.sin(a),thumb);bentW=THREE.MathUtils.lerp(bentW,(radius+w)*Math.cos(a)-radius,thumb);bentU+=thumb*.024;}
+  if(thumb>0){const radius=profile==='chain'?.019:.027,a=Math.min(2.5,Math.max(0,v-.035)/radius);bentV=THREE.MathUtils.lerp(bentV,.035+(radius+w)*Math.sin(a),thumb);bentW=THREE.MathUtils.lerp(bentW,(radius+w)*Math.cos(a)-radius,thumb);bentU+=thumb*.024;}
   point.copy(frame.forward).multiplyScalar(bentU).addScaledVector(frame.normal,bentW).addScaledVector(frame.width,bentV).add(new THREE.Vector3(...wrist));
   position.setXYZ(i,point.x,point.y,point.z);
  }
@@ -50,23 +51,19 @@ function applyPlaygroundGrips(model,grips){
   const grip=grips[i];if(!grip)continue;const suffix=side<0?'L':'R',arm=model.names['arm'+suffix],elbow=model.names['elbow'+suffix],hand=model.names['hand'+suffix],frame=playerGripFrame(side,grip.profile);
   const axis=grip.axis.clone().normalize().multiplyScalar(grip.profile==='bar'?-side:1),normal=grip.normal.clone().normalize();normal.addScaledVector(axis,-normal.dot(axis)).normalize();
   const forward=new THREE.Vector3().crossVectors(normal,axis).multiplyScalar(side),source=new THREE.Matrix4().makeBasis(frame.forward,frame.normal,frame.width.clone().multiplyScalar(side)),destination=new THREE.Matrix4().makeBasis(forward,normal,axis.clone().multiplyScalar(side));
-  const orientation=new THREE.Quaternion().setFromRotationMatrix(destination).multiply(new THREE.Quaternion().setFromRotationMatrix(source).invert());
+  const orientation=grip.orientation??new THREE.Quaternion().setFromRotationMatrix(destination).multiply(new THREE.Quaternion().setFromRotationMatrix(source).invert());
   const wrist=grip.center.clone().sub(frame.center.clone().applyQuaternion(orientation)),goal=wrist.applyMatrix4(inverse).sub(arm.position),upper=elbow.position.length(),lower=hand.position.length();
   const distance=THREE.MathUtils.clamp(goal.length(),Math.abs(upper-lower)+.0002,upper+lower-.0002),direction=goal.normalize(),pole=grip.profile==='chain'?new THREE.Vector3(side*.4,-.5,1):new THREE.Vector3(side*.3,-.5,-.5);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
   const along=(upper*upper+distance*distance-lower*lower)/(2*distance),upperVector=direction.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along))),lowerVector=direction.multiplyScalar(distance).sub(upperVector);
   const upperTurn=new THREE.Quaternion().setFromUnitVectors(elbow.position.clone().normalize(),upperVector.normalize()),lowerTurn=new THREE.Quaternion().setFromUnitVectors(hand.position.clone().normalize(),lowerVector.normalize().applyQuaternion(upperTurn.clone().invert()));
-  // Carry forearm roll through the arm, rather than twisting the wrist skin.
-  const handTurn=bodyTurn.clone().invert().multiply(orientation),relative=upperTurn.clone().multiply(lowerTurn).invert().multiply(handTurn),forearmAxis=hand.position.clone().normalize();
-  const projection=forearmAxis.clone().multiplyScalar(new THREE.Vector3(relative.x,relative.y,relative.z).dot(forearmAxis)),roll=new THREE.Quaternion(projection.x,projection.y,projection.z,relative.w).normalize();
-  lowerTurn.multiply(roll);if(roll.w<0)roll.set(-roll.x,-roll.y,-roll.z,-roll.w);
-  const upperRoll=new THREE.Quaternion().setFromAxisAngle(elbow.position.clone().normalize(),2*Math.atan2(new THREE.Vector3(roll.x,roll.y,roll.z).dot(forearmAxis),roll.w)*.45);
-  upperTurn.multiply(upperRoll);lowerTurn.premultiply(upperRoll.clone().invert());
+  const handTurn=bodyTurn.clone().invert().multiply(orientation);
   arm.quaternion.copy(upperTurn);elbow.quaternion.copy(lowerTurn);hand.quaternion.copy(upperTurn.clone().multiply(lowerTurn).invert().multiply(handTurn));
+  shareWristTwist(elbow,hand);
  }
 }
 function applyPlayerHandRotations(model,rotations){
  if(!rotations)return;model.root.updateWorldMatrix(true,false);const rootTurn=model.root.getWorldQuaternion(new THREE.Quaternion());
- for(const [i,side]of ['L','R'].entries())if(rotations[i]){const hand=model.names['hand'+side];hand.parent.updateWorldMatrix(true,false);hand.quaternion.copy(hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rootTurn).multiply(rotations[i]));}
+ for(const [i,side]of ['L','R'].entries())if(rotations[i]){const hand=model.names['hand'+side];hand.parent.updateWorldMatrix(true,false);hand.quaternion.copy(hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rootTurn).multiply(rotations[i]));shareWristTwist(hand.parent,hand);}
 }
 function createWardrobeGarment(outfit){
  const asset=outfit==='uniform'?playerUniformAsset:playerCharacterAsset;
@@ -108,6 +105,96 @@ function buildPlayerEyes(head,profile){
  });
  return {root,eyes,sample(seconds){const t=((seconds+2.2)%5.7+5.7)%5.7,blink=t<.15?Math.sin(Math.PI*t/.15)**2:0;for(const eye of eyes)eye.scale.y=1-.96*blink;}};
 }
+function playerRunStride(speed) {
+ const fraction=THREE.MathUtils.clamp((speed-4.6)/2.4,0,1);
+ return THREE.MathUtils.lerp(2.28,3.15,fraction);
+}
+
+function createPlayerRunningPose(model, joints) {
+ const {hips,body,head}=model.names;
+ const limb=(upper,lower,end)=>{
+  const bones=[model.names[upper],model.names[lower],model.names[end]];
+  return {bones,upperLength:bones[1].position.length(),lowerLength:bones[2].position.length(),
+   upperAxis:bones[1].position.clone().normalize(),lowerAxis:bones[2].position.clone().normalize()};
+ };
+ const sides=[['L',-1],['R',1]].map(([side,sign])=>({
+  sign,
+  leg:limb('thigh'+side,'shin'+side,'foot'+side),
+  arm:limb('arm'+side,'elbow'+side,'hand'+side),
+  ankle:new THREE.Vector3(...joints.find(([name])=>name==='foot'+side)[2])
+ }));
+ const euler=new THREE.Euler(),hipsTurn=new THREE.Quaternion(),bodyTurn=new THREE.Quaternion();
+ const upperTurn=new THREE.Quaternion(),lowerTurn=new THREE.Quaternion(),endTurn=new THREE.Quaternion();
+ const inverseUpper=new THREE.Quaternion(),footOrientation=new THREE.Quaternion();
+ const hipInverse=new THREE.Matrix4(),bodyInverse=new THREE.Matrix4(),bodyFrame=new THREE.Matrix4();
+ const target=new THREE.Vector3(),pole=new THREE.Vector3(),upperPart=new THREE.Vector3(),lowerPart=new THREE.Vector3();
+
+ function solve({bones,upperLength,lowerLength,upperAxis,lowerAxis}, jointTarget, bendDirection, weight){
+  const distance=THREE.MathUtils.clamp(jointTarget.length(),Math.abs(upperLength-lowerLength)+.0002,upperLength+lowerLength-.0002);
+  jointTarget.normalize();
+  bendDirection.addScaledVector(jointTarget,-bendDirection.dot(jointTarget)).normalize();
+  const along=(upperLength**2+distance**2-lowerLength**2)/(2*distance);
+  upperPart.copy(jointTarget).multiplyScalar(along).addScaledVector(bendDirection,Math.sqrt(Math.max(0,upperLength**2-along**2)));
+  lowerPart.copy(jointTarget).multiplyScalar(distance).sub(upperPart).normalize();
+  upperTurn.setFromUnitVectors(upperAxis,upperPart.normalize());
+  inverseUpper.copy(upperTurn).invert();
+  lowerTurn.setFromUnitVectors(lowerAxis,lowerPart.applyQuaternion(inverseUpper));
+  bones[0].quaternion.slerp(upperTurn,weight);
+  bones[1].quaternion.slerp(lowerTurn,weight);
+ }
+
+ return function applyRunningPose(gait,stride,weight,look,pitch,direction){
+  const wave=Math.sin(gait*2*Math.PI),rise=Math.cos(gait*4*Math.PI);
+  // Lower at ground contact and lift the pelvis between alternating impacts.
+  hips.position.y=THREE.MathUtils.lerp(hips.position.y,model.standingHeight-.116-.025*rise,weight);
+  hips.position.x=THREE.MathUtils.lerp(hips.position.x,.017*wave,weight);
+  hipsTurn.setFromEuler(euler.set(.015,.075*wave,-.033*wave));
+  bodyTurn.setFromEuler(euler.set(.20,-.14*wave,.045*wave));
+  hips.quaternion.slerp(hipsTurn,weight);
+  body.quaternion.slerp(bodyTurn,weight);
+  head.quaternion.slerp(endTurn.setFromEuler(euler.set(pitch-.19,look,.012*wave)),weight);
+  hips.updateMatrix();
+  body.updateMatrix();
+  hipInverse.copy(hips.matrix).invert();
+  bodyFrame.multiplyMatrices(hips.matrix,body.matrix);
+  bodyInverse.copy(bodyFrame).invert();
+
+  const contactTravel=.82;
+  const stance=contactTravel/stride;
+  for(const {sign,leg,arm,ankle} of sides){
+   const phase=(gait+(sign>0?.5:0))%1;
+   const progress=Math.max(0,(phase-stance)/(1-stance));
+   const swing=Math.sin(Math.PI*progress);
+   let footZ=contactTravel/2-phase*stride;
+   let footPitch=THREE.MathUtils.lerp(-.16,.35,(phase/stance)**2);
+   if(phase>=stance){
+    const sweep=progress*progress*(3-2*progress);
+    // Match the contact velocity at both ends of the recovery arc.
+    const momentum=stride*(1-stance)*progress*(1-progress)*(1-2*progress);
+    footZ=contactTravel*(sweep-.5)-momentum;
+    footPitch=THREE.MathUtils.lerp(.35,-.16,sweep)+.20*swing;
+   }
+   footPitch*=direction;
+   const soleClearance=Math.max(0,Math.sin(footPitch)*.15,-Math.sin(footPitch)*.075);
+   target.set(ankle.x*.90,ankle.y+soleClearance+.36*swing**1.4,ankle.z+footZ*direction)
+    .applyMatrix4(hipInverse).sub(leg.bones[0].position);
+   solve(leg,target,pole.set(sign*.045,.02,1),weight);
+   footOrientation.setFromEuler(euler.set(footPitch,sign*.035,0));
+   endTurn.copy(hips.quaternion).multiply(upperTurn).multiply(lowerTurn).invert().multiply(footOrientation);
+   leg.bones[2].quaternion.slerp(endTurn,weight);
+
+   const drive=sign*Math.cos(gait*2*Math.PI)*direction;
+   target.copy(arm.bones[0].position).applyMatrix4(bodyFrame);
+   target.x+=sign*.03;
+   target.y-=.23-.075*drive;
+   target.z+=.09+.26*drive;
+   target.applyMatrix4(bodyInverse).sub(arm.bones[0].position);
+   solve(arm,target,pole.set(sign*.33,-1,-.48),weight);
+   arm.bones[2].quaternion.slerp(endTurn.setFromEuler(euler.set(.14,-sign*.05,sign*.08)),weight);
+  }
+ };
+}
+
 function createPlayerAvatar(){
  const asset=playerCharacterAsset,model=buildClassroomCharacter(asset,PLAYER_CHARACTER.id,asset.joints[0][2][1],PLAYER_CHARACTER.stride,undefined,{phase:0,armSwing:1.0,bodySway:.94});
  model.root.scale.set(1,1,1);model.root.userData={characterId:PLAYER_CHARACTER.id,role:'Главный герой',firstPerson:true};
@@ -168,8 +255,14 @@ function createPlayerAvatar(){
  }
  const anchor=new THREE.Group();anchor.name='player-avatar-anchor';anchor.matrixAutoUpdate=false;anchor.add(model.root);
  const shadow=createClassroomCharacterShadow(anchor);shadow.name='player-contact-shadow';shadow.visible=true;shadow.position.y=.012;
+ const applyRunningPose=createPlayerRunningPose(model,asset.joints);
  const previous=new THREE.Vector3(),direction=new THREE.Vector3(),worldPosition=new THREE.Vector3(),rotation=new THREE.Quaternion(),matrix=new THREE.Matrix4(),unit=new THREE.Vector3(1,1,1);
  let world=null,lastTime=null,gait=0,walking=0,bodyYaw=0,sitting=0,lastSpeed=0,wasPlayground=false;
+ let wantsRun=false,exhausted=false,running=false,runBlend=0,recoveryBlend=0,runGait=0;
+ let runStride=playerRunStride(0),runDirection=1,runYawOffset=0;
+ function setLocomotion({running=false,exhausted:recovering=false}={}){
+  wantsRun=running;exhausted=recovering;
+ }
  function update(dt){
   const now=performance.now()/1000;
   dt=THREE.MathUtils.clamp(dt??(lastTime===null?0:now-lastTime),0,.05);lastTime=now;
@@ -178,13 +271,34 @@ function createPlayerAvatar(){
   C.updateMatrixWorld();C.getWorldDirection(direction);const desiredYaw=Math.atan2(direction.x,direction.z);
   const activity=activeWorld.dining?.avatarPose||activeWorld.playground?.avatarPose,activityChanged=!!activity!==wasPlayground,rider=busTransit?.rider,seatTarget=rider?.seated?1:0;
   sitting=activity?(activity.sitting||0):changed||activityChanged?seatTarget:THREE.MathUtils.lerp(sitting,seatTarget,1-Math.exp(-dt*10));
-  const distance=Math.hypot(C.position.x-previous.x,C.position.z-previous.z),teleported=distance>1.2;
+  const dx=C.position.x-previous.x,dz=C.position.z-previous.z;
+  const distance=Math.hypot(dx,dz),teleported=distance>1.2;
   const moving=!activity&&!activityChanged&&!fly&&!rider?.motion&&distance>.00002&&!teleported&&!changed&&sitting<.1;
   lastSpeed=moving?distance/Math.max(dt,.001):0;
   const target=moving?THREE.MathUtils.clamp(lastSpeed/2.0,0,1):0;
   walking=activity?(activity.walking||0):THREE.MathUtils.lerp(walking,target,1-Math.exp(-dt*13));
-  if(moving)gait+=distance/model.cycleLength;
-  const yawTarget=activity?activity.yaw:rider&&sitting>.5?rider.bus.stop.yaw:desiredYaw;
+  const canPoseRun=!changed&&!teleported&&!activity&&!activityChanged&&!rider&&!fly&&sitting<.1;
+  running=canPoseRun&&wantsRun&&moving;
+  if(!canPoseRun){runBlend=0;recoveryBlend=0;}
+  else{
+   if(running){
+    if(runBlend<.01)runGait=gait%1;
+    runStride=playerRunStride(lastSpeed);
+    const forward=dx*Math.sin(desiredYaw)+dz*Math.cos(desiredYaw);
+    const side=dx*Math.cos(desiredYaw)-dz*Math.sin(desiredYaw);
+    runDirection=forward<-.12*distance?-1:1;
+    runYawOffset=THREE.MathUtils.clamp(Math.atan2(side*runDirection,Math.abs(forward)),-.65,.65);
+   }
+   runBlend=THREE.MathUtils.lerp(runBlend,running?1:0,1-Math.exp(-dt*14));
+   if(runBlend<.002)runBlend=0;
+   const recovering=exhausted?1-walking*.62:0;
+   recoveryBlend=THREE.MathUtils.lerp(recoveryBlend,recovering,1-Math.exp(-dt*6));
+  }
+  if(moving){
+   gait+=distance/model.cycleLength;
+   if(runBlend>0)runGait=(runGait+distance/runStride)%1;
+  }
+  const yawTarget=activity?activity.yaw:rider&&sitting>.5?rider.bus.stop.yaw:desiredYaw+runYawOffset*runBlend;
   const turn=Math.atan2(Math.sin(yawTarget-bodyYaw),Math.cos(yawTarget-bodyYaw));
   bodyYaw=activity||changed||teleported||activityChanged?yawTarget:bodyYaw+turn*(1-Math.exp(-Math.max(dt,.008)*15));
   const headTurn=Math.atan2(Math.sin(desiredYaw-bodyYaw),Math.cos(desiredYaw-bodyYaw));
@@ -195,12 +309,16 @@ function createPlayerAvatar(){
   if(activity)worldPosition.copy(activity.position);
   rotation.setFromAxisAngle(new THREE.Vector3(0,1,0),bodyYaw);matrix.compose(worldPosition,rotation,unit);
   world.scene.updateWorldMatrix(true,false);anchor.matrix.copy(world.scene.matrixWorld).invert().multiply(matrix);anchor.matrixWorldNeedsUpdate=true;
-  model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045,leanSide:activity?.leanSide||0,handTargets:activity?.hands,look:THREE.MathUtils.clamp(headTurn,-.75,.75),headPitch:THREE.MathUtils.clamp(-C.rotation.x,-.65,.60)});
-  setGrip(activity?.handProfile||activity?.grips?.find(grip=>grip)?.profile);applyPlaygroundGrips(model,activity?.grips);applyPlayerHandRotations(model,activity?.handRotations);applyPlaygroundFeet(model,activity?.feet);eyes.sample(now);shadow.visible=!activity&&!fly&&sitting<.15;wasPlayground=!!activity;
+  const look=THREE.MathUtils.clamp(headTurn,-.75,.75),headPitch=THREE.MathUtils.clamp(-C.rotation.x,-.65,.60);
+  const breathingLean=recoveryBlend*(.16+.027*Math.sin(now*7.4));
+  model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045+breathingLean,leanSide:activity?.leanSide||0,handTargets:activity?.hands,look,headPitch});
+  if(runBlend>0)applyRunningPose(runGait,runStride,runBlend,look,headPitch,runDirection);
+  setGrip(activity?.handProfile||activity?.grips?.find(grip=>grip)?.profile||(runBlend>.65?'run':null));applyPlaygroundGrips(model,activity?.grips);applyPlayerHandRotations(model,activity?.handRotations);applyPlaygroundFeet(model,activity?.feet);eyes.sample(now);shadow.visible=!activity&&!fly&&sitting<.15;wasPlayground=!!activity;
   previous.copy(C.position);anchor.updateWorldMatrix(true,true);
+  activeWorld.dining?.updateSpoon(model);
  }
  setOutfit(playerClothing.equipped);
-  return {root:anchor,model,eyes,firstPersonMesh,update,setOutfit,get outfit(){return outfit},get uniformMesh(){return uniformMesh},get uniformFirstPerson(){return uniformFirstPerson},get neckMesh(){return neckMesh},get state(){return {location:world===activeWorld?currentLocation:null,gait,walking,sitting,speed:lastSpeed,bodyYaw,outfit,activity:activeWorld.dining?.occupied?'kitchen-dining':activeWorld.playground?.rider?.unit.id||null};}};
+  return {root:anchor,model,eyes,firstPersonMesh,update,setOutfit,setLocomotion,get outfit(){return outfit},get uniformMesh(){return uniformMesh},get uniformFirstPerson(){return uniformFirstPerson},get neckMesh(){return neckMesh},get state(){return {location:world===activeWorld?currentLocation:null,gait,walking,running,runBlend,runGait,exhausted,sitting,speed:lastSpeed,bodyYaw,outfit,activity:activeWorld.dining?.occupied?'kitchen-dining':activeWorld.playground?.rider?.unit.id||null};}};
 }
 // Planar reflection adapted from Three.js r128 examples/js/objects/Reflector.js
 // (Three.js contributors, MIT). One extra scene pass, only when facing the mirror.

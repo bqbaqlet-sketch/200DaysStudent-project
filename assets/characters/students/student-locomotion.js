@@ -1,9 +1,9 @@
-let decodedStudentWalk=null;
+const decodedStudentWalk=new WeakMap();
 function createStudentLocomotion({hips,body,head,limbs,bendLimb,placeHands,standingHeight,cycleLength,profile}){
- const clip=studentWalkMotion;
- if(!decodedStudentWalk)decodedStudentWalk=new Float32Array(Uint8Array.from(atob(clip.samples),c=>c.charCodeAt(0)).buffer);
- const values=decodedStudentWalk,identity=new THREE.Quaternion(),frame=new THREE.Matrix4();
- const styles={phase:0,armSwing:.86,bodySway:1,...profile};
+ const {clip=studentWalkMotion,...style}=profile;
+ if(!decodedStudentWalk.has(clip))decodedStudentWalk.set(clip,new Float32Array(Uint8Array.from(atob(clip.samples),c=>c.charCodeAt(0)).buffer));
+ const values=decodedStudentWalk.get(clip),identity=new THREE.Quaternion(),frame=new THREE.Matrix4();
+ const styles={phase:0,armSwing:.86,bodySway:1,...style};
  const legScales=limbs.map((l,i)=>(l.upper+l.lower)/clip.reference[i].legLength);
  const armScales=limbs.map((l,i)=>(l.elbow.position.length()+l.hand.position.length())/clip.reference[i].armLength);
  function apply({gait=0,walking=0,sitting=0,lean=0,look=0,torsoTurn=0,leanSide=0}){

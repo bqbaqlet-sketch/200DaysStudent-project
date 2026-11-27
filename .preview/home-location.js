@@ -1,5 +1,5 @@
 function buildHomeLocation(){
- const scene=new THREE.Scene(),colliders=[],trees=[],benches=[],walkSurfaces=[],streetLamps=[];
+ const scene=new THREE.Scene(),colliders=[],trees=[],benches=[],walkSurfaces=[],streetLamps=[],stepSurfaces=[];
  let clothingSeller=null,clothingShop=null;
  scene.background=new THREE.Color(0xbad3e8);scene.fog=new THREE.Fog(0xbad3e8,72,185);
  scene.add(new THREE.HemisphereLight(0xfff6e8,0x89917b,.9));
@@ -32,6 +32,8 @@ function buildHomeLocation(){
  }
  function box(x1,y1,z1,x2,y2,z2,material,solid=false){
   const sx=Math.abs(x2-x1),sy=Math.abs(y2-y1),sz=Math.abs(z2-z1);let geometry=unitBox;
+  const surface=material===p.grass?'grass':material===p.asphalt?'asphalt':material===p.path?'tile':material===p.soil?'gravel':null;
+  if(surface&&sx>=.3&&sz>=.3&&y2<=.3)stepSurfaces.push([Math.min(x1,x2),Math.min(z1,z2),Math.max(x1,x2),Math.max(z1,z2),y2,surface]);
   // Масштаб текстуры в метрах: асфальт и штукатурка не растягиваются полосами на длинных поверхностях.
   if(material.map===grain){
    const key=[sx,sy,sz].map(v=>v.toFixed(4)).join(':');
@@ -721,15 +723,18 @@ function buildHomeLocation(){
  box(-228,-.24,-258,300,-.044,243,p.grass);
  box(53.15,-.02,-27.45,112.25,.015,marketSouth+.075,marketPavement);
  box(roadFar+.05,-.021,-44,farWalk+.24,.021,31,marketPavement);
+ stepSurfaces.push([53.15,-27.45,112.25,marketSouth+.075,.015,'tile'],[roadFar+.05,-44,farWalk+.24,31,.021,'tile']);
  box(60.53,.016,-28.9,112.25,.036,-14.62,p.asphalt);
  function marketWalk(a,b,c,d){
   box(a,0,b,c,.112,d,warmTile);
   paving(a,b,c,d);
   walkSurfaces.push([a,b,c,d,.12]);
+  stepSurfaces.push([a,b,c,d,.12,'tile']);
  }
  function roadSurface(a,b,c,d){
   box(a,.006,b,c,.054,d,asphalt);
   walkSurfaces.push([a,b,c,d,.054]);
+  stepSurfaces.push([a,b,c,d,.054,'asphalt']);
  }
  marketWalk(38.93,-11.97,60.53,-9.05);
  marketWalk(60.53,-14.63,112.25,-9.05);
@@ -1689,7 +1694,7 @@ function buildHomeLocation(){
   return feet===null||Math.abs(feet-level)<=.24?level:null;
  }
  function ensureClothingSeller(){if(!clothingSeller&&typeof buildClothingSeller==='function')clothingSeller=buildClothingSeller(scene,clothingShop,world);return clothingSeller;}
- const world={name:'Дом',scene,colliders,contains,walkGroundAt,streetZone,streetLamps,playground,clothingShop,
+ const world={name:'Дом',scene,colliders,contains,walkGroundAt,stepSurfaces,streetZone,streetLamps,playground,clothingShop,
   get clothingSeller(){return ensureClothingSeller()},
   update(dt,player){playground.update(dt);ensureClothingSeller()?.update(clockElapsedMs,player);},
   updateCharacters(player,sync=false){playground.resume();ensureClothingSeller()?.update(clockElapsedMs,player,sync);},pauseMedia:()=>playground.pause(),

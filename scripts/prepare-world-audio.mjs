@@ -24,6 +24,12 @@ for(const name of fs.readdirSync(path.join(root,'assets/audio/samples')).sort())
  const key=name.replace(/\.(ogg|mp3)$/,''),mime=name.endsWith('.mp3')?'mpeg':'ogg';
  assets[key]='data:audio/'+mime+';base64,'+fs.readFileSync(path.join(root,'assets/audio/samples',name)).toString('base64');
 }
+const movement=path.join(root,'assets/audio/player-movement');
+for(const name of fs.readdirSync(movement).sort()){
+ if(!name.endsWith('.wav'))continue;
+ const key=name==='breathing.wav'?'player_breath':'player_'+name.slice(0,-4).replaceAll('-','_');
+ assets[key]='data:audio/wav;base64,'+fs.readFileSync(path.join(movement,name)).toString('base64');
+}
 const begin='// BEGIN WORLD_COLLISION_AUDIO',end='// END WORLD_COLLISION_AUDIO';
 const block=[begin,fs.readFileSync(path.join(root,'assets/world/college-collision.js'),'utf8').trim(),
  'installCollegeCollision(locations.college);','const GAME_AUDIO_ASSETS='+JSON.stringify(assets)+';',

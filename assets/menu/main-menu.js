@@ -138,6 +138,7 @@ function createGameFrontEnd(){
   irinaAttendance.reset();
   momFamily.reset();
   playerInventory.reset(mode);
+  playerSprint.reset();
   playerClothing.equipped='casual';playerClothing.stored='uniform';playerAvatar.setOutfit('casual');
   resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
   gameTime.set(1,mode==='story'?6:7,mode==='story'?55:30);

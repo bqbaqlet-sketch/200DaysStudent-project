@@ -16,7 +16,7 @@ function createApartmentRemote(anchor){
  }
  function orientHand(root,weight=1){
   const hand=root.getObjectByName('handR');hand.parent.updateWorldMatrix(true,false);
-  const local=hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wristRotation);hand.quaternion.slerp(local,weight);hand.updateWorldMatrix(false,true);
+  const local=hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wristRotation);hand.quaternion.slerp(local,weight);shareWristTwist(hand.parent,hand);hand.updateWorldMatrix(false,true);
  }
  function update(root,holding,position,press){
   held=!!holding;power.position.y=.013-.0027*press;

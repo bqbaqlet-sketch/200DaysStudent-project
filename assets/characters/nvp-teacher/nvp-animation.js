@@ -80,6 +80,7 @@ function buildNvpCharacter(){
   const weight=Math.max(walking,turningWeight),phase=(gait+(turning?.progress??0)*.5)*walk.duration;
   if(weight>0)applyNative(walkSamplers,((phase%walk.duration)+walk.duration)%walk.duration,weight);
   if(gripTarget&&grip>0){const limb=limbs.find(l=>l.side==='Right');solve(limb.arm,limb.elbow,limb.hand,gripTarget,new THREE.Vector3(-.4,-.5,.4),limb.standingHand,grip);}
+  for(const limb of limbs)shareWristTwist(limb.elbow,limb.hand,.72,baseByName[limb.hand.name].quaternion);
   root.userData.activity=sitting>.99?'seated':walking>.01?'walking':turning?'turning':'standing';
  }
  function sampleStance(seconds){restore();applyNative(stanceSamplers,((seconds%stance.duration)+stance.duration)%stance.duration);root.updateWorldMatrix(true,true);}

@@ -1,0 +1,30 @@
+{
+  "characterId": "bogdan-108",
+  "characterName": "Богдан",
+  "sourceArchive": "39ded6d6-93f4-4b09-af2d-1abfd225ec66.zip",
+  "source": "source/original.glb",
+  "sourceSha256": "6f5d6d8dbf079b6402e10197561a71ef56b8a28071e99e431b283626c9d1e012",
+  "reference": "supplied PBR model; no separate photo",
+  "sourceTriangles": 9210,
+  "triangles": 9208,
+  "removedDegenerate": 2,
+  "vertices": 5579,
+  "joints": 15,
+  "height": 1.82,
+  "hairVertices": 596,
+  "textureSizes": {
+    "color": 1536,
+    "normal": 1024,
+    "surface": 1024
+  },
+  "simplificationError": 0,
+  "packedGeometryBytes": 172412,
+  "repairs": [
+    "fitted A-pose skeleton and normalized weights",
+    "3D sleeve/torso separation and welded topology weight smoothing",
+    "hair follows torso/head",
+    "smooth facial seam normals",
+    "recessed broken source eye fragments",
+    "fitted eyes and blinking"
+  ]
+}

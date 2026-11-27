@@ -1,9 +1,20 @@
+function getPlayerStepSurface(world,x,z,feet){
+ let kind=world.groundAt?'tile':'asphalt';
+ let highest=-Infinity;
+ for(const [left,near,right,far,height,surface] of world.stepSurfaces??[]){
+  if(height<highest||Math.abs(height-feet)>.35||x<left||x>right||z<near||z>far)continue;
+  highest=height;
+  kind=surface;
+ }
+ return kind;
+}
+
 function createGameAudio(){
  const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
  let settings={sfxVolume:.65,ambienceVolume:.45};
  try{settings={...settings,...JSON.parse(localStorage.getItem('200daysstudent.settings')||'{}')};}catch{}
  let context=null,effects=null,ambience=null,master=null,echoSend=null,meter=null,unlocked=false,muted=true;
- let previous=null,lastLocation=null,distance=0,lastMinute=null,seconds=0,lastBird=0,focused=true;
+ let previous=null,lastLocation=null,distance=0,lastRunning=false,lastMinute=null,seconds=0,lastBird=0,focused=true;
  const buffers=new Map(),pending=new Map(),loops=new Map(),voices=new Set(),actors=new Map(),doors=new Map(),mechanisms=new Map(),lastSteps=new Map();
  const stats={played:{},errors:[],footsteps:0,npcSteps:0,decodedBytes:0,recentFootsteps:[]};
  const point=new THREE.Vector3(),scratch=new THREE.Vector3();
@@ -96,13 +107,13 @@ function createGameAudio(){
   if(!context)return;master.gain.cancelScheduledValues(context.currentTime);master.gain.setValueAtTime(0,context.currentTime);
   for(const source of voices)try{source.stop();}catch{}stopLoops();muted=true;
  }
- function surface(){
-  if(busTransit?.aboard)return 'concrete';
-  if(currentLocation==='apartment')return 'wood';
-  if(['college1','college2','entrance4'].includes(currentLocation))return 'concrete';
-  const x=C.position.x,z=C.position.z;
-  if(currentLocation==='home')return x>=5&&x<=51&&z>=21&&z<=51?'grass':'street';
-  return ((x>25.5&&z>5.5)||(x<-24.5&&z<-14.4))?'grass':'street';
+ function playerSurface(){
+  if(busTransit?.aboard)return 'tile';
+  if(currentLocation==='apartment'){
+   const room=activeWorld.roomAt?.(C.position.x,C.position.z,feetY)??'';
+   return /ванная|кухня/i.test(room)?'tile':'wood';
+  }
+  return getPlayerStepSurface(activeWorld,C.position.x,C.position.z,feetY);
  }
  function footstep(kind,options={}){
   const outdoors=['street','grass'].includes(kind),previous=lastSteps.get(kind);
@@ -111,21 +122,32 @@ function createGameAudio(){
   if(played){lastSteps.set(kind,index);stats.recentFootsteps.push({kind,index});if(stats.recentFootsteps.length>16)stats.recentFootsteps.shift();}
   return played;
  }
- function steps(){
+ function playerFootstep(surface,running){
+  const mode=running?'run':'walk',key=`player_${surface}_${mode}`;
+  const previousIndex=lastSteps.get(key);
+  const index=previousIndex===undefined?Math.floor(Math.random()*3):(previousIndex+1+Math.floor(Math.random()*2))%3;
+  if(!play(`${key}_${index}`,{volume:running?.57:.42,rate:.96+Math.random()*.08}))return;
+  lastSteps.set(key,index);
+  stats.footsteps++;
+  stats.recentFootsteps.push({kind:surface,index,mode});
+  if(stats.recentFootsteps.length>16)stats.recentFootsteps.shift();
+ }
+ function steps(dt,running){
   const riding=busTransit?.aboard,ride=busTransit?.rider;
   const position=riding?ride.local:C.position;
-  const locked=fly||activeWorld.playground?.occupied||(riding&&(ride.seated||ride.motion));
+  const locked=fly||activeWorld.dining?.occupied||activeWorld.playground?.occupied||(riding&&(ride.seated||ride.motion));
   if(!previous||lastLocation!==currentLocation||locked){previous=position.clone();distance=0;return;}
   const moved=Math.hypot(position.x-previous.x,position.z-previous.z);previous.copy(position);
   if(moved>1.1){distance=0;return;}
-  const kind=surface(),outdoors=['street','grass'].includes(kind);
-  // The outdoor controller moves faster than a real walking person; avoid machine-gun cadence.
-  distance+=moved;const stride=outdoors?(keys.ShiftLeft?2.25:1.7):(keys.ShiftLeft?1.05:.78);
-  if(distance>=stride){distance%=stride;if(footstep(kind,{volume:outdoors?(keys.ShiftLeft?.57:.42):(keys.ShiftLeft?.76:.58)}))stats.footsteps++;}
+  if(lastRunning!==running){distance=0;lastRunning=running;}
+  const walkStride=(activeWorld.groundAt||riding) ? .78 : 1.7;
+  const stride=running?playerRunStride(dt>0?moved/dt:0)/2:walkStride;
+  distance+=moved;
+  if(distance>=stride){distance%=stride;playerFootstep(playerSurface(),running);}
  }
  function npcSteps(){
   const world=activeWorld;
-  const people=[world.vlad108,world.elena110,world.denis108,world.alan108,world.andrey108,world.boris108,world.eva108,world.masha108,world.valya108,world.sonya108,world.frontStudent108,world.misha108,world.student108,world.sanya108,world.alexey108,world.teacher110,world.visitor110,world.director110,world.nvp110,world.medvedev,world.clothingSeller];
+  const people=[world.bogdan108,world.vlad108,world.elena110,world.denis108,world.alan108,world.andrey108,world.boris108,world.eva108,world.masha108,world.valya108,world.sonya108,world.frontStudent108,world.misha108,world.student108,world.sanya108,world.alexey108,world.teacher110,world.visitor110,world.director110,world.nvp110,world.medvedev,world.clothingSeller];
   for(const actor of people){
    const root=actor?.root??actor?.model?.root;if(!root?.visible)continue;
    root.getWorldPosition(point);const distanceToPlayer=point.distanceTo(C.position);if(distanceToPlayer>9)continue;
@@ -201,14 +223,14 @@ function createGameAudio(){
   }
   lastMinute=minute;
  }
- function update(dt){
+ function update(dt,running=playerSprint?.running??false){
   if(!context||context.state!=='running')return;
   if(!isPlaying()){if(!muted)pause();return;}
   if(muted){muted=false;previous=null;master.gain.setTargetAtTime(1,context.currentTime,.08);}
   seconds+=Math.min(.1,dt||0);for(const entry of loops.values())entry.seen=false;
   echoSend.gain.setTargetAtTime(['college1','college2','entrance4'].includes(currentLocation)?.45:.05,context.currentTime,.1);
   if(lastLocation!==currentLocation){previous=null;distance=0;actors.clear();doors.clear();mechanisms.clear();lastMinute=null;}
-  steps();npcSteps();doorSounds();busSounds();playgroundSounds();barrierSound();atmosphere();lastLocation=currentLocation;
+  steps(dt,running);npcSteps();doorSounds();busSounds();playgroundSounds();barrierSound();atmosphere();lastLocation=currentLocation;
   for(const [id,entry]of loops){if(entry.seen)continue;entry.source.stop();entry.dispose();loops.delete(id);}
  }
  function interact(target){

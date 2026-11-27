@@ -46,14 +46,8 @@ function createApartmentMomProps(anchor,television){
  mesh(meal,new THREE.CylinderGeometry(.037,.037,.004,16),0x936039,.19,.086,.16);
 
  const spoon=new THREE.Group();spoon.name='mom-spoon';anchor.add(spoon);
- mesh(spoon,new THREE.CylinderGeometry(.008,.006,1,9),0xa77547,0,.5,0);
- mesh(spoon,new THREE.SphereGeometry(.027,12,8),0xb38458,0,0,0).scale.set(.72,1.35,.37);
- const up=new THREE.Vector3(0,1,0),axis=new THREE.Vector3();
- function moveSpoon(grip,tip){
-  axis.subVectors(grip,tip);
-  spoon.position.copy(tip);spoon.scale.y=axis.length();
-  spoon.quaternion.setFromUnitVectors(up,axis.normalize());
- }
+ mesh(spoon,new THREE.CylinderGeometry(.004,.0035,MEAL_SPOON_LENGTH,9),0xa77547,0,MEAL_SPOON_LENGTH/2,0);
+ mesh(spoon,new THREE.SphereGeometry(.024,12,8),0xb38458,0,0,0).scale.set(.72,1.35,.24);
 
  const duvetCenterZ=-5.37,duvetGeo=new THREE.PlaneGeometry(.94,1.19,24,32);
  duvetGeo.rotateX(-Math.PI/2);
@@ -79,13 +73,18 @@ function createApartmentMomProps(anchor,television){
   duvet.position.y=.705+.003*Math.sin(time*1.7);
 
  }
- return {pan,meal,moveSpoon,update,tv,remote,tableBounds};
+ return {pan,meal,spoon,update,tv,remote,tableBounds};
 }
 
 function buildApartmentMom(scene,floorScale,door,television){
  const anchor=new THREE.Group();anchor.scale.set(1/floorScale,1,1/floorScale);scene.add(anchor);
  const model=buildClassroomCharacter(apartmentMomAsset,'apartment-mom',.822,.94);
  const {root,standingHeight,cycleLength}=model,locomotion=createMomLocomotion(model),pose=locomotion.pose;
+ const spoonFrame=handPalmFrame(1,-.524);
+ spoonFrame.radius=.021;
+ spoonFrame.center=spoonFrame.forward.clone().multiplyScalar(.059).addScaledVector(spoonFrame.normal,-spoonFrame.radius);
+ const openHands=model.mesh.geometry;
+ let spoonHands=null;
  root.userData={characterId:'apartment-mom',locomotion:locomotion.style,stride:cycleLength};
  root.scale.x=1;anchor.add(root);root.updateWorldMatrix(true,true);
  model.mesh.material.map.encoding=THREE.sRGBEncoding;model.mesh.material.emissive.setHex(0x0b0907);
@@ -265,21 +264,22 @@ function buildApartmentMom(scene,floorScale,door,television){
   root.position.set(sample.x,sample.y??0,sample.z);
   root.rotation.set(sample.pitch??0,sample.yaw,0,'YXZ');
   shadow.visible=activity!=='sleep';shadow.position.set(sample.x,.009,sample.z);
-   let handTargets,headPitch=sample.headPitch??0,look=sample.look??0,torsoTurn=sample.torsoTurn??0,leanSide=sample.leanSide??0;
+   let handTargets,spoonGrip=null,headPitch=sample.headPitch??0,look=sample.look??0,torsoTurn=sample.torsoTurn??0,leanSide=sample.leanSide??0;
   const previous=apartmentMomSchedule.at(index-1).action;
   const held=slot.action==='tv'?next>=events.pickupAt:previous==='tv'&&next<events.putDownAt;
   const aiming=sample.aimRemote??0,pressing=sample.pressRemote??0;
    const focusTV=slot.action==='tv'&&next>=events.powerOnAt||previous==='tv'&&next<events.powerOffAt;
   if(activity==='cook'){
    const a=time*3.15;
-   handTargets=[{x:-.19,y:1.04,z:.33,flex:.12},{x:.10+Math.sin(a)*.043,y:1.135,z:.36+Math.cos(a)*.04,flex:.20}];
+   handTargets=[{x:-.19,y:1.04,z:.33,flex:.12},null];
    tipPoint.set(.045+Math.sin(a)*.084,.990,.643+Math.cos(a)*.073);
+   spoonGrip=mealSpoonGrip(spoonFrame,tipPoint,0);
    headPitch=.42;look=.13*Math.sin(time*.9);
   }else if(activity==='eat'){
    const t=time%4.7,lift=ease((t-.65)/.93)*(1-ease((t-2.36)/.96));
-   handTargets=[{x:-.14,y:.805,z:.325,flex:.10},
-    {x:mix(.095,.060,lift),y:mix(.86,1.148,lift),z:mix(.36,.162,lift),flex:mix(.21,-.17,lift)}];
+   handTargets=[{x:-.14,y:.805,z:.325,flex:.10},null];
    tipPoint.set(mix(.05,.016,lift),mix(.836,1.179,lift),mix(.576,.115,lift));
+   spoonGrip=mealSpoonGrip(spoonFrame,tipPoint,lift);
    headPitch=.28-.13*lift;
    }else if(activity==='tv'||focusTV){
     television.getWorldPosition(tvPosition);root.updateWorldMatrix(true,false);point.copy(tvPosition);root.worldToLocal(point);
@@ -290,7 +290,13 @@ function buildApartmentMom(scene,floorScale,door,television){
    else if(activity==='rest'){look=-.16+.13*Math.sin(time*.23);headPitch=.045;leanSide=.009*Math.sin(time*.29)}
   else if(activity==='sleep'){root.position.y+=.003*Math.sin(time*1.7);look=0}
   const handBlend=settled?ease((scheduled-track.sequence.duration)/.42):1;
-  if(handTargets)handTargets=handTargets.map(target=>({...target,weight:handBlend}));
+  if(spoonGrip){
+   const wrist=spoonGrip.center.clone().sub(spoonFrame.center.clone().applyQuaternion(spoonGrip.orientation));
+   handTargets[1]={x:wrist.x,y:wrist.y,z:wrist.z,rotation:spoonGrip.orientation,flex:0};
+   if(!spoonHands)spoonHands=curlMealHand(openHands,new THREE.Vector3(...apartmentMomAsset.joints[11][2]),spoonFrame);
+  }
+  model.mesh.geometry=spoonGrip?spoonHands:openHands;
+  if(handTargets)handTargets=handTargets.map(target=>target?{...target,weight:handBlend}:null);
    let remoteWeight=0;
    if(held||sample.remoteReach){
     root.updateWorldMatrix(true,false);const sitting=sample.sitting??0,reach=(sample.remoteReach??0)*(1-(sample.remoteLift??0));remoteWeight=held?1:sample.remoteReach;
@@ -313,11 +319,11 @@ function buildApartmentMom(scene,floorScale,door,television){
    if(remoteWeight)props.remote.orientHand(root,remoteWeight);
    orientMomSleepingHands(model,activity==='sleep'?1:ease(((sample.bedRest??0)-.55)/.45));
    eyes.sample(time,sleeping);
-  if(handTargets&&(activity==='cook'||activity==='eat')){
-   root.updateWorldMatrix(true,false);
-   const wrist=handTargets[1];
-   gripPoint.set(wrist.x,wrist.y-.008,wrist.z+.069);
-   props.moveSpoon(root.localToWorld(gripPoint),root.localToWorld(tipPoint));
+  if(spoonGrip){
+   const hand=model.names.handR;
+   hand.updateWorldMatrix(true,false);
+   gripPoint.copy(spoonFrame.center).applyMatrix4(hand.matrixWorld);
+   placeMealSpoon(props.spoon,gripPoint,root.localToWorld(tipPoint));
   }
    props.remote.update(root,held,remotePosition,pressing);
   props.update(activity,settled,time,sleeping);

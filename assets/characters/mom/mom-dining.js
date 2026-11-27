@@ -11,7 +11,8 @@ function createApartmentDining(scene,floorScale,chairs,colliders,groundAt){
  for(let i=0;i<8;i++){const a=i*2.4;mesh(food,new THREE.SphereGeometry(.014,7,5),i%2?0x748b49:0xca8e51,Math.cos(a)*.077,.038,Math.sin(a)*.065).scale.y=.7;}
  mesh(plate,new THREE.CylinderGeometry(.042,.036,.083,18),0xcedcd7,.21,.045,0);
  const spoon=new THREE.Group();spoon.name='player-dinner-spoon';anchor.add(spoon);
- mesh(spoon,new THREE.CylinderGeometry(.006,.006,.15,9),0xbfc3c1,0,.075,0);mesh(spoon,new THREE.SphereGeometry(.023,12,8),0xc7cac7,0,0,0).scale.set(.72,1.25,.34);
+ mesh(spoon,new THREE.CylinderGeometry(.004,.0035,MEAL_SPOON_LENGTH,9),0xbfc3c1,0,MEAL_SPOON_LENGTH/2,0);
+ mesh(spoon,new THREE.SphereGeometry(.023,12,8),0xc7cac7,0,0,0).scale.set(.72,1.25,.24);
  function info(){const day=Math.floor(clockElapsedMs/(GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE))+1,minute=clockElapsedMs/REAL_MS_PER_GAME_MINUTE%GAME_DAY_MINUTES,meal=meals.find(item=>minute>=item.from&&minute<item.to);return {day,meal,key:meal?day+':'+meal.id:null};}
  function clearAt(x,z){return groundAt(x,z,0)===0&&!colliders.some(b=>b[5]>.03&&b[4]<1.65&&x+.35>b[0]&&x-.35<b[2]&&z+.35>b[1]&&z-.35<b[3]);}
  function freeExit(){return [[4.48,2.15],[4.48,3.82],[4.65,2.16],[4.45,1.95]].find(([x,z])=>clearAt(x,z));}
@@ -50,24 +51,24 @@ function createApartmentDining(scene,floorScale,chairs,colliders,groundAt){
   const eating=state.phase==='eating';if(eating){r.eatingTime+=dt;state.progress=Math.min(1,r.eatingTime/14);}
   const t=r.eatingTime%3.4,lift=eating?characterEase((t-.45)/.70)*(1-characterEase((t-1.9)/.78)):0;
   r.hands=[{x:-.18,y:.815,z:.46,flex:.06},{x:THREE.MathUtils.lerp(.115,.10,lift),y:THREE.MathUtils.lerp(.845,1.03,lift),z:THREE.MathUtils.lerp(.40,.30,lift),flex:THREE.MathUtils.lerp(.10,-.12,lift)}];
-  r.grips=null;r.handRotations=null;
+  r.grips=null;
   if(eating){
-   const tip=new THREE.Vector3(THREE.MathUtils.lerp(.07,.025,lift),THREE.MathUtils.lerp(.825,1.16,lift),THREE.MathUtils.lerp(.62,.18,lift)),center=new THREE.Vector3(r.hands[1].x,r.hands[1].y,r.hands[1].z+.07),axis=center.clone().sub(tip).normalize();
-   r.grips=[null,{profile:'spoon',center,axis,normal:new THREE.Vector3(0,1,0)}];
-   const frame=playerGripFrame(-1,'spoon'),source=new THREE.Matrix4().makeBasis(frame.forward,frame.normal,frame.width.clone().negate()),destination=new THREE.Matrix4().makeBasis(new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(-1,0,0));
-   r.handRotations=[new THREE.Quaternion().setFromRotationMatrix(destination.multiply(source.invert())),null];
-  }
-  if(eating){
-   const tip=new THREE.Vector3(THREE.MathUtils.lerp(.07,.025,lift),THREE.MathUtils.lerp(.825,1.16,lift),THREE.MathUtils.lerp(.62,.18,lift)),grip=new THREE.Vector3(r.hands[1].x,r.hands[1].y,r.hands[1].z+.07),axis=grip.clone().sub(tip);
-   spoon.scale.y=axis.length()/.15;spoon.position.copy(tip).applyAxisAngle(new THREE.Vector3(0,1,0),r.yaw).add(r.position);spoon.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());spoon.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),r.yaw));
+   r.spoonTip=new THREE.Vector3(THREE.MathUtils.lerp(.07,.025,lift),THREE.MathUtils.lerp(.825,1.19,lift),THREE.MathUtils.lerp(.62,.18,lift));
+   r.grips=[null,mealSpoonGrip(playerGripFrame(1,'spoon'),r.spoonTip,lift)];
+   spoon.visible=true;
    const amount=1-.8*state.progress;food.scale.set(amount,amount,amount);
    if(state.progress===1){completed.add(r.key);state.completed=[...completed];state.phase='seated';food.visible=false;spoon.visible=false;showNotice(r.meal.done,3500);dispatchEvent(new CustomEvent('game:meal-complete',{detail:{day:r.day,meal:r.meal.id}}));}
   }else if(!r.meal)food.scale.setScalar(1);
   const eyeHeight=PLAYER_CHARACTER.eyeHeight-playerAvatar.model.standingHeight+r.height;
   C.position.copy(r.position).add(new THREE.Vector3(Math.sin(r.yaw)*PLAYER_CHARACTER.eyeForward,eyeHeight,Math.cos(r.yaw)*PLAYER_CHARACTER.eyeForward));feetY=0;C.rotation.set(pitch,yaw,0);
  }
+ function updateSpoon(model){
+  if(!spoon.visible||!rider?.grips)return;
+  const hand=model.names.handR,frame=playerGripFrame(1,'spoon');
+  placeMealSpoon(spoon,hand.localToWorld(frame.center),model.root.localToWorld(rider.spoonTip.clone()));
+ }
  function reset(){rider=null;completed.clear();Object.assign(state,{phase:'standing',progress:0,meal:null,completed:[]});food.scale.setScalar(1);spoon.visible=false;}
  addEventListener('keydown',event=>{if(event.code==='Escape'&&!event.repeat&&rider&&frontEnd?.phase==='game'){event.preventDefault();event.stopImmediatePropagation();act('diningExit');}},true);
- return {chairs,seat,table,plate,food,spoon,state,update,act,target,reset,freeExit,clearAt,
-  get occupied(){return !!rider;},get avatarPose(){return rider?{position:rider.position,yaw:rider.yaw,height:rider.height,sitting:rider.sitting,lean:.035,hands:rider.hands,grips:rider.grips,handProfile:rider.grips?'spoon':null,handRotations:rider.handRotations}:null;}};
+ return {chairs,seat,table,plate,food,spoon,state,update,updateSpoon,act,target,reset,freeExit,clearAt,
+  get occupied(){return !!rider;},get avatarPose(){return rider?{position:rider.position,yaw:rider.yaw,height:rider.height,sitting:rider.sitting,lean:.035,hands:rider.hands,grips:rider.grips,handProfile:rider.grips?'spoon':null}:null;}};
 }

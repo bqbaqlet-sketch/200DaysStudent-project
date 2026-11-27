@@ -61,17 +61,21 @@ const url=pathToFileURL(path.join(root,fs.readdirSync(root).find(f=>f.endsWith('
   assert(report.steps.after>report.steps.before&&report.steps.idle===report.steps.after&&report.steps.flying===report.steps.after);
   report.outdoorSteps=await page.evaluate(()=>{
    function sample(running){
-    C.position.set(0,1.7,15);feetY=0;keys.ShiftLeft=running?1:0;gameAudio.pause();gameAudio.update(1/60);
+    C.position.set(-92,1.7,56);feetY=0;gameAudio.pause();gameAudio.update(1/60,running);
     const before=gameAudio.debug.stats.footsteps;
-    for(let i=0;i<240;i++){C.position.z+=(running?8:4.5)/60;gameAudio.update(1/60);}
+    for(let i=0;i<240;i++){C.position.x+=(running?PLAYER_SPRINT.outdoorSpeed:4.5)/60;gameAudio.update(1/60,running);}
     return gameAudio.debug.stats.footsteps-before;
    }
-   const walk=sample(false),run=sample(true);keys.ShiftLeft=0;
-   const recent=gameAudio.debug.stats.recentFootsteps.filter(step=>step.kind==='street');
-   return {walk,run,recent,oldInteriorAvailable:gameAudio.debug.decoded.includes('footstep_concrete_000')};
+   const walk=sample(false),run=sample(true);
+   const recent=gameAudio.debug.stats.recentFootsteps.filter(step=>step.kind==='asphalt'&&step.mode==='run');
+   const audio=gameAudio.debug;
+   return {walk,run,recent,
+    indoorAvailable:audio.decoded.includes('player_tile_walk_0')&&audio.decoded.includes('player_wood_run_0'),
+    walkPlayed:Object.keys(audio.stats.played).some(name=>name.startsWith('player_asphalt_walk_')),
+    runPlayed:Object.keys(audio.stats.played).some(name=>name.startsWith('player_asphalt_run_'))};
   });
-  assert(report.outdoorSteps.walk>=9&&report.outdoorSteps.walk<=11&&report.outdoorSteps.run>=13&&report.outdoorSteps.run<=15);
-  assert(report.outdoorSteps.oldInteriorAvailable&&report.outdoorSteps.recent.length>=4);
+  assert(report.outdoorSteps.walk>=9&&report.outdoorSteps.walk<=11&&report.outdoorSteps.run>=16&&report.outdoorSteps.run<=20);
+  assert(report.outdoorSteps.indoorAvailable&&report.outdoorSteps.walkPlayed&&report.outdoorSteps.runPlayed&&report.outdoorSteps.recent.length>=4);
   assert(report.outdoorSteps.recent.every((step,i,list)=>!i||step.index!==list[i-1].index));
   report.bus=await page.evaluate(async()=>{
    gameTime.set(1,7,30);const bus=busTransit.fleet.get('college');bus.root.visible=true;C.position.copy(bus.root.position).add(new THREE.Vector3(-4,1.7,0));feetY=0;

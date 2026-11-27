@@ -5,6 +5,10 @@
   "description": "Браузерная 3D-игра про жизнь студента",
   "scripts": {
     "start": "node scripts/serve.cjs",
+    "sync:sprint": "node scripts/sync-player-sprint.mjs && node scripts/sync-player-runtime.mjs && node scripts/prepare-world-audio.mjs",
+    "test:sprint": "node .preview/check-sprint.cjs",
+    "prepare:bogdan": "node scripts/prepare-bogdan.mjs && node scripts/fit-bogdan-eyes.cjs && node scripts/prepare-bogdan-motion.cjs && node scripts/sync-bogdan.mjs && node scripts/prepare-world-audio.mjs",
+    "test:bogdan": "node .preview/check-bogdan.cjs",
     "prepare:rendering": "node scripts/prepare-rendering.mjs",
     "test:rendering": "node .preview/check-rendering-recovery.cjs",
     "prepare:apartment": "node scripts/prepare-apartment-essentials.mjs",
