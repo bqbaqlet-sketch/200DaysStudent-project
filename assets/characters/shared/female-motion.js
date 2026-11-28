@@ -1,13 +1,16 @@
-// Quaternius Walk_Loop (CC0) supplies lateral weight transfer and arm motion.
-// The authored routes still drive position and world-space foot contacts.
-let femaleWalkValues;
-function sampleFemaleWalk(gait){
- if(!femaleWalkValues)femaleWalkValues=new Float32Array(Uint8Array.from(atob(femaleWalkClip.samples),c=>c.charCodeAt(0)).buffer);
- const at=((gait+.44)%1+1)%1*femaleWalkClip.frames;
- const i=Math.floor(at),a=i*femaleWalkClip.channels,b=a+femaleWalkClip.channels,f=at-i;
+// The FBX clips supply motion local to the actor. The authored routes still
+// drive scene position, timing, and world-space foot contacts.
+const decodedFemaleClips=new WeakMap();
+function sampleFemaleClip(clip,progress,mirror=false){
+ if(!decodedFemaleClips.has(clip))decodedFemaleClips.set(clip,new Float32Array(Uint8Array.from(atob(clip.samples),c=>c.charCodeAt(0)).buffer));
+ const values=decodedFemaleClips.get(clip),at=progress*clip.frames;
+ const i=Math.min(clip.frames-1,Math.floor(at)),a=i*clip.channels,b=a+clip.channels,f=at-i;
  return {
-  value:k=>THREE.MathUtils.lerp(femaleWalkValues[a+k],femaleWalkValues[b+k],f),
-  rotation:k=>new THREE.Quaternion().fromArray(femaleWalkValues,a+k).slerp(new THREE.Quaternion().fromArray(femaleWalkValues,b+k),f)
+  value:k=>THREE.MathUtils.lerp(values[a+k],values[b+k],f),
+  rotation:k=>{
+   const rotation=new THREE.Quaternion().fromArray(values,a+k).slerp(new THREE.Quaternion().fromArray(values,b+k),f);
+   return mirror?rotation.set(rotation.x,-rotation.y,-rotation.z,rotation.w):rotation;
+  }
  };
 }
 const FEMALE_MOTION_PROFILES=Object.freeze({
@@ -46,12 +49,24 @@ function createFemaleMotion(model,asset,profileId='student'){
   root.updateWorldMatrix(true,true);
   const palms=limbs.map(l=>l.hand.getWorldQuaternion(new THREE.Quaternion()));
   const handPoints=limbs.map((l,i)=>sample.handTargets?.[i]||(i===1&&sample.gripTarget?{x:sample.gripTarget.x,y:sample.gripTarget.y+.014,z:sample.gripTarget.z-.078,flex:-.10,weight:sample.grip||0}:null));
-  const capture=walking>.01?sampleFemaleWalk(gait):null;
-  if(capture){
+  const walkClip=femaleMotionClips.walk,turnClip=femaleMotionClips.turn;
+  const capture=walking>.01?sampleFemaleClip(walkClip,((gait+walkClip.phase)%1+1)%1):null;
+  const turn=sample.turning;
+  const mirrored=turn&&Math.sign(turn.delta)===Math.sign(root.scale.x);
+  const pivot=turn&&sampleFemaleClip(turnClip,turn.progress,mirrored);
+  const turnWeight=turn?characterEase(Math.min(turn.progress/.19,(1-turn.progress)/.19))*
+   mix(.40,1,clamp((Math.abs(turn.delta)-.6)/2.5,0,1)):0;
+  if(pivot){
+   const sign=mirrored?-1:1;
+   hips.position.x+=sign*pivot.value(0)*turnWeight*.46;
+   hips.position.y+=pivot.value(1)*turnWeight*.52;
+   hips.quaternion.slerp(pivot.rotation(2),turnWeight*.75);
+   names.body.quaternion.slerp(pivot.rotation(6),turnWeight*.62);
+  }else if(capture){
    hips.position.x=capture.value(0)*profile.sway*walking;
-   hips.position.y+=(capture.value(1)-.883)*.42*walking;
-   hips.quaternion.slerp(capture.rotation(3),profile.body*walking);
-   names.body.quaternion.slerp(capture.rotation(7),profile.body*walking);
+   hips.position.y+=capture.value(1)*.68*walking;
+   hips.quaternion.slerp(capture.rotation(2),profile.body*walking);
+   names.body.quaternion.slerp(capture.rotation(6),profile.body*walking);
    names.head.rotation.z-=hips.rotation.z*.3;
   }else if(!sample.turning){
    const quiet=1-clamp(Math.max(sample.reach||0,sample.grip||0,sample.carrying||0),0,1);
@@ -68,8 +83,8 @@ function createFemaleMotion(model,asset,profileId='student'){
     let z=step/2-phase/stance*step;
     if(phase>=stance){const u=swing,u2=u*u,u3=u2*u,m=-model.cycleLength*(1-stance);z=(2*u3-3*u2+1)*(-step/2)+(u3-2*u2+u)*m+(-2*u3+3*u2)*(step/2)+(u3-u2)*m;}
     const target=l.ankle.clone();target.x*=profile.width;target.z+=z;
-    const recordedLift=clamp((capture.value(16+i*7)-femaleWalkClip.reference[i].footMin)/.23,0,1);
-    if(phase>=stance)target.y+=profile.lift*Math.sin(Math.PI*swing)**1.3*(.60+.55*recordedLift);
+    const recordedLift=clamp(capture.value(17+i*4)/.15,0,1);
+    if(phase>=stance)target.y+=profile.lift*Math.sin(Math.PI*swing)**1.3*(.35+.80*recordedLift);
     const nominal=target.clone(),planted=phase<stance;
     if(planted){
      if(reset||!l.stance||!l.contact){l.contact=root.localToWorld(target.clone());l.contactTurn=rootTurn.clone();}
@@ -112,7 +127,22 @@ function createFemaleMotion(model,asset,profileId='student'){
    }
   }else{
    priorGait=null;previousRoot=null;for(const l of limbs){l.contact=null;l.contactTurn=null;l.stance=false;}
-   if(sitting>.1&&!sample.turning){
+   if(pivot&&turnWeight>0){
+    for(const [i,l]of limbs.entries()){
+     const side=mirrored?1-i:i,sign=mirrored?-1:1,k=16+side*4;
+     const span=(l.shin.position.length()+l.foot.position.length())/turnClip.legLength[side];
+     const target=root.worldToLocal(l.foot.getWorldPosition(new THREE.Vector3()));
+     const heel=clamp(pivot.value(k+1)*span,0,.085);
+     target.x=mix(target.x,l.ankle.x+clamp(pivot.value(k)*sign,-.075,.075),turnWeight*.43);
+     target.y=mix(target.y,l.ankle.y+heel,turnWeight*.84);
+     target.z+=clamp(pivot.value(k+2)*span,-.13,.13)*turnWeight*.54;
+     const goal=target.applyMatrix4(inverse).sub(l.thigh.position),{a,b}=solve(l.shin.position,l.foot.position,goal,new THREE.Vector3(l.sign*.025,0,1));
+     l.thigh.quaternion.copy(a);l.shin.quaternion.copy(b);
+     const localYaw=sign*THREE.MathUtils.clamp(wrapMotionAngle(pivot.value(k+3)+Math.PI*pivot.value(24)),-.65,.65)*turnWeight;
+     const feet=new THREE.Quaternion().setFromEuler(new THREE.Euler(-heel*1.5,localYaw,0,'YXZ'));
+     l.foot.quaternion.slerp(hips.quaternion.clone().multiply(a).multiply(b).invert().multiply(feet),turnWeight);
+    }
+   }else if(sitting>.1&&!sample.turning){
     for(const l of limbs){
      const target=root.worldToLocal(l.foot.getWorldPosition(new THREE.Vector3()));target.x=mix(target.x,l.ankle.x*.82,sitting);
      const goal=target.applyMatrix4(inverse).sub(l.thigh.position),{a,b}=solve(l.shin.position,l.foot.position,goal,new THREE.Vector3(l.sign*.015,0,1));
@@ -129,20 +159,23 @@ function createFemaleMotion(model,asset,profileId='student'){
     const goal=new THREE.Vector3(point.x,point.y,point.z).applyMatrix4(inverseBody).sub(l.arm.position),{a,b}=solve(l.elbow.position,l.hand.position,goal,new THREE.Vector3(l.sign*.42,-1,-.20));
     l.arm.quaternion.slerp(a,weight);l.elbow.quaternion.slerp(b,weight);
     l.hand.parent.updateWorldMatrix(true,false);const local=l.hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(palms[i]);l.hand.quaternion.slerp(local,weight);
-   }else if(capture&&!(sample.reach>.01)&&!(sample.grip>.01)&&!(i===1&&sample.carrying>.01)){
-    const k=29+i*3,span=l.elbow.position.length()+l.hand.position.length();
-    const relative=new THREE.Vector3(l.sign*clamp(Math.abs(capture.value(k))*.64,.044,.092),capture.value(k+1),
-     (capture.value(k+2)-.064)*profile.arm).multiplyScalar(span/femaleWalkClip.reference[i].armLength);
+   }else if((capture||pivot)&&!(sample.reach>.01)&&!(sample.grip>.01)&&!(i===1&&sample.carrying>.01)){
+    const motion=pivot||capture,clip=pivot?turnClip:walkClip,amount=pivot?turnWeight:walking,side=pivot&&mirrored?1-i:i;
+    const k=10+side*3,span=l.elbow.position.length()+l.hand.position.length();
+    const relative=new THREE.Vector3(l.sign*clamp(Math.abs(motion.value(k))*.71,.048,.105),motion.value(k+1),
+     motion.value(k+2)*profile.arm).multiplyScalar(span/clip.armLength[side]);
     const {a,b}=solve(l.elbow.position,l.hand.position,relative,new THREE.Vector3(l.sign*.40,-.40,-.52));
-    l.arm.quaternion.slerp(a,walking);l.elbow.quaternion.slerp(b,walking);
-    l.hand.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(.038,l.sign*.055,l.sign*.024)),walking);
+    l.arm.quaternion.slerp(a,amount);l.elbow.quaternion.slerp(b,amount);
+    l.hand.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(.038,l.sign*.055,l.sign*.024)),amount);
    }
    shareWristTwist(l.elbow,l.hand);
   }
   previousPelvis=hips.position.y;previousSeconds=t;previousWalking=walking;previousYaw=root.rotation.y;
  }
- return {pose,style:'female-soft-step-ik',profileId,profile,get contacts(){return limbs.map(l=>({stance:l.stance,point:l.contact?.toArray()||null}));}};
+ return {pose,style:'female-soft-step-ik',profileId,profile,clips:[femaleMotionClips.walk.source,femaleMotionClips.turn.source],
+  get contacts(){return limbs.map(l=>({stance:l.stance,point:l.contact?.toArray()||null}));}};
 }
+function wrapMotionAngle(angle){return Math.atan2(Math.sin(angle),Math.cos(angle));}
 function applyFemaleMotion(model,asset,profileId='student'){
  const motion=createFemaleMotion(model,asset,profileId);model.pose=motion.pose;model.motion=motion;return model;
 }

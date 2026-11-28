@@ -16,7 +16,7 @@ function buildCollege2Courtyard(){
   position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);
   size.set(x2-x1,y2-y1,z2-z1);
   batches.get(material).push(matrix.compose(position,rotation,size).clone());
-  if(solid)cols.push([x1,z1,x2,z2]);
+  if(solid)cols.push([x1,z1,x2,z2,y1,y2]);
  }
  let seed=51923;
  function random(){seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296}
@@ -88,13 +88,14 @@ function buildCollege2Courtyard(){
   if(!door)part(x-.20,bottom-.067,left-.035,x-.125,bottom-.024,right+.035,blue);
   else for(const dz of [-.13,.13])part(x-.213,bottom+.92,z+dz-.022,x-.178,bottom+1.17,z+dz+.022,trim);
  }
+ const lowRoof=7.88;
+ const terrace={x1:8.127,z1:-8,x2:23.75,z2:9.986,height:lowRoof+.091,railHeight:.85};
+ group.userData.terrace=terrace;
  const sections=[
   {start:north,end:-10.5,height:7.36},
-  {start:-10.5,end:-.7,height:6.64},
-  {start:-.7,end:6.65,height:10.75},
-  {start:6.65,end:south,height:7.88}
+  {start:-10.5,end:terrace.z1,height:6.64},
+  {start:terrace.z1,end:south,height:lowRoof}
  ];
- const towerLeft=12.35,towerRight=19.78,towerTop=10.75,lowRoof=7.88;
  // Общая нижняя часть и выступ слева образуют нишу перед боковым входом.
  const entryWall=8.72,entryRight=13.8;
  box(west,0,north,east,4.33,entryWall,shell,true);
@@ -112,43 +113,42 @@ function buildCollege2Courtyard(){
  box(recessFront-.075,.34,recessEdge-.19,recessFront,3.58,recessEdge+.015,blue);
  box(recessFront-.075,.34,recessEdge,recessFront+.12,3.58,recessEdge+.022,deepBlue);
  for(const {start,end,height} of sections){
-  const tall=height===towerTop,extent=tall?towerRight:east,eastHeight=tall?lowRoof:height;
-  box(west,4.33,start,extent,height,end,shell);
+  box(west,4.33,start,east,height,end,shell);
   westWall(west,start,end,4.33,height-.25);
-  surface(end-start,eastHeight-.34,cladding,1.15,.29,east+.012,(eastHeight+.34)/2,(start+end)/2,Math.PI/2);
-  if(tall){
-   box(towerRight,4.33,start,east,lowRoof,end,shell);
-   box(towerRight,lowRoof-.18,start,east+.17,lowRoof+.085,end,roof);
-   surface(end-start,towerTop-lowRoof-.25,cladding,1.15,.29,towerRight+.013,(towerTop+lowRoof-.25)/2,(start+end)/2,Math.PI/2);
-  }
-  const panelTop=height-.25;
-  const roofSpans=end===south?[[west-.23,towerLeft],[towerRight,east+.22]]:[[west-.23,extent+.22]];
-  for(const [x1,x2] of roofSpans){
-   box(x1,panelTop,start,x2,height+.045,end,blue);
-   box(x1,height,start-.13,x2,height+.085,end+.13,roof);
-  }
+  surface(end-start,height-.34,cladding,1.15,.29,east+.012,(height+.34)/2,(start+end)/2,Math.PI/2);
+  box(west-.23,height-.25,start,east+.22,height+.045,end,blue);
+  box(west-.23,height,start-.13,east+.22,height+.085,end+.13,roof);
   box(west-.235,height-.028,start-.13,west-.17,height+.036,end+.13,deepBlue);
  }
- // Высокая секция обшита и с торцов, которые видны с обоих краёв двора.
- surface(towerRight-west,10.50-6.64,cladding,1.15,.29,(towerRight+west)/2,8.57,-.713,Math.PI);
- surface(towerLeft-west,10.50-lowRoof,cladding,1.15,.29,(towerLeft+west)/2,9.19,6.663);
- box(towerLeft,lowRoof,6.65,towerRight,towerTop,10,shell);
- for(const [x,rotation] of [[towerLeft-.013,-Math.PI/2],[towerRight+.013,Math.PI/2]]){
-  surface(3.35,10.5-lowRoof,cladding,1.15,.29,x,9.19,8.325,rotation);
+ // В исходном корпусе башенка стояла за северной границей открытой террасы.
+ const towerLeft=10,towerRight=18,towerBack=-16,towerFront=terrace.z1,towerTop=10.50,towerBase=6.64;
+ box(towerLeft,towerBase,towerBack,towerRight,towerTop,towerFront,shell,true);
+ westWall(towerLeft,towerBack,towerFront,towerBase,towerTop-.25);
+ surface(towerFront-towerBack,towerTop-towerBase-.25,cladding,1.15,.29,towerRight+.013,(towerBase+towerTop-.25)/2,(towerBack+towerFront)/2,Math.PI/2);
+ for(const [z,facing] of [[towerBack-.013,Math.PI],[towerFront+.013,0]])
+  surface(towerRight-towerLeft,towerTop-towerBase-.25,cladding,1.15,.29,(towerLeft+towerRight)/2,(towerBase+towerTop-.25)/2,z,facing);
+ box(towerLeft-.16,towerTop-.25,towerBack-.16,towerRight+.16,towerTop,towerFront+.16,deepBlue);
+ box(towerLeft-.24,towerTop,towerBack-.24,towerRight+.24,towerTop+.085,towerFront+.24,roof);
+ const {x1:tx1,z1:tz1,x2:tx2,z2:tz2,height:deck,railHeight}=terrace;
+ function terraceRail(x1,z1,x2,z2){
+  const half=.032,railTop=deck+railHeight,spans=Math.ceil(Math.hypot(x2-x1,z2-z1)/.235);
+  for(let i=0;i<=spans;i++){
+   const x=THREE.MathUtils.lerp(x1,x2,i/spans),z=THREE.MathUtils.lerp(z1,z2,i/spans);
+   box(x-.015,deck,z-.015,x+.015,railTop-.033,z+.015,white);
+  }
+  for(const top of [deck+.106,railTop]){
+   box(x1-half,top-.046,z1-half,x2+half,top,z2+half,metal);
+  }
+  cols.push([x1-half,z1-half,x2+half,z2+half,deck,railTop]);
  }
- surface(towerRight-towerLeft,10.50-lowRoof,cladding,1.15,.29,(towerLeft+towerRight)/2,9.19,10.014);
- for(const x of [towerLeft,towerRight]){
-  box(x-.15,lowRoof,9.91,x+.15,10.54,10.095,blue);
- }
- box(towerLeft-.16,10.50,6.65,towerRight+.16,towerTop,10.10,deepBlue);
- box(towerLeft-.24,towerTop,6.65,towerRight+.24,towerTop+.085,10.24,roof);
- for(let z=6.76;z<9.94;z+=.23)box(8.11,7.966,z-.012,8.144,8.77,z+.012,white);
- box(8.095,8.76,6.75,8.16,8.808,9.98,metal);
- box(8.095,8.04,6.75,8.16,8.082,9.98,metal);
+ terraceRail(tx1,tz1,tx2,tz1);
+ terraceRail(tx1,tz2,tx2,tz2);
+ terraceRail(tx1,tz1,tx1,tz2);
+ terraceRail(tx2,tz1,tx2,tz2);
  surface(16,7.02,cladding,1.15,.29,16,3.85,north-.011,Math.PI);
  surface(16,4.40,cladding,1.15,.29,16,5.68,south+.011,0,0,west/1.15,3.48/.29);
- for(const z of [north,-.7,6.65,south]){
-  const top=z===-.7||z===6.65?10.75:z===south?7.88:z===north?7.36:3.58;
+ for(const z of [north,terrace.z1,-.7,6.65,south]){
+  const top=z===north?7.36:lowRoof;
   box(west-.084,z===south?3.48:.34,z-.12,west+.018,top,z+.12,blue);
  }
  // Слева широкая полоса остекления. Над главным входом две группы узких окон.
@@ -234,8 +234,6 @@ function buildCollege2Courtyard(){
  opening(entryX,landingY,1.92,2.51,{southZ:entryWall,columns:2,transom:.76,door:true,glass:doorGlass});
  opening(22.06,.46,2.9,2.81,{southZ:south,columns:4,transom:.77,door:true,glass:brightGlass});
  opening(22.06,4.36,2.91,2.94,{southZ:south,columns:3,transom:.20,glass:brightGlass});
- for(let x=20.04;x<23.7;x+=.24)box(x,7.94,9.96,x+.027,8.76,10.017,white);
- for(const y of [8.04,8.74])box(20.03,y,9.936,23.76,y+.049,10.05,metal);
  const noticeMap=texture(128,192,(g,w,h)=>{
   g.fillStyle='#e1b738';g.fillRect(0,0,w,h);
   g.strokeStyle='#8e6d25';g.lineWidth=2;g.strokeRect(7,7,w-14,h-14);
@@ -376,6 +374,8 @@ function buildCollege2Courtyard(){
  function groundPatch(x1,z1,x2,z2,y,material,period){
   return surface(x2-x1,z2-z1,material,period,period,(x1+x2)/2,y,(z1+z2)/2,0,-Math.PI/2,x1/period,-z2/period);
  }
+ const decking=new THREE.MeshLambertMaterial({map:pavingMap,color:0xe2e2de});
+ groundPatch(tx1,tz1,tx2,tz2,deck,decking,2.4).name='college2-terrace-floor';
  groundPatch(-4.9,-36.7,3.4,22,.062,asphalt,2.1);
  groundPatch(-19.25,22,3.4,41.8,.035,asphalt,2.1);
  groundPatch(3.4,10,26,41.8,.009,asphalt,2.1);

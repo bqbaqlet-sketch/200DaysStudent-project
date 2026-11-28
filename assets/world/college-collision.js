@@ -47,10 +47,13 @@ function installCollegeCollision(world){
  // Second building's ramp is an extruded triangular prism, not a rectangular box.
  surfaces.push({x1:4.61,z1:11.04,x2:6.24,z2:15.27,
   height:(_x,z)=>.034+(15.27-z)*(.54-.034)/(15.27-11.04),name:'college2-ramp'});
+ const terrace=world.scene.getObjectByName('college2-courtyard')?.userData.terrace;
+ if(terrace)surfaces.push({...terrace,minFeet:terrace.height-.235,name:'college2-terrace'});
  const previous=world.walkGroundAt;
- function surfaceAt(x,z,feet=null){
+ function surfaceAt(x,z,feet=null,landingFeet=0){
   let level=previous?.(x,z,null)??0;
   for(const surface of surfaces){
+   if(surface.minFeet!==undefined&&(feet??landingFeet)<surface.minFeet)continue;
    if(x<surface.x1-1e-5||x>surface.x2+1e-5||z<surface.z1-1e-5||z>surface.z2+1e-5)continue;
    const height=typeof surface.height==='function'?surface.height(x,z):surface.height;
    level=Math.max(level,height);

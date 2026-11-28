@@ -166,7 +166,7 @@ function createGameAudio(){
   }
  }
  function busSounds(){
-  const vehicle=busTransit?.aboard?busTransit.rider.bus:busTransit?.fleet.get(currentLocation);
+  const vehicle=busTransit?.aboard?busTransit.rider.bus:busTransit?.audibleBus();
   if(!vehicle?.root.visible)return;
   const aboard=!!busTransit.aboard,position=aboard?null:vehicle.root.position;
   loop('bus-engine','bus-engine',aboard?.27:.52,position,46,.82+vehicle.speed*.065,false);

@@ -10,14 +10,17 @@ function embed(begin,end,source,anchor){
  else{if(html.split(anchor).length!==2)throw Error('Ambiguous motion anchor');html=html.replace(anchor,block+nl+anchor);}
 }
 const shared=name=>fs.readFileSync(path.join(root,'assets/characters/shared',name),'utf8').trim();
-embed('// BEGIN FEMALE_MOTION','// END FEMALE_MOTION','const femaleWalkClip='+shared('female-walk.json')+';\n'+shared('female-motion.js'),'function buildClassroomCharacter(');
+embed('// BEGIN FEMALE_MOTION','// END FEMALE_MOTION','const femaleMotionClips='+shared('female-fbx-motion.json')+';\n'+shared('female-motion.js'),'function buildClassroomCharacter(');
 embed('// BEGIN HAND_MOTION','// END HAND_MOTION',shared('hand-motion.js'),'// BEGIN FEMALE_MOTION');
+embed('// BEGIN HEAD_SKIN','// END HEAD_SKIN',shared('head-skin.js'),'function buildClassroomCharacter(');
 function hook(before,after){
  before=before.replace(/\n/g,nl);after=after.replace(/\n/g,nl);
  if(html.includes(after))return;
  if(html.split(before).length!==2)throw Error('Missing or ambiguous motion hook: '+before.slice(0,100));
  html=html.replace(before,()=>after);
 }
+hook(" geometry.setAttribute('skinIndex',new THREE.BufferAttribute(read(Uint8Array,vertices*4),4));\n const skinWeights=read(Uint8Array,vertices*4);",
+ " const skinIndices=read(Uint8Array,vertices*4),skinWeights=read(Uint8Array,vertices*4);\n bindFaceToHead(positions,skinIndices,skinWeights,joints);\n geometry.setAttribute('skinIndex',new THREE.BufferAttribute(skinIndices,4));");
 hook('const {x,y,z,flex,weight=1}=point;','const {x,y,z,flex=0,weight=1,rotation}=point;');
 hook('  const bodyFromModel=new THREE.Matrix4().multiplyMatrices(hips.matrix,body.matrix).invert();',
  '  const bodyMatrix=new THREE.Matrix4().multiplyMatrices(hips.matrix,body.matrix);\n  const bodyRotation=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(bodyMatrix));\n  const bodyFromModel=bodyMatrix.clone().invert();');

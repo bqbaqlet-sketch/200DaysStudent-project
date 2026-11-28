@@ -32,7 +32,8 @@ for(const name of fs.readdirSync(movement).sort()){
 }
 const begin='// BEGIN WORLD_COLLISION_AUDIO',end='// END WORLD_COLLISION_AUDIO';
 const block=[begin,fs.readFileSync(path.join(root,'assets/world/college-collision.js'),'utf8').trim(),
- 'installCollegeCollision(locations.college);','const GAME_AUDIO_ASSETS='+JSON.stringify(assets)+';',
+ 'installCollegeCollision(locations.college);',...html.includes('function installCampusCrowd(')?["installCampusCrowd(locations.college,'college');"]:[],
+ 'const GAME_AUDIO_ASSETS='+JSON.stringify(assets)+';',
  fs.readFileSync(path.join(root,'assets/audio/game-audio.js'),'utf8').trim(),
  'gameAudio=createGameAudio();window.gameAudio=gameAudio;',end].join('\n');
 if(html.includes(begin)){const a=html.indexOf(begin),b=html.indexOf(end,a);if(b<0)throw Error('Missing closing marker');html=html.slice(0,a)+block+html.slice(b+end.length);}
