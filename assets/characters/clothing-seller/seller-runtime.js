@@ -4,7 +4,7 @@ function buildClothingSeller(scene,shop,world){
  const {root}=model;root.scale.x=1;root.updateMatrixWorld(true);const eyes=buildClothingSellerEyes(model,clothingSellerEyes);scene.add(root);
  root.userData={characterId:CLOTHING_SELLER.id,role:'Продавец магазина одежды',workingHours:'06:00–22:00'};
  const shadow=createClassroomCharacterShadow(scene),point=new THREE.Vector3(),stand=new THREE.Vector3(...shop.stand);
- const sequence=buildClassroomSequence({x:stand.x,z:stand.z,yaw:0},CLOTHING_SELLER.stride,model.standingHeight,true),start=sequence.state();
+ const sequence=buildClassroomSequence({x:stand.x,z:stand.z,yaw:shop.facing},CLOTHING_SELLER.stride,model.standingHeight,true),start=sequence.state();
  sequence.clip(.65,t=>({...start,look:-.12*characterEase(t),lean:.025*(1-t)}));
  sequence.walkRoute(shop.leaveRoute.slice(1),CLOTHING_SELLER.walkSpeed,.20);
  const fadeAt=sequence.duration,end=sequence.state();sequence.clip(.55,()=>({...end,walking:0}));
@@ -21,7 +21,7 @@ function buildClothingSeller(scene,shop,world){
   lastClock=clockMs;lastDay=day;Object.assign(state,{day,minute,waitingFor:null,working:minute>=CLOTHING_SELLER.opens&&minute<CLOTHING_SELLER.closes});
   if(minute<CLOTHING_SELLER.opens){elapsed=0;attention=0;root.visible=shadow.visible=false;opacity(1);Object.assign(state,{phase:'off-duty',elapsed:0});return;}
   if(state.working){
-   elapsed=0;root.visible=shadow.visible=true;root.position.copy(stand);root.rotation.y=0;opacity(1);
+   elapsed=0;root.visible=shadow.visible=true;root.position.copy(stand);root.rotation.y=shop.facing;opacity(1);
    let target=0;root.updateWorldMatrix(true,false);
    if(player&&Math.abs(player.feet-stand.y)<.55){point.set(player.x,stand.y+1.6,player.z);root.worldToLocal(point);if(point.z>0&&Math.hypot(point.x,point.z)<3.4)target=THREE.MathUtils.clamp(Math.atan2(point.x,point.z),-.48,.48);}
    attention=seek?target:THREE.MathUtils.lerp(attention,target,1-Math.exp(-Math.min(dt,.1)*4));

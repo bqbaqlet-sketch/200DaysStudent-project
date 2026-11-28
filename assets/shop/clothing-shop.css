@@ -19,3 +19,17 @@
 #clothingShopDialog .shop-close {min-width:44px;padding:0;background:#314969;color:#fff;font-size:24px;}
 #clothingShopDialog button:focus-visible {outline:3px solid #fff;outline-offset:2px;}
 #clothingShopDialog button:disabled {background:#435b78;color:#ebf3ff;cursor:default;}
+@media (max-height:440px) {
+ #clothingShopDialog {padding:12px;}
+ #clothingShopDialog ul {margin-top:10px;}
+ #clothingShopDialog li {padding:8px;}
+ #clothingShopDialog li img {width:54px;height:71px;}
+ #clothingShopDialog .shop-status:not(:empty) {margin-top:8px;}
+}
+#clothingCheckout {
+ position:fixed;z-index:5;transform:translate(-50%,-50%);min-height:44px;padding:5px 16px;
+ border:1px solid #9ec5ff;border-radius:10px;background:#173354f5;color:#fff;
+ font:650 14px/1 system-ui,sans-serif;box-shadow:0 3px 12px #07101c80;cursor:pointer;touch-action:manipulation;
+}
+#clothingCheckout:focus-visible {outline:3px solid #fff;outline-offset:2px;}
+#clothingCheckout[hidden],html:not([data-screen="game"]) #clothingCheckout,html.timeControlsOpen #clothingCheckout {display:none;}

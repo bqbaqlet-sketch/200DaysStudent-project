@@ -87,6 +87,12 @@ function createGameAudio(){
   const nodes=wire(source,volume*placement.gain,placement.pan,effects);voices.add(source);
   source.onended=()=>{voices.delete(source);nodes.dispose();};source.start();record(name);return true;
  }
+ async function playWhenReady(name,options,stillRelevant){
+  if(!context||!settings.sfxVolume||!stillRelevant())return false;
+  if(context.state==='running'&&buffers.has(name))return play(name,options);
+  const [buffer]=await Promise.all([load(name),context.state==='running'?null:context.resume().catch(()=>{})]);
+  return !!buffer&&stillRelevant()&&play(name,options);
+ }
  function loop(name,id,volume,position=null,range=25,rate=1,ambient=true){
   const placement=spatial(position,range);if(volume*placement.gain<.0005)return;
   let entry=loops.get(id);
@@ -260,7 +266,7 @@ function createGameAudio(){
  addEventListener('blur',()=>{focused=false;pause();});
  addEventListener('focus',()=>{focused=true;if(unlocked)unlock();});
  document.addEventListener('click',event=>{if(event.target.closest?.('button')&&frontEnd?.phase!=='intro')play('click1',{volume:.12,ui:true});});
- return {update,pause,interact,play,setVolume,unlock:unlockAndLoad,
+ return {update,pause,interact,play,playWhenReady,setVolume,unlock:unlockAndLoad,
   get debug(){return {unlocked,state:context?.state||'locked',muted,volumes:{sfx:settings.sfxVolume,ambience:settings.ambienceVolume},stats,
    decoded:Array.from(buffers.keys()),loops:Array.from(loops.values(),entry=>({id:entry.id,name:entry.name,gain:entry.wanted,rate:entry.source.playbackRate.value})),voices:voices.size};},
   measureLevel(){if(!meter)return 0;const data=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(data);return Math.sqrt(data.reduce((sum,x)=>sum+x*x,0)/data.length);},

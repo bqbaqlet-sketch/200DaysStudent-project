@@ -1,21 +1,50 @@
 const TIKK_FORMAT=new Intl.NumberFormat('ru-RU');
-const STARTING_TIKK=5000;
+const TESTER_STARTING_TIKK=5000;
+const SELLER_PURCHASE_LINE='Отличный выбор, братан';
 function formatTikk(amount){return TIKK_FORMAT.format(amount)+' $TIKK';}
 
 function createClothingStore(){
- let balance=STARTING_TIKK,dialog=null,previousFocus=null;
- let balanceLabel,items,status;
+ let balance=0,dialog=null,previousFocus=null;
+ let balanceLabel,items,status,button,purchase=0;
+ // The shop controller is initialized before the cameras are built.
+ let screenPoint;
  const cost=product=>gameMode==='tester'?0:product.price;
  function target(){
   if(currentLocation!=='home')return null;
-  const counter=activeWorld.clothingShop?.counter;
-  if(!counter||Math.abs(feetY-.12)>.23)return null;
-  const dx=C.position.x-counter.x,dz=C.position.z-counter.z;
-  if(Math.abs(dx)>1.18||dz<.60||dz>1.72)return null;
+  const checkout=activeWorld.clothingShop?.checkout;
+  if(!checkout||Math.abs(feetY-.12)>.23)return null;
+  const [x,,z]=checkout,dx=C.position.x-x,dz=C.position.z-z;
+  if(Math.abs(dx)>1.18||dz<-.86||dz>.30)return null;
   const open=activeWorld.clothingSeller?.state.working;
-  return {id:'clothing-counter',action:'buyClothes',allowed:open,caption:'Одежда',
-   hint:open?'Одежда · Нажмите E или кнопку':'Магазин одежды · 06:00–22:00',
+  return {id:'clothing-counter',action:'buyClothes',allowed:open,caption:'Купить',
+   hint:open?'Магазин одежды · Нажмите E или кнопку «Купить»':'Магазин одежды · 06:00–22:00',
    restriction:'Магазин одежды закрыт. Часы работы 06:00–22:00.'};
+ }
+ function updateButton(interactionTarget){
+  if(interactionTarget?.action!=='buyClothes'||!interactionTarget.allowed){
+   if(button)button.hidden=true;
+   return false;
+  }
+  C.updateMatrixWorld();
+  screenPoint??=new THREE.Vector3();
+  screenPoint.fromArray(activeWorld.clothingShop.checkout).project(C);
+  if(screenPoint.z< -1||screenPoint.z>1||Math.abs(screenPoint.x)>.82||Math.abs(screenPoint.y)>.84){
+   if(button)button.hidden=true;
+   return false;
+  }
+  if(!button){
+   button=document.createElement('button');button.type='button';button.id='clothingCheckout';
+   button.textContent='Купить';
+   button.addEventListener('pointerdown',event=>event.stopPropagation());
+   button.addEventListener('keydown',event=>{if(event.code!=='KeyE')event.stopPropagation();});
+   button.addEventListener('click',open);
+   document.body.append(button);
+  }
+  const rect=R.domElement.getBoundingClientRect();
+  button.style.left=rect.left+(screenPoint.x+1)*rect.width/2+'px';
+  button.style.top=rect.top+(1-screenPoint.y)*rect.height/2+'px';
+  button.hidden=false;
+  return true;
  }
  function buy(product){
   const price=cost(product);
@@ -23,9 +52,14 @@ function createClothingStore(){
   playerClothing.slots.push(product.id);
   playerClothing.owned.add(product.id);
   balance-=price;
+  const {root}=activeWorld.clothingSeller,world=activeWorld,ticket=++purchase;
+  const position=root.position.clone();
+  position.y+=1.6;
+  gameAudio?.playWhenReady('shop-purchase-thanks',{position,range:15,volume:.95,ui:true},
+   ()=>ticket===purchase&&activeWorld===world&&frontEnd?.phase==='game'&&!document.hidden);
   locations.apartment?.wardrobe.refreshClothes();
   render();
-  status.textContent='«'+product.name+'» уже на вешалке в шкафу дома.';
+  status.textContent='«'+SELLER_PURCHASE_LINE+'!» Комплект уже на вешалке в шкафу дома.';
   dialog.querySelector('.shop-close').focus({preventScroll:true});
  }
  function render(){
@@ -72,7 +106,8 @@ function createClothingStore(){
   for(const type of ['keydown','keyup'])dialog.addEventListener(type,event=>event.stopPropagation());
  }
  function open(){
-  if(dialog?.open||frontEnd?.blocking||!target()?.allowed)return;
+  const interactionTarget=getInteractionTarget();
+  if(dialog?.open||frontEnd?.blocking||interactionTarget?.action!=='buyClothes'||!interactionTarget.allowed)return;
   if(!dialog)mount();
   previousFocus=document.activeElement;
   status.textContent='';
@@ -85,9 +120,10 @@ function createClothingStore(){
  function close(){
   if(!dialog?.open)return;
   dialog.close();clockFrame=null;resetInput();
+  updateInteraction(performance.now());
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
  }
- function reset(){close();balance=STARTING_TIKK;}
- return {target,open,close,reset,get opened(){return !!dialog?.open}};
+ function reset(){close();balance=gameMode==='tester'?TESTER_STARTING_TIKK:0;purchase++;}
+ return {target,open,close,reset,updateButton,get opened(){return !!dialog?.open}};
 }
 const clothingStore=createClothingStore();

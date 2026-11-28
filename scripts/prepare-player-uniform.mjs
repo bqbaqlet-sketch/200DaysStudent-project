@@ -8,9 +8,11 @@ const THREE=require('three');
 const {MeshoptSimplifier}=require('meshoptimizer');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 const shopSet=process.argv[2]==='--shop-set';
+const shopVariant=shopSet?process.argv[3]:undefined;
+if(shopVariant&&!/^[a-z0-9-]+$/.test(shopVariant))throw Error('Invalid shop set identifier');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const folder=path.join(root,'assets/characters',shopSet?'player-shop-set':'player-uniform');
-const source=fs.readFileSync(path.join(folder,'source/base_basic_pbr.glb'));
+const source=fs.readFileSync(path.join(folder,'source',shopVariant?shopVariant+'-base_basic_pbr.glb':'base_basic_pbr.glb'));
 const length=source.readUInt32LE(12),gltf=JSON.parse(source.subarray(20,20+length)),bin=source.subarray(28+length);
 function read(id){
  const a=gltf.accessors[id],view=gltf.bufferViews[a.bufferView],Type={5126:Float32Array,5125:Uint32Array,5123:Uint16Array}[a.componentType],width={SCALAR:1,VEC2:2,VEC3:3}[a.type];
@@ -26,12 +28,57 @@ await MeshoptSimplifier.ready;
 const [simplified,error]=index.length<=48000*3?[index,0]:
  MeshoptSimplifier.simplifyWithAttributes(index,position,3,attributes,5,[.35,.35,.35,.85,.85],null,48000*3,.012,['Regularize']);
 const [remap,count]=MeshoptSimplifier.compactMesh(simplified);if(count>=65536)throw Error('Uniform exceeds the packed vertex limit');
-const pp=new Float32Array(count*3),nn=new Float32Array(count*3),uu=new Float32Array(count*2);
+let pp=new Float32Array(count*3),nn=new Float32Array(count*3),uu=new Float32Array(count*2);
 for(let i=0;i<remap.length;i++){const destination=remap[i];if(destination===0xffffffff)continue;pp.set(position.subarray(i*3,i*3+3),destination*3);nn.set(normal.subarray(i*3,i*3+3),destination*3);uu.set(uv.subarray(i*2,i*2+2),destination*2);}
+function isWinterHatTie({cx,cy,cz,tu,tv}){
+ if(Math.abs(cx)<.067||Math.abs(cx)>.134||cy<1.36||cy>1.57||cz<.02)return false;
+ // The straps share geometry with the jacket. Identify the strap UV islands on its front.
+ if(tu>.953&&tv>.476&&tv<.622)return true;
+ if(cx<0)return (tu<.085&&tv>.245&&tv<.345)||(tu<.154&&tv>.574&&tv<.627);
+ return tu>.847&&tu<.947&&tv>.874&&tv<.993;
+}
+if(shopVariant==='winter-2021'){
+ const strapTriangles=new Set(),clothVertices=new Set();
+ const originalKeys=Array.from({length:count},(_,id)=>pp.subarray(id*3,id*3+3).join(','));
+ for(let i=0;i<simplified.length;i+=3){
+  const ids=simplified.subarray(i,i+3);
+  const mean=(a,stride,axis)=>ids.reduce((sum,id)=>sum+a[id*stride+axis],0)/3;
+  const tie=isWinterHatTie({cx:mean(pp,3,0),cy:mean(pp,3,1),cz:mean(pp,3,2),tu:mean(uu,2,0),tv:mean(uu,2,1)});
+  if(tie)strapTriangles.add(i);
+  else for(const id of ids)clothVertices.add(originalKeys[id]);
+ }
+ if(!strapTriangles.size)throw Error('Could not locate the winter hat straps');
+ // The two pom-poms are fused into the chest in the source scan. Flatten
+ // their remaining rim along with the insert so there is no second silhouette.
+ const smoothstep=THREE.MathUtils.smoothstep;
+ for(let i=0;i<pp.length;i+=3){
+  const x=Math.abs(pp[i]),y=pp[i+1],z=pp[i+2];
+  const across=1-smoothstep(Math.abs(x-.106),.021,.042);
+  const vertical=smoothstep(y,1.347,1.382)*(1-smoothstep(y,1.465,1.505));
+  pp[i+2]-=Math.max(0,z-.112)*across*vertical;
+ }
+ const newPositions=[...pp],newNormals=[...nn],newUVs=[...uu],replacement=new Map();
+ // Keep the shared edges of the jacket. Flatten the raised interior and map
+ // it onto an unprinted part of the same white fabric.
+ for(const i of strapTriangles)for(let j=i;j<i+3;j++){
+  const id=simplified[j];
+  if(!replacement.has(id)){
+   const [x,y,z]=pp.subarray(id*3,id*3+3),border=clothVertices.has(originalKeys[id]);
+   replacement.set(id,newPositions.length/3);
+   const front=THREE.MathUtils.clamp(.106+(1.43-y)*.21,.069,.113);
+   newPositions.push(x,y,border?z:Math.min(front,z));
+   newNormals.push(...(border?nn.subarray(id*3,id*3+3):[0,0,1]));
+   newUVs.push(.075+Math.abs(x)*.24,.845+(1.48-y)*.22);
+  }
+  simplified[j]=replacement.get(id);
+ }
+ pp=Float32Array.from(newPositions);nn=Float32Array.from(newNormals);uu=Float32Array.from(newUVs);
+}
+const vertexCount=pp.length/3;
 const casual=JSON.parse(fs.readFileSync(path.join(root,'assets/characters/player/player-asset.json'),'utf8')),joints=casual.joints,proportion=height/1.9085;
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
-const skinIndex=new Uint8Array(count*4),skinWeight=new Uint8Array(count*4);
-for(let i=0;i<count;i++){
+const skinIndex=new Uint8Array(vertexCount*4),skinWeight=new Uint8Array(vertexCount*4);
+for(let i=0;i<vertexCount;i++){
  const x=pp[i*3]/proportion,y=pp[i*3+1]/proportion,ax=Math.abs(x),right=x>0,weights=new Map(),add=(id,w)=>weights.set(id,(weights.get(id)??0)+w);
  if(ax>.30||ax>.205&&y>1.61-.74*ax-.12){const arm=smooth(.205,.30,ax),elbow=smooth(.405,.515,ax),hand=smooth(.615,.705,ax),base=right?9:3;add(1,1-arm);add(base,arm*(1-elbow));add(base+1,arm*elbow*(1-hand));add(base+2,arm*elbow*hand);}
  else if(y<1.025){const leg=smooth(.995,.89,y),knee=1-smooth(.46,.60,y),foot=1-smooth(.10,.20,y),side=smooth(-.05,.05,x);add(0,1-leg);for(const [base,s] of [[6,1-side],[12,side]]){add(base,leg*s*(1-knee));add(base+1,leg*s*knee*(1-foot));add(base+2,leg*s*knee*foot);}}
@@ -74,13 +121,15 @@ function makeMask(p,u,indices,pixels,keep){
 const head=makeMask(cp,cu,ci,casualPixels,s=>s.minY>1.535&&s.maxX<.17&&(s.cy>1.61||s.skin));
 const body=makeMask(pp,uu,simplified,uniformPixels,s=>s.maxY<1.565);
 const hanging=s=>s.minY>.155&&s.maxY<1.565&&s.maxX<.635&&!(s.cy>1.025&&s.skin);
-const casualHanging=makeMask(cp,cu,ci,casualPixels,hanging),uniformHanging=makeMask(pp,uu,simplified,uniformPixels,hanging);
+const casualHanging=makeMask(cp,cu,ci,casualPixels,hanging);
+const uniformHanging=makeMask(pp,uu,simplified,uniformPixels,hanging);
 const parts=shopSet?{body:body.mask,hanging:uniformHanging.mask}:
  {head:head.mask,body:body.mask,casualHanging:casualHanging.mask,uniformHanging:uniformHanging.mask};
-const asset={vertices:count,indexCount:simplified.length,joints,mesh:Buffer.concat(chunks).toString('base64'),maps,parts,armBindCorrection:true,restHandsInLap:true};
-fs.writeFileSync(path.join(folder,shopSet?'shop-set-asset.json':'uniform-asset.json'),JSON.stringify(asset));
+const asset={vertices:vertexCount,indexCount:simplified.length,joints,mesh:Buffer.concat(chunks).toString('base64'),maps,parts,armBindCorrection:true,restHandsInLap:true};
+const output=shopVariant?shopVariant+'-asset.json':shopSet?'shop-set-asset.json':'uniform-asset.json';
+fs.writeFileSync(path.join(folder,output),JSON.stringify(asset));
 if(shopSet){
- console.log(JSON.stringify({vertices:count,triangles:simplified.length/3,body:body.triangles,hanging:uniformHanging.triangles}));
+ console.log(JSON.stringify({vertices:vertexCount,triangles:simplified.length/3,body:body.triangles,hanging:uniformHanging.triangles}));
  process.exit(0);
 }
 const metadata={source:'source/base_basic_pbr.glb',archive:'23918bea-19f4-4b91-b9ef-9ba190b22550.zip',sourceSha256:createHash('sha256').update(source).digest('hex'),originalTriangles:index.length/3,triangles:simplified.length/3,vertices:count,joints:joints.length,height,centered:true,sharedPlayerSkeleton:true,head:'The current player head and fitted eyes are retained; the old shirt collar and the supplied distorted face are excluded; the two necklines overlap beneath the collar',parts:{head:head.triangles,body:body.triangles,casualHanging:casualHanging.triangles,uniformHanging:uniformHanging.triangles},simplificationError:error};

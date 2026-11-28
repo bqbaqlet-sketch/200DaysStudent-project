@@ -1,8 +1,13 @@
 const PLAYER_CHARACTER=Object.freeze({id:'player-protagonist',height:1.85,eyeHeight:1.70,eyeForward:.096,stride:1.62});
-const CLOTHING_PRODUCTS=Object.freeze([{id:'cityRhythm',name:'Городской ритм',price:5000}]);
+const CLOTHING_PRODUCTS=Object.freeze([
+ {id:'cityRhythm',name:'Городской ритм',price:5000},
+ {id:'weekend',name:'Свободный день',price:4000},
+ {id:'winter2021',name:'Зима 2021',price:10021},
+]);
 const PLAYER_OUTFITS=Object.freeze({casual:'Повседневная одежда',uniform:'Форма',
  ...Object.fromEntries(CLOTHING_PRODUCTS.map(product=>[product.id,product.name]))});
-const PLAYER_OUTFIT_ASSETS={casual:playerCharacterAsset,uniform:playerUniformAsset,cityRhythm:playerShopSetAsset};
+const PLAYER_OUTFIT_ASSETS={casual:playerCharacterAsset,uniform:playerUniformAsset,
+ cityRhythm:playerShopSetAsset,weekend:playerWeekendAsset,winter2021:playerWinter2021Asset};
 const playerClothing={
  equipped:'casual',slots:['uniform'],owned:new Set(),
  get stored(){return this.slots[0]},
@@ -72,6 +77,48 @@ function applyPlayerHandRotations(model,rotations){
  if(!rotations)return;model.root.updateWorldMatrix(true,false);const rootTurn=model.root.getWorldQuaternion(new THREE.Quaternion());
  for(const [i,side]of ['L','R'].entries())if(rotations[i]){const hand=model.names['hand'+side];hand.parent.updateWorldMatrix(true,false);hand.quaternion.copy(hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rootTurn).multiply(rotations[i]));shareWristTwist(hand.parent,hand);}
 }
+function buildWinterEars(){
+ const accessory=new THREE.Group();accessory.name='winter-2021-bunny-ears';
+ const fur=new THREE.MeshStandardMaterial({color:0xfffaf7,roughness:.95});
+ const lining=new THREE.MeshStandardMaterial({color:0xf4c9df,roughness:1});
+ const points=[],triangles=[],steps=28,sides=12;
+ // Pad the part of the band that crosses the forehead and curve its tips towards the ears.
+ for(let i=0;i<=steps;i++){
+  const turn=(i/steps*2-1)*1.46,across=Math.sin(turn),forward=Math.cos(turn);
+  for(let j=0;j<=sides;j++){
+   const ring=j/sides*Math.PI*2,pad=.020*Math.cos(ring);
+   points.push((.108+pad)*across,1.753+.021*forward+(.030+.008*forward)*Math.sin(ring),.009+(.118+pad)*forward);
+   if(i<steps&&j<sides){
+    const a=i*(sides+1)+j,b=a+sides+1;
+    triangles.push(a,b,a+1,a+1,b,b+1);
+   }
+  }
+ }
+ const headband=new THREE.BufferGeometry();
+ headband.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+ headband.setIndex(triangles);headband.computeVertexNormals();
+ accessory.add(new THREE.Mesh(headband,fur));
+ const oval=new THREE.SphereGeometry(1,20,14);
+ function cushionedPiece(name,material,x,y,z,w,h,d,roll=0){
+  const mesh=new THREE.Mesh(oval,material);mesh.name=name;
+  mesh.position.set(x,y,z);mesh.scale.set(w,h,d);mesh.rotation.z=roll;
+  accessory.add(mesh);
+ }
+ for(const side of [-1,1]){
+  const roll=side*.28;
+  cushionedPiece('bunny-ear',fur,side*.142,1.749,.021,.030,.076,.026,roll);
+  cushionedPiece('bunny-ear-lining',lining,side*.148,1.743,.043,.017,.057,.008,roll);
+  const tie=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(side*.104,1.732,.041),
+   new THREE.Vector3(side*.105,1.644,.060),
+   new THREE.Vector3(side*.107,1.527,.111),
+   new THREE.Vector3(side*.113,1.452,.151),
+  ]);
+  accessory.add(new THREE.Mesh(new THREE.TubeGeometry(tie,20,.012,10,false),fur));
+  cushionedPiece('bunny-ear-pompom',lining,side*.113,1.432,.154,.0185,.027,.017,roll*.55);
+ }
+ return accessory;
+}
 function createWardrobeGarment(outfit){
  const asset=PLAYER_OUTFIT_ASSETS[outfit];
  const model=buildClassroomCharacter(asset,'hanging-'+outfit,asset.joints[0][2][1],PLAYER_CHARACTER.stride,undefined,{phase:0});
@@ -86,6 +133,9 @@ function createWardrobeGarment(outfit){
  const material=model.mesh.material;material.skinning=false;material.side=THREE.DoubleSide;
  const garment=new THREE.Mesh(geometry,material);garment.name='wardrobe-outfit';garment.userData={outfit,clothingOnly:true};
  garment.scale.setScalar(.72);garment.position.y=-1.515*.72-.10;
+ if(outfit==='winter2021'){
+  const accessory=buildWinterEars();accessory.position.y=-.12;garment.add(accessory);
+ }
  return garment;
 }
 function buildPlayerEyes(head,profile){
@@ -239,7 +289,14 @@ function createPlayerAvatar(){
    const firstBody=playerGeometryPart(body,(triangle,p)=>triangle.every(i=>p.getY(i)<1.52));
    const first=new THREE.SkinnedMesh(firstBody,mesh.material);first.name='player-'+next+'-first-person';first.frustumCulled=false;
    first.bind(model.mesh.skeleton,model.mesh.bindMatrix);first.layers.set(2);model.root.add(first);
-   outfitMeshes.set(next,{mesh,first,body,firstBody});
+   let accessory=null;
+   if(next==='winter2021'){
+    accessory=buildWinterEars();
+    accessory.position.fromArray(playerCharacterAsset.joints[2][2]).negate();
+    accessory.traverse(object=>object.layers.set(1));
+    model.names.head.add(accessory);
+   }
+   outfitMeshes.set(next,{mesh,first,body,firstBody,accessory});
   }
   if(next!=='casual'&&!neckMesh){
    // Bridge the two source necklines beneath the collar, with the player's own
@@ -263,7 +320,10 @@ function createPlayerAvatar(){
   }
   outfit=next;model.mesh.geometry=next==='casual'?casualGeometry:headGeometry;firstPersonMesh.visible=next==='casual';
   gripKey=null;
-  for(const [id,{mesh,first}] of outfitMeshes)mesh.visible=first.visible=next===id;
+  for(const [id,{mesh,first,accessory}] of outfitMeshes){
+   mesh.visible=first.visible=next===id;
+   if(accessory)accessory.visible=next===id;
+  }
   if(neckMesh)neckMesh.visible=next!=='casual';
  }
  const anchor=new THREE.Group();anchor.name='player-avatar-anchor';anchor.matrixAutoUpdate=false;anchor.add(model.root);
