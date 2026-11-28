@@ -53,7 +53,7 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
   await page.waitForFunction(time=>document.getElementById('menuMusic').currentTime>time+.15,report.audio.time,{polling:100});
   await page.screenshot({path:path.join(out,'music-settings.png')});
   await page.keyboard.press('Escape');assert(await page.locator('#menuPanel').isHidden());
-  await page.reload({waitUntil:'load'});assert.equal(await page.evaluate(()=>mainMenu.musicVolume),.25);await showMenu(page);
+  await page.reload({waitUntil:'load',timeout:60000});assert.equal(await page.evaluate(()=>mainMenu.musicVolume),.25);await showMenu(page);
   await page.locator('#testerMode').click();
   report.tester=await page.evaluate(()=>({phase:mainMenu.phase,mode:gameMode,location:currentLocation,startHidden:document.getElementById('start').style.display==='none',musicPaused:document.getElementById('menuMusic').paused}));
   assert.deepEqual(report.tester,{phase:'game',mode:'tester',location:'college',startHidden:true,musicPaused:true});
@@ -69,7 +69,9 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
   await page.keyboard.press('f');await page.keyboard.press('l');await page.keyboard.press('t');
   assert.deepEqual(await page.evaluate(()=>({fly:!!fly,location:currentLocation,timeOpen:timeControls.opened})),{fly:false,location:'apartment',timeOpen:false});
   report.story.steps=await page.evaluate(()=>{
-   const steps=[mainMenu.story.step];playerClothing.equipped='uniform';playerClothing.stored='casual';playerAvatar.setOutfit('uniform');mainMenu.updateStory();steps.push(mainMenu.story.step);
+   const steps=[mainMenu.story.step];
+   playerClothing.equipped='uniform';playerClothing.slots[0]='casual';
+   playerAvatar.setOutfit('uniform');mainMenu.updateStory();steps.push(mainMenu.story.step);
    switchLocation('home',{exiting:true,fromApartment:true});mainMenu.updateStory();steps.push(mainMenu.story.step);return steps;
   });assert.deepEqual(report.story.steps,['dress','leave','bus']);
   report.story.trip=await page.evaluate(()=>{

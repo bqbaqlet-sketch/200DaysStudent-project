@@ -1,11 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
-import * as THREE from 'three';
-import {MeshoptSimplifier} from 'meshoptimizer';
-import {createCanvas,loadImage} from '@napi-rs/canvas';
-const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),folder=path.join(root,'assets/characters/player-uniform');
+const require=createRequire(import.meta.url);
+const THREE=require('three');
+const {MeshoptSimplifier}=require('meshoptimizer');
+const {createCanvas,loadImage}=require('@napi-rs/canvas');
+const shopSet=process.argv[2]==='--shop-set';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const folder=path.join(root,'assets/characters',shopSet?'player-shop-set':'player-uniform');
 const source=fs.readFileSync(path.join(folder,'source/base_basic_pbr.glb'));
 const length=source.readUInt32LE(12),gltf=JSON.parse(source.subarray(20,20+length)),bin=source.subarray(28+length);
 function read(id){
@@ -19,7 +23,8 @@ for(let i=0;i<position.length;i+=3){position[i]=(position[i]-center)*scale;posit
 const attributes=new Float32Array(position.length/3*5);
 for(let i=0;i<position.length/3;i++)attributes.set([...normal.subarray(i*3,i*3+3),...uv.subarray(i*2,i*2+2)],i*5);
 await MeshoptSimplifier.ready;
-const [simplified,error]=MeshoptSimplifier.simplifyWithAttributes(index,position,3,attributes,5,[.35,.35,.35,.85,.85],null,48000*3,.012,['Regularize']);
+const [simplified,error]=index.length<=48000*3?[index,0]:
+ MeshoptSimplifier.simplifyWithAttributes(index,position,3,attributes,5,[.35,.35,.35,.85,.85],null,48000*3,.012,['Regularize']);
 const [remap,count]=MeshoptSimplifier.compactMesh(simplified);if(count>=65536)throw Error('Uniform exceeds the packed vertex limit');
 const pp=new Float32Array(count*3),nn=new Float32Array(count*3),uu=new Float32Array(count*2);
 for(let i=0;i<remap.length;i++){const destination=remap[i];if(destination===0xffffffff)continue;pp.set(position.subarray(i*3,i*3+3),destination*3);nn.set(normal.subarray(i*3,i*3+3),destination*3);uu.set(uv.subarray(i*2,i*2+2),destination*2);}
@@ -37,7 +42,10 @@ for(let i=0;i<count;i++){
 const material=gltf.materials[primitive.material],pbr=material.pbrMetallicRoughness,maps={};
 for(const [key,id] of Object.entries({color:pbr.baseColorTexture.index,normal:material.normalTexture.index,surface:pbr.metallicRoughnessTexture.index})){
  const view=gltf.bufferViews[gltf.images[gltf.textures[id].source].bufferView],image=await loadImage(bin.subarray(view.byteOffset??0,(view.byteOffset??0)+view.byteLength)),size=key==='color'?1536:1024;
- const canvas=createCanvas(size,size);canvas.getContext('2d').drawImage(image,0,0,size,size);const bytes=await canvas.encode('webp',94);fs.writeFileSync(path.join(folder,key+'.webp'),bytes);maps[key]='data:image/webp;base64,'+bytes.toString('base64');
+ const canvas=createCanvas(size,size);canvas.getContext('2d').drawImage(image,0,0,size,size);
+ const bytes=await canvas.encode('webp',94);
+ if(!shopSet)fs.writeFileSync(path.join(folder,key+'.webp'),bytes);
+ maps[key]='data:image/webp;base64,'+bytes.toString('base64');
 }
 const chunks=[];let bytes=0;
 for(const array of [Int16Array.from(pp,v=>Math.round(v*12000)),Int8Array.from(nn,v=>Math.round(Math.max(-1,Math.min(1,v))*127)),Uint16Array.from(uu,v=>Math.round(Math.max(0,Math.min(1,v))*65535)),skinIndex,skinWeight,Uint16Array.from(simplified)]){
@@ -50,7 +58,8 @@ function packed(Type,n){const array=new Type(casualBytes.buffer,casualBytes.byte
 const cp=Float32Array.from(packed(Int16Array,casual.vertices*3),v=>v/12000);packed(Int8Array,casual.vertices*3);
 const cu=Float32Array.from(packed(Uint16Array,casual.vertices*2),v=>v/65535);packed(Uint8Array,casual.vertices*4);packed(Uint8Array,casual.vertices*4);const ci=packed(Uint16Array,casual.indexCount);
 async function samples(file){const image=await loadImage(file),canvas=createCanvas(image.width,image.height),context=canvas.getContext('2d');context.drawImage(image,0,0);return {data:context.getImageData(0,0,image.width,image.height).data,width:image.width,height:image.height};}
-const casualPixels=await samples(path.join(root,'assets/characters/player/color.webp')),uniformPixels=await samples(path.join(folder,'color.webp'));
+const casualPixels=await samples(path.join(root,'assets/characters/player/color.webp'));
+const uniformPixels=await samples(shopSet?Buffer.from(maps.color.split(',')[1],'base64'):path.join(folder,'color.webp'));
 function makeMask(p,u,indices,pixels,keep){
  const mask=new Uint8Array(Math.ceil(indices.length/3/8));let triangles=0;
  for(let i=0;i<indices.length;i+=3){
@@ -66,8 +75,13 @@ const head=makeMask(cp,cu,ci,casualPixels,s=>s.minY>1.535&&s.maxX<.17&&(s.cy>1.6
 const body=makeMask(pp,uu,simplified,uniformPixels,s=>s.maxY<1.565);
 const hanging=s=>s.minY>.155&&s.maxY<1.565&&s.maxX<.635&&!(s.cy>1.025&&s.skin);
 const casualHanging=makeMask(cp,cu,ci,casualPixels,hanging),uniformHanging=makeMask(pp,uu,simplified,uniformPixels,hanging);
-const parts={head:head.mask,body:body.mask,casualHanging:casualHanging.mask,uniformHanging:uniformHanging.mask};
+const parts=shopSet?{body:body.mask,hanging:uniformHanging.mask}:
+ {head:head.mask,body:body.mask,casualHanging:casualHanging.mask,uniformHanging:uniformHanging.mask};
 const asset={vertices:count,indexCount:simplified.length,joints,mesh:Buffer.concat(chunks).toString('base64'),maps,parts,armBindCorrection:true,restHandsInLap:true};
-fs.writeFileSync(path.join(folder,'uniform-asset.json'),JSON.stringify(asset));
+fs.writeFileSync(path.join(folder,shopSet?'shop-set-asset.json':'uniform-asset.json'),JSON.stringify(asset));
+if(shopSet){
+ console.log(JSON.stringify({vertices:count,triangles:simplified.length/3,body:body.triangles,hanging:uniformHanging.triangles}));
+ process.exit(0);
+}
 const metadata={source:'source/base_basic_pbr.glb',archive:'23918bea-19f4-4b91-b9ef-9ba190b22550.zip',sourceSha256:createHash('sha256').update(source).digest('hex'),originalTriangles:index.length/3,triangles:simplified.length/3,vertices:count,joints:joints.length,height,centered:true,sharedPlayerSkeleton:true,head:'The current player head and fitted eyes are retained; the old shirt collar and the supplied distorted face are excluded; the two necklines overlap beneath the collar',parts:{head:head.triangles,body:body.triangles,casualHanging:casualHanging.triangles,uniformHanging:uniformHanging.triangles},simplificationError:error};
 fs.writeFileSync(path.join(folder,'preparation.json'),JSON.stringify(metadata,null,2)+'\n');console.log(JSON.stringify(metadata,null,2));

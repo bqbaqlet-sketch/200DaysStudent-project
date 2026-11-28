@@ -1,0 +1,21 @@
+#clothingShopDialog {
+ box-sizing:border-box;width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 26px);
+ margin:auto;padding:20px;color:#f5f7fa;background:#16253b;
+ border:1px solid #5c708e;border-radius:15px;font:15px/1.4 system-ui,sans-serif;
+ box-shadow:0 16px 48px #07101c70;overflow:auto;
+}
+#clothingShopDialog::backdrop {background:#07101ca8;}
+#clothingShopDialog header,#clothingShopDialog li {display:flex;align-items:center;justify-content:space-between;gap:14px;}
+#clothingShopDialog h2 {font-size:20px;margin:0 0 5px;}
+#clothingShopDialog p {margin:0;color:#d1e0f3;}
+#clothingShopDialog ul {list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;}
+#clothingShopDialog li {background:#273b57;padding:12px;border-radius:10px;}
+#clothingShopDialog li>div:has(img) {display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:12px;}
+#clothingShopDialog li img {grid-row:span 2;align-self:center;display:block;border-radius:6px;}
+#clothingShopDialog li .shop-price {align-self:start;}
+#clothingShopDialog .shop-price {margin-top:3px;font-size:.87em;color:#d8e6f7;}
+#clothingShopDialog .shop-status:not(:empty) {margin-top:12px;}
+#clothingShopDialog button {min-height:44px;padding:6px 14px;border:0;border-radius:8px;background:#a9cdff;color:#102443;font:inherit;font-weight:650;cursor:pointer;}
+#clothingShopDialog .shop-close {min-width:44px;padding:0;background:#314969;color:#fff;font-size:24px;}
+#clothingShopDialog button:focus-visible {outline:3px solid #fff;outline-offset:2px;}
+#clothingShopDialog button:disabled {background:#435b78;color:#ebf3ff;cursor:default;}

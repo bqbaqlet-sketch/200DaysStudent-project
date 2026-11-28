@@ -115,15 +115,22 @@ function createGameFrontEnd(){
  document.getElementById('menuDonation').onclick=()=>showPanel('donation','menu');
  document.getElementById('pauseSettings').onclick=()=>showPanel('settings','pause');
  function requestLandscape(){const element=document.documentElement;try{element.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});}catch{}}
- function resume(){phase='game';root.dataset.screen='game';panel.hidden=true;currentPanel=null;start.style.display='none';clockFrame=null;last=performance.now();resetInput();}
+ function resume(){
+  const focused=document.activeElement;
+  if(panel.contains(focused)||start.contains(focused))focused.blur();
+  phase='game';root.dataset.screen='game';panel.hidden=true;currentPanel=null;start.style.display='none';
+  clockFrame=null;last=performance.now();resetInput();
+ }
  function pause(){
   gameCalendar.close();
+  clothingStore.close();
   if(phase!=='game')return;
   timeControls.close();phase='pause';root.dataset.screen='pause';resetInput();clockFrame=null;gameAudio?.pause();momFamily.pause();
   if(!activeWorld.playground)activeWorld.pauseMedia?.();showPanel('pause','game');
  }
  function returnToMenu(){
   gameCalendar.close();
+  clothingStore.close();
   if(!activeWorld.playground)activeWorld.pauseMedia?.();timeControls.close();gameAudio?.pause();momFamily.pause();stopMusic(true);enterMenu();
  }
  document.getElementById('gameMenu').onclick=pause;document.getElementById('resumeGame').onclick=resume;document.getElementById('returnMainMenu').onclick=returnToMenu;
@@ -139,7 +146,8 @@ function createGameFrontEnd(){
   momFamily.reset();
   playerInventory.reset(mode);
   playerSprint.reset();
-  playerClothing.equipped='casual';playerClothing.stored='uniform';playerAvatar.setOutfit('casual');
+  clothingStore.reset();playerClothing.reset();playerAvatar.setOutfit('casual');
+  locations.apartment?.wardrobe.refreshClothes();
   resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
   gameTime.set(1,mode==='story'?6:7,mode==='story'?55:30);
   const location=mode==='story'?'apartment':'college';
@@ -171,6 +179,7 @@ function createGameFrontEnd(){
  function focusable(){return Array.from((panel.hidden?start:panel).querySelectorAll('button,input,a')).filter(element=>!element.disabled&&!element.hidden&&element.getClientRects().length);}
  addEventListener('keydown',event=>{
   if(phase==='game'){
+   if(clothingStore.opened)return;
    if(gameMode==='story'&&['KeyF','KeyL','KeyT'].includes(event.code)){event.preventDefault();event.stopImmediatePropagation();return;}
    if(event.code==='Escape'&&!event.repeat&&!timeControls.opened&&!choicesOpen()&&!activeWorld.playground?.occupied&&!activeWorld.dining?.occupied){event.preventDefault();event.stopImmediatePropagation();pause();}return;
   }

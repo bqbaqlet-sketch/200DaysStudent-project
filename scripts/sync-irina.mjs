@@ -25,6 +25,6 @@ const menuFile=path.join(root,'assets/menu/main-menu.js');let menu=fs.readFileSy
 const from="  playerClothing.equipped='casual';playerClothing.stored='uniform';playerAvatar.setOutfit('casual');";
 const to='  irinaAttendance.reset();'+newline+from;
 if(!menu.includes('irinaAttendance.reset();')){if(menu.split(from).length!==2)throw Error('Missing menu reset hook');menu=menu.replace(from,to);}
-hook(from,to,'new playthrough reset');
+if(!html.includes('  irinaAttendance.reset();'))hook(from,to,'new playthrough reset');
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 fs.writeFileSync(file,html);fs.writeFileSync(menuFile,menu.replace(/\r\n/g,'\n'));console.log('Updated Irina, daily attendance, entrance detection and new-game reset');

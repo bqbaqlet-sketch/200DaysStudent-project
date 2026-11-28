@@ -1,6 +1,13 @@
 const PLAYER_CHARACTER=Object.freeze({id:'player-protagonist',height:1.85,eyeHeight:1.70,eyeForward:.096,stride:1.62});
-const PLAYER_OUTFITS=Object.freeze({casual:'Повседневная одежда',uniform:'Форма'});
-const playerClothing={equipped:'casual',stored:'uniform'};
+const CLOTHING_PRODUCTS=Object.freeze([{id:'cityRhythm',name:'Городской ритм',price:5000}]);
+const PLAYER_OUTFITS=Object.freeze({casual:'Повседневная одежда',uniform:'Форма',
+ ...Object.fromEntries(CLOTHING_PRODUCTS.map(product=>[product.id,product.name]))});
+const PLAYER_OUTFIT_ASSETS={casual:playerCharacterAsset,uniform:playerUniformAsset,cityRhythm:playerShopSetAsset};
+const playerClothing={
+ equipped:'casual',slots:['uniform'],owned:new Set(),
+ get stored(){return this.slots[0]},
+ reset(){this.equipped='casual';this.slots=['uniform'];this.owned.clear();},
+};
 function playerGeometryPart(geometry,keep){
  const part=new THREE.BufferGeometry(),position=geometry.attributes.position,index=geometry.index,indices=[];
  for(const [name,attribute] of Object.entries(geometry.attributes))part.setAttribute(name,attribute);
@@ -66,12 +73,12 @@ function applyPlayerHandRotations(model,rotations){
  for(const [i,side]of ['L','R'].entries())if(rotations[i]){const hand=model.names['hand'+side];hand.parent.updateWorldMatrix(true,false);hand.quaternion.copy(hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rootTurn).multiply(rotations[i]));shareWristTwist(hand.parent,hand);}
 }
 function createWardrobeGarment(outfit){
- const asset=outfit==='uniform'?playerUniformAsset:playerCharacterAsset;
+ const asset=PLAYER_OUTFIT_ASSETS[outfit];
  const model=buildClassroomCharacter(asset,'hanging-'+outfit,asset.joints[0][2][1],PLAYER_CHARACTER.stride,undefined,{phase:0});
  model.root.scale.set(1,1,1);
  model.pose({height:model.standingHeight,time:0,handTargets:[{x:-.235,y:.88,z:.03,flex:0},{x:.235,y:.88,z:.03,flex:0}]});
  model.root.updateMatrixWorld(true);
- const geometry=playerAssetPart(model.mesh.geometry,playerUniformAsset.parts[outfit==='uniform'?'uniformHanging':'casualHanging']);
+ const geometry=playerAssetPart(model.mesh.geometry,asset.parts?.hanging??playerUniformAsset.parts[outfit+'Hanging']);
  const positions=new Float32Array(geometry.attributes.position.count*3),point=new THREE.Vector3();
  for(let i=0;i<geometry.attributes.position.count;i++){point.fromBufferAttribute(geometry.attributes.position,i);model.mesh.boneTransform(i,point);point.toArray(positions,i*3);}
  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(positions.length),3));geometry.computeVertexNormals();geometry.computeBoundingSphere();
@@ -210,26 +217,31 @@ function createPlayerAvatar(){
  const firstPersonMesh=new THREE.SkinnedMesh(firstPersonGeometry,model.mesh.material);firstPersonMesh.name='player-first-person-body';firstPersonMesh.frustumCulled=false;
  firstPersonMesh.bind(model.mesh.skeleton,model.mesh.bindMatrix);firstPersonMesh.layers.set(2);model.root.add(firstPersonMesh);
  const casualGeometry=model.mesh.geometry,headGeometry=playerAssetPart(casualGeometry,playerUniformAsset.parts.head);
- let uniformMesh=null,uniformFirstPerson=null,neckMesh=null,uniformOpen=null,uniformFirstOpen=null,outfit='casual',gripKey=null;
+ let neckMesh=null,outfit='casual',gripKey=null;
+ const outfitMeshes=new Map();
  const gripGeometry=new WeakMap();
  function geometryForGrip(geometry,profile){if(!profile)return geometry;let variants=gripGeometry.get(geometry);if(!variants){variants=new Map();gripGeometry.set(geometry,variants);}if(!variants.has(profile))variants.set(profile,playerClosedHands(geometry,profile));return variants.get(profile);}
  function setGrip(profile){
   const key=outfit+':'+(profile||'open');if(key===gripKey)return;gripKey=key;
-  model.mesh.geometry=outfit==='uniform'?headGeometry:geometryForGrip(casualGeometry,profile);firstPersonMesh.geometry=geometryForGrip(firstPersonGeometry,profile);
-  if(uniformMesh){uniformMesh.geometry=geometryForGrip(uniformOpen,profile);uniformFirstPerson.geometry=geometryForGrip(uniformFirstOpen,profile);}
+  model.mesh.geometry=outfit==='casual'?geometryForGrip(casualGeometry,profile):headGeometry;
+  firstPersonMesh.geometry=geometryForGrip(firstPersonGeometry,profile);
+  const current=outfitMeshes.get(outfit);
+  if(current){current.mesh.geometry=geometryForGrip(current.body,profile);current.first.geometry=geometryForGrip(current.firstBody,profile);}
  }
  function setOutfit(next){
   if(!Object.prototype.hasOwnProperty.call(PLAYER_OUTFITS,next))throw Error('Unknown player outfit');
-  if(next==='uniform'&&!uniformMesh){
-   const uniform=buildClassroomCharacter(playerUniformAsset,'player-uniform',model.standingHeight,model.cycleLength,undefined,{phase:0});
-   uniformMesh=uniform.mesh;uniform.root.remove(uniformMesh);
-   uniformMesh.geometry=playerAssetPart(uniformMesh.geometry,playerUniformAsset.parts.body);
-   uniformOpen=uniformMesh.geometry;
-   uniformMesh.bind(model.mesh.skeleton,model.mesh.bindMatrix);uniformMesh.layers.set(1);model.root.add(uniformMesh);
-   const body=playerGeometryPart(uniformMesh.geometry,(triangle,p)=>triangle.every(i=>p.getY(i)<1.52));
-   uniformFirstOpen=body;
-   uniformFirstPerson=new THREE.SkinnedMesh(body,uniformMesh.material);uniformFirstPerson.name='player-uniform-first-person';uniformFirstPerson.frustumCulled=false;
-   uniformFirstPerson.bind(model.mesh.skeleton,model.mesh.bindMatrix);uniformFirstPerson.layers.set(2);model.root.add(uniformFirstPerson);
+  if(next!=='casual'&&!outfitMeshes.has(next)){
+   const asset=PLAYER_OUTFIT_ASSETS[next];
+   const outfitModel=buildClassroomCharacter(asset,'player-'+next,model.standingHeight,model.cycleLength,undefined,{phase:0});
+   const mesh=outfitModel.mesh;
+   const body=playerAssetPart(mesh.geometry,asset.parts.body);
+   mesh.geometry=body;mesh.bind(model.mesh.skeleton,model.mesh.bindMatrix);mesh.layers.set(1);model.root.add(mesh);
+   const firstBody=playerGeometryPart(body,(triangle,p)=>triangle.every(i=>p.getY(i)<1.52));
+   const first=new THREE.SkinnedMesh(firstBody,mesh.material);first.name='player-'+next+'-first-person';first.frustumCulled=false;
+   first.bind(model.mesh.skeleton,model.mesh.bindMatrix);first.layers.set(2);model.root.add(first);
+   outfitMeshes.set(next,{mesh,first,body,firstBody});
+  }
+  if(next!=='casual'&&!neckMesh){
    // Bridge the two source necklines beneath the collar, with the player's own
    // skin texture. Body/head weights keep it closed while looking and walking.
    const rings=[[1.525,.060,.043],[1.54,.059,.043],[1.56,.056,.042],[1.58,.053,.042],[1.60,.050,.040]],segments=32;
@@ -249,9 +261,10 @@ function createPlayerAvatar(){
    const skin=model.mesh.material.clone();skin.normalMap=null;skin.side=THREE.DoubleSide;
    neckMesh=new THREE.SkinnedMesh(neck,skin);neckMesh.name='player-uniform-neck';neckMesh.frustumCulled=false;neckMesh.bind(model.mesh.skeleton,model.mesh.bindMatrix);neckMesh.layers.set(1);model.root.add(neckMesh);
   }
-  outfit=next;model.mesh.geometry=next==='uniform'?headGeometry:casualGeometry;firstPersonMesh.visible=next==='casual';
+  outfit=next;model.mesh.geometry=next==='casual'?casualGeometry:headGeometry;firstPersonMesh.visible=next==='casual';
   gripKey=null;
-  if(uniformMesh){uniformMesh.visible=uniformFirstPerson.visible=neckMesh.visible=next==='uniform';}
+  for(const [id,{mesh,first}] of outfitMeshes)mesh.visible=first.visible=next===id;
+  if(neckMesh)neckMesh.visible=next!=='casual';
  }
  const anchor=new THREE.Group();anchor.name='player-avatar-anchor';anchor.matrixAutoUpdate=false;anchor.add(model.root);
  const shadow=createClassroomCharacterShadow(anchor);shadow.name='player-contact-shadow';shadow.visible=true;shadow.position.y=.012;
@@ -318,7 +331,10 @@ function createPlayerAvatar(){
   activeWorld.dining?.updateSpoon(model);
  }
  setOutfit(playerClothing.equipped);
-  return {root:anchor,model,eyes,firstPersonMesh,update,setOutfit,setLocomotion,get outfit(){return outfit},get uniformMesh(){return uniformMesh},get uniformFirstPerson(){return uniformFirstPerson},get neckMesh(){return neckMesh},get state(){return {location:world===activeWorld?currentLocation:null,gait,walking,running,runBlend,runGait,exhausted,sitting,speed:lastSpeed,bodyYaw,outfit,activity:activeWorld.dining?.occupied?'kitchen-dining':activeWorld.playground?.rider?.unit.id||null};}};
+  return {root:anchor,model,eyes,firstPersonMesh,update,setOutfit,setLocomotion,get outfit(){return outfit},
+   get uniformMesh(){return outfitMeshes.get('uniform')?.mesh??null},
+   get uniformFirstPerson(){return outfitMeshes.get('uniform')?.first??null},
+   get neckMesh(){return neckMesh},get state(){return {location:world===activeWorld?currentLocation:null,gait,walking,running,runBlend,runGait,exhausted,sitting,speed:lastSpeed,bodyYaw,outfit,activity:activeWorld.dining?.occupied?'kitchen-dining':activeWorld.playground?.rider?.unit.id||null};}};
 }
 // Planar reflection adapted from Three.js r128 examples/js/objects/Reflector.js
 // (Three.js contributors, MIT). One extra scene pass, only when facing the mirror.

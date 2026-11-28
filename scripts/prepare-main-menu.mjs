@@ -34,7 +34,7 @@ if(menuCss.includes(audioMarker)){
 if(!html.includes("let gameMode='tester',frontEnd=null;"))replaceOne("const R=new THREE.WebGLRenderer",normalize("let gameMode='tester',frontEnd=null;\nconst R=new THREE.WebGLRenderer"));
 const oldStart=html.match(/document\.getElementById\('play'\)\.onclick=\(\)=>\{document\.getElementById\('start'\)\.style\.display='none';[\s\S]*?requestAnimationFrame\(loop\)\};/);
 if(oldStart)replaceOne(oldStart[0],'// The main menu owns session launch and fullscreen entry.');
-if(!html.includes('if(frontEnd?.blocking){clockFrame=null;frontEnd.render(t);return;}'))replaceOne(' if(timeControls.opened){clockFrame=null;',normalize(' if(frontEnd?.blocking){clockFrame=null;frontEnd.render(t);return;}\n if(timeControls.opened){clockFrame=null;'));
+if(!html.includes('frontEnd.render(t);return;}'))replaceOne(' if(timeControls.opened){clockFrame=null;',normalize(' if(frontEnd?.blocking){clockFrame=null;frontEnd.render(t);return;}\n if(timeControls.opened){clockFrame=null;'));
 if(!html.includes('frontEnd?.updateStory();updateDirectorEjection(t);'))replaceOne(' updateDirectorEjection(t);updateInteraction(t);',' frontEnd?.updateStory();updateDirectorEjection(t);updateInteraction(t);');
 if(!html.includes("if(gameMode!=='tester')return;"))replaceOne('function setFly(v){',normalize("function setFly(v){\n if(gameMode!=='tester')return;"));
 html=html.replace("locationButton.onclick=()=>switchLocation();","locationButton.onclick=()=>{if(gameMode==='tester')switchLocation();};");
