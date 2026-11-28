@@ -8,8 +8,9 @@ const file=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
 const folder=path.join(root,'assets/characters/campus-crowd');
 const original=fs.readFileSync(file,'utf8'),nl=original.includes('\r\n')?'\r\n':'\n';
 const begin='// BEGIN CAMPUS_CROWD',end='// END CAMPUS_CROWD';
+const {talk}=JSON.parse(fs.readFileSync(path.join(folder,'crowd-motion.json'),'utf8'));
 const block=[begin,'const campusCrowdAssets='+fs.readFileSync(path.join(folder,'crowd-assets.json'),'utf8').trim()+';',
- 'const campusCrowdMotion='+fs.readFileSync(path.join(folder,'crowd-motion.json'),'utf8').trim()+';',
+ 'const campusCrowdMotion='+JSON.stringify({talk})+';',
  fs.readFileSync(path.join(folder,'crowd-runtime.js'),'utf8').trim(),end].join('\n').replace(/\r?\n/g,nl);
 let html=original;
 function add(anchor,extra){

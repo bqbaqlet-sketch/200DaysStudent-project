@@ -29,26 +29,21 @@ const game=fs.readdirSync(project).find(name=>name!=='index.html'&&name.endsWith
     scene.add(model.root);
     const images=new Set(),meshes=model.root.children.filter(object=>object.isSkinnedMesh);
     const bones=meshes[0].skeleton.bones;
-    const hand=bones[11],wrist=new THREE.Vector3(),ankle=new THREE.Vector3();
-    const neutralAnkle=bones[5].getWorldPosition(ankle).clone();
-    model.pose(.8,i,1,.82);
-    const footLift=bones[5].getWorldPosition(ankle).y-neutralAnkle.y;
+    const joint=bones.find(bone=>bone.name==='handL')??bones.find(bone=>bone.name==='head');
+    const position=new THREE.Vector3();
     const jointMotion=campusCrowdMotion.talk.map(clip=>{
      const poses=Array.from({length:16},(_,i)=>{
-      model.pose(.8,0,0,0,0,{clip,time:clip.duration*i/16,weight:1});
-      return hand.getWorldPosition(wrist).clone();
+      model.pose(.8,0,0,{clip,time:clip.duration*i/16,weight:1});
+      return joint.getWorldPosition(position).clone();
      });
      return Math.max(...poses.map(p=>p.distanceTo(poses[0])));
     });
-    if(i===0||i===4)model.pose(.8,i,1,.82);
-    else{
-     const clip=campusCrowdMotion.talk[i%2];
-     model.pose(.8,i,0,0,0,{clip,time:clip.duration*.62,weight:1});
-    }
+    const clip=campusCrowdMotion.talk[i%2];
+    model.pose(.8,i,0,{clip,time:clip.duration*.62,weight:1});
     for(const mesh of meshes)if(mesh.material.map)images.add(mesh.material.map.image);
     await Promise.all([...images].map(image=>image.decode()));
     rows.push({id:asset.id,maps:images.size,triangles:meshes.reduce((sum,mesh)=>sum+mesh.geometry.index.count/3,0),
-     skeleton:bones.length,jointMotion,footLift});
+     skeleton:bones.length,jointMotion});
    }
    const hud=document.getElementById('hud'),location=document.getElementById('location');
    hud.style.visibility=location.style.visibility='hidden';
@@ -57,7 +52,7 @@ const game=fs.readdirSync(project).find(name=>name!=='index.html'&&name.endsWith
   await page.screenshot({path:path.join(out,'models.png')});
   await page.evaluate(()=>{document.getElementById('hud').style.visibility=document.getElementById('location').style.visibility='';});
   assert.equal(textured.length,6);
-  assert(textured.every(model=>model.maps>0&&model.triangles<23000&&model.skeleton===15&&model.footLift>.035),
+  assert(textured.every(model=>model.maps>0&&model.triangles<23000&&model.skeleton===(model.id==='focused'?3:9)),
    JSON.stringify(textured));
   assert(textured.filter(model=>model.id!=='focused').every(model=>model.jointMotion.every(motion=>motion>.025)));
   const report=await page.evaluate(async()=>{
@@ -77,11 +72,13 @@ const game=fs.readdirSync(project).find(name=>name!=='index.html'&&name.endsWith
      (areas[area]??=[]).push({at:p.toArray(),model,floor:activeWorld.roomAt?.(p.x,p.z,p.y)});
      for(const mesh of actor.root.children)if(mesh.isSkinnedMesh){geometry.add(mesh.geometry);mats.add(mesh.material);}
     }
-    const staticHits=[],crowdBlocks=[],motions=new Set();
+    const starts=actors.map(actor=>actor.root.position.clone());
+    const staticHits=[],crowdBlocks=[],motions=new Set(),moving=new Set();
     for(let frames=0;frames<65;frames++){
      update(noon+frames*200,null);
-     for(const actor of actors){
+     for(const [i,actor] of actors.entries()){
       const {x,y,z}=actor.root.position;
+      if(actor.root.position.distanceToSquared(starts[i])>1e-10)moving.add(actor.root.name);
       motions.add(actor.root.userData.motion);
       if(!actor.root.visible||!actor.root.position.toArray().every(Number.isFinite))throw Error('Invalid crowd pose');
       if(activeWorld.groundAt&&activeWorld.groundAt(x,z,y)===null)staticHits.push(actor.root.name+' has no floor');
@@ -95,20 +92,20 @@ const game=fs.readdirSync(project).find(name=>name!=='index.html'&&name.endsWith
      }
      }
     }
-    const walkers=actors.filter(a=>a.sequence);
-    const moving=walkers.filter(a=>{
-     let previous=a.root.position.clone();
-     for(let frame=1;frame<=50;frame++){
-      update(noon+13000+frame*150,null);
-      if(a.root.position.distanceTo(previous)>1)return true;
-     }
-     return false;
-    }).length;
+    let pitchExtras=[],coachOnDuty=null;
+    if(id==='college'){
+     const [x1,z1,x2,z2]=collegeSportsCourtyard.userData.pitch.bounds;
+     pitchExtras=actors.filter(({root:{position:{x,z}}})=>x>=x1-3&&x<=x2+3&&z>=z1-3&&z<=z2+3)
+      .map(({root})=>root.name);
+     const {root,post,state}=activeWorld.peTeacher;
+     coachOnDuty=root.visible&&state.working&&root.position.x===post.x&&root.position.z===post.z;
+    }
     update(21*60*minute,null,true);
     const empty=actors.every(a=>!a.root.visible);
     update(noon,null,true);
     const justOneLayer=activeWorld.scene.children.filter(c=>c.name===container.name).length===1;
-    output[id]={count:actors.length,models:[...models],motions:[...motions],walking:walkers.length,moving,areas,staticHits:[...new Set(staticHits)],crowdBlocks:[...new Set(crowdBlocks)],schedule,empty,justOneLayer,
+    output[id]={count:actors.length,models:[...models],motions:[...motions],moving:[...moving],pitchExtras,coachOnDuty,areas,
+     staticHits:[...new Set(staticHits)],crowdBlocks:[...new Set(crowdBlocks)],schedule,empty,justOneLayer,
      uniqueMeshes:geometry.size,draws:actors.reduce((sum,a)=>sum+a.root.children.filter(m=>m.isSkinnedMesh).length,0)};
    }
    window.crowdDraw=async(id,eye,target)=>{
@@ -125,7 +122,7 @@ const game=fs.readdirSync(project).find(name=>name!=='index.html'&&name.endsWith
   });
   report.textured=textured;
   console.log(JSON.stringify(Object.fromEntries(Object.entries(report.locations).map(([id,r])=>
-   [id,{count:r.count,walking:r.moving,staticHits:r.staticHits,crowdBlocks:r.crowdBlocks}]))));
+   [id,{count:r.count,moving:r.moving,pitchExtras:r.pitchExtras,coachOnDuty:r.coachOnDuty,staticHits:r.staticHits,crowdBlocks:r.crowdBlocks}]))));
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
   for(const [id,eye,target] of [
    ['college',[-1,2.05,2.3],[-6.8,1.15,-3.0]],
@@ -139,11 +136,14 @@ const game=fs.readdirSync(project).find(name=>name!=='index.html'&&name.endsWith
   for(const item of Object.values(report.locations)){
    assert(item.count>=6&&item.schedule&&item.empty&&item.justOneLayer);
    assert(item.motions.includes('Talking.fbx')&&item.motions.includes('Talking (1).fbx'));
+   assert(item.motions.every(motion=>['idle','Talking.fbx','Talking (1).fbx'].includes(motion)));
+   assert.deepEqual(item.moving,[]);
    assert.deepEqual(item.staticHits,[]);
    assert.deepEqual(item.crowdBlocks,[]);
   }
-  assert(report.locations.college.moving>=2);
-  assert(report.locations.college.motions.includes('Dwarf Walk.fbx'));
+  assert.deepEqual(Object.values(report.locations).map(item=>item.count),[15,8,9]);
+  assert.deepEqual(report.locations.college.pitchExtras,[]);
+  assert.equal(report.locations.college.coachOnDuty,true);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
