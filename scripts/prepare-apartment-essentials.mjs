@@ -3,6 +3,10 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+if(fs.existsSync(path.join(root,'assets/apartment/inventory-ui.js'))){
+ // Keep the nested clothing shop and the backpack when updating this room.
+ await import('./sync-backpack-inventory.mjs');
+}else{
 const file=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.html')));
 let html=fs.readFileSync(file,'utf8');const nl=html.includes('\r\n')?'\r\n':'\n',normalize=value=>value.replace(/\r?\n/g,nl);
 function hook(from,to){from=normalize(from);to=normalize(to);if(html.includes(to))return;if(html.split(from).length!==2)throw Error('Missing or ambiguous essentials hook: '+from.slice(0,100));html=html.replace(from,to);}
@@ -42,3 +46,4 @@ const marker='function createGameFrontEnd(){',first=html.indexOf(marker),last=ht
 if(first<0||last<first)throw Error('Main menu runtime missing');html=html.slice(0,first)+normalize(menu.trim())+nl+html.slice(last);
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);fs.writeFileSync(file,html);
 console.log('Updated apartment cabinets, calendar, key and watch.');
+}

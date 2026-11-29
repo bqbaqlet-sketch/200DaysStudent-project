@@ -47,7 +47,7 @@ part.write_text(new,encoding='utf-8');stair_path.write_text(stairs,encoding='utf
 (p/'college1-layout-v2.js').write_text(builder[builder.index(' // Все координаты плана:'):],encoding='utf-8')
 
 t=p/'check-college1.cjs';test=t.read_text(encoding='utf-8')
-for a,b in [('layout.layoutVersion,14','layout.layoutVersion,15'),('layout.classroomDoors.length,22','layout.classroomDoors.length,32'),('brands.length,22','brands.length,32'),('BQFQDoors:22,','BQFQDoors:32,secondFloorLeftWing:true,')]:test=once(test,a,b)
+for a,b in [('layout.layoutVersion,14','layout.layoutVersion,15'),('layout.classroomDoors.length,22','layout.classroomDoors.length,32'),('brands.length,22','brands.length,32'),('TIMCDoors:22,','TIMCDoors:32,secondFloorLeftWing:true,')]:test=once(test,a,b)
 test=once(test,"['end',44.05,-3]", "['end',44.05,-3],['leftNearWindow',14.6,10.7],['left205',13.95,11.25],['left207',8.1,11.25],['left210',5.5,10.1],['left209',2.8,11.25],['left212',.2,10.1],['left211',-2.2,11.25],['left214',-4.6,10.1],['left213',-7.1,11.25],['left216',-11.8,10.1],['left215',-14.4,11.25],['leftFarWindow',-15.7,10.7],['leftFarStairPassage',-15.4,8.7]")
 anchor="assert(layout.fixtures.filter(f=>f.kind==='upperClassroomDoor').every(f=>!f.open&&f.angle===0));"
 test=once(test,anchor,anchor+'''

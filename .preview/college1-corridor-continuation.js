@@ -122,11 +122,11 @@
     rod([split+.12,.99,-.145],[split+.12,1.19,-.145],.012,p.iron);rod([split+.12,1.08,-.145],[split+.27,1.08,-.145],.013,p.iron);
     add(new THREE.CircleGeometry(1,28),p.gold,0,2.55,-.132,.17,.105,1,0,Math.PI);
     label(number,0,2.55,-.136,.27,.13,null,'#343b36',Math.PI);
-    const brand=label('BQFQ',sidelight?width*.1:0,1.58,-.131,width*.64,.23,null,'#1684bf',Math.PI);
+    const brand=label('TIMC',sidelight?width*.1:0,1.58,-.131,width*.64,.23,null,'#1684bf',Math.PI);
     brand.name='office-brand-continuation-'+number;
    });
    const center=new THREE.Vector3(u,0,v).applyMatrix4(pose);
-   classroomDoors.push({number,brand:'BQFQ',x:center.x,z:center.z,width,wing:'continuation',closed:true,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
+   classroomDoors.push({number,brand:'TIMC',x:center.x,z:center.z,width,wing:'continuation',closed:true,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
    mark('continuationClassroomDoor',u,v,width,.15,{number,closed:true});
   }
   extensionDoor(7.7,12.045,1.06,'108',0);

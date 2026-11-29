@@ -101,7 +101,7 @@
    add(rodGeo,p.red,.73,1.54,12.02,.083,.46,.083);label('1',.73,1.92,12.005,.17,.2,'#b73735','#fff',Math.PI);
    box(.79,2.92,9.64,.94,3.09,9.77,p.white);
    upperMark('upperRightWindow',.24,10.85,.15,2.2,{sillPlants:4,blinds:'day-night'});
-   // Каркасы и полосы матового стекла, овальные номера, BQFQ на створках.
+   // Каркасы и полосы матового стекла, овальные номера, TIMC на створках.
    function upperClassroom(d,wing='upper-right'){
     const ry=d.ry??(d.v<10?Math.PI:0);
     at(d.u,d.v,ry,()=>{
@@ -149,12 +149,12 @@
       rod([-leafWidth+.12,1.07,-.09],[-leafWidth+.26,1.07,-.09],.013,p.iron);
       add(new THREE.CircleGeometry(1,28),p.gold,-leafWidth/2,2.345,-.05,.15,.098,1,0,Math.PI);
       label(d.n,-leafWidth/2,2.345,-.054,.245,.125,null,'#353b35',Math.PI);
-      const brand=label('BQFQ',-leafWidth/2,1.65,-.028,leafWidth*.74,.22,null,'#177caf',Math.PI);brand.name='office-brand-'+wing+'-'+d.n;
-      label('BQFQ',-leafWidth/2,1.65,.006,leafWidth*.74,.22,null,'#177caf',0).name=wing+'-door-back-'+d.n;
+      const brand=label('TIMC',-leafWidth/2,1.65,-.028,leafWidth*.74,.22,null,'#177caf',Math.PI);brand.name='office-brand-'+wing+'-'+d.n;
+      label('TIMC',-leafWidth/2,1.65,.006,leafWidth*.74,.22,null,'#177caf',0).name=wing+'-door-back-'+d.n;
      });
     });
     const c=new THREE.Vector3(d.u,0,d.v).applyMatrix4(pose);
-    classroomDoors.push({number:d.n,brand:'BQFQ',x:c.x,z:c.z,width:d.w,level:3.74,wing,open:d.open,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
+    classroomDoors.push({number:d.n,brand:'TIMC',x:c.x,z:c.z,width:d.w,level:3.74,wing,open:d.open,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
     upperMark(wing==='upper-left'?'upperLeftClassroomDoor':'upperClassroomDoor',d.u,d.v,d.w,.15,{number:d.n,open:d.open,angle:d.open?68:0});
    }
    for(const d of doorPlan)upperClassroom(d);

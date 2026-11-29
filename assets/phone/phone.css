@@ -1,0 +1,66 @@
+#gamePhonePanel[hidden],#gamePhonePanel [hidden]{display:none!important}
+html:not([data-screen="game"]) #gamePhonePanel{display:none}
+.phoneOpen #utilityDock{visibility:hidden}
+.phoneOpen #interaction{display:none!important}
+#gamePhonePanel{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));width:clamp(178px,15.5vw,220px);height:clamp(270px,51.5dvh,420px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));z-index:76;color:#1c2935;font:12px/1.3 system-ui,-apple-system,Segoe UI,sans-serif;box-sizing:border-box;touch-action:pan-y}
+.phoneBody{position:absolute;inset:0;padding:6px;border-radius:27px;background:linear-gradient(110deg,#77858d 0,#242c33 9%,#0b1016 35%,#313c45 89%,#8c9da5 100%);border:1px solid #b1bdc27a;box-shadow:0 12px 35px #0008,inset 1px 0 1px #c9d1d5}
+.phoneBody:before,.phoneBody:after{content:'';position:absolute;width:3px;border-radius:2px;background:#7c8d95;left:-3px;top:51px;height:22px;box-shadow:0 29px #7c8d95}
+.phoneBody:after{left:auto;right:-3px;top:72px;height:33px;box-shadow:none}
+.phoneScreen{height:100%;box-sizing:border-box;border:1px solid #020509;border-radius:21px;overflow:hidden;background:#edf2f6;display:flex;flex-direction:column;isolation:isolate}
+.phoneStatus{height:20px;flex:none;position:relative;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 11px;background:#0d1e2a;color:#eff7fa;font-size:9px;font-weight:600}
+.phoneNotch{position:absolute;width:47px;height:12px;border-radius:0 0 8px 8px;background:#060b10;left:50%;top:0;transform:translateX(-50%)}
+.phoneNotch:after{content:'';position:absolute;width:4px;height:4px;right:8px;top:3px;border-radius:50%;background:#153545;border:1px solid #263e51}
+.phoneBattery{width:15px;height:7px;border:1px solid #d7e9ef;border-radius:2px;position:relative;padding:1px;box-sizing:border-box}
+.phoneBattery:before{content:'';display:block;height:3px;width:10px;background:#d7e9ef;border-radius:1px}.phoneBattery:after{content:'';position:absolute;right:-3px;top:1px;width:2px;height:3px;background:#d7e9ef}
+#phoneClose{position:absolute;right:-5px;top:-9px;z-index:3;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid #9cb1bf;background:#132633;color:white;box-shadow:0 3px 12px #0005;padding:8px;touch-action:manipulation}
+#phoneClose svg{width:18px;height:18px}
+#gamePhonePanel button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#gamePhonePanel button:focus-visible{outline:2px solid #e2b968;outline-offset:-2px}
+#gamePhonePanel button:disabled{opacity:.48;cursor:default}
+.phoneNavigation{height:28px;display:flex;align-items:center;gap:3px;padding:0 5px;background:#f6f8fa;border-bottom:1px solid #d4dfe6;flex:none}
+#phoneBack{display:grid;place-items:center;width:31px;height:27px;border:0;background:transparent;color:#273b4d;padding:5px}
+#phoneBack svg{width:15px;height:15px}
+#phoneAppTitle{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#phoneContent{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;position:relative;background:#f0f4f6}
+#phoneHomeButton{height:19px;flex:none;display:grid;place-items:center;border:0;background:#0d1e2a;color:#d3e2e7;padding:0}
+#phoneHomeButton:after{content:'';width:47px;height:3px;background:currentColor;border-radius:3px;opacity:.7}
+.phoneHome{height:100%;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;padding:9px 8px 8px;color:white;background:radial-gradient(ellipse at 95% 20%,#80bec6a3,transparent 60%),linear-gradient(145deg,#153348,#1c6269 52%,#40794f)}
+.phoneClock{text-align:center;font-size:32px;font-weight:350;line-height:1.05;letter-spacing:-1px}
+.phoneDate{text-align:center;font-size:10px;margin-top:2px;color:#d8e9e7}
+.phoneApps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 5px;margin-top:9px}
+.phoneAppButton{border:0;background:transparent;color:#fff;min-width:0;min-height:48px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:start;gap:3px}
+.phoneAppButton svg{width:37px;height:37px;flex:none;filter:drop-shadow(0 2px 2px #0003)}
+.phoneAppLabel{max-width:100%;white-space:nowrap;font-size:9px;letter-spacing:-.15px;line-height:1.1;text-shadow:0 1px 2px #0007}
+.phoneAppButton[data-app="smartclass"]{grid-column:2}
+.phonePage{padding:10px;box-sizing:border-box;min-height:100%;font-size:11px;line-height:1.4}
+.phonePage h3{font-size:14px;line-height:1.25;margin:0 0 8px}.phonePage p{margin:6px 0;color:#657383}
+.phoneEmpty{display:flex;min-height:150px;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;padding:10px;box-sizing:border-box}
+.phoneEmpty svg{width:46px;height:46px;flex:none}.phoneEmpty strong{font-size:12px}.phoneEmpty p{font-size:11px;line-height:1.35;margin:0;color:#687b89}
+.phoneWhatsApp{background:#f4f3ed}.phoneTikTok{background:#0c1017;color:#f5f8fc}.phoneTikTok p{color:#afbdcb}
+.phoneBankCard{padding:12px 10px;border-radius:12px;background:linear-gradient(135deg,#173442,#1c665f);color:#fff;box-shadow:0 5px 13px #16372e26;margin:4px 0 14px}
+.phoneBankBrand{font-size:14px;font-weight:700;margin-bottom:18px}.phoneBankCard small{display:block;font-size:10px;color:#c8e5dc}.phoneBankBalance{font-size:22px;font-weight:600;line-height:1.2;margin-top:4px;overflow-wrap:anywhere}.phoneBankCurrency{font-size:10px;color:#bde7bf}
+.phoneBankNote{padding:10px;border:1px solid #dce5e8;border-radius:9px;background:#fff;color:#647683;font-size:10px}
+.phoneDialNumber{height:27px;text-align:center;font-size:19px;font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap;margin-bottom:7px;border-bottom:1px solid #d9e2e8}
+.phoneDialGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.phoneDialGrid button{height:31px;border:0;border-radius:50%;color:#234054;background:#e0e8ed;font-size:18px!important;padding:0}
+.phoneDialFooter{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}.phoneDialFooter button{border:0;border-radius:20px;background:#25a65f;color:white;width:41px;height:29px;padding:5px}.phoneDialFooter svg{height:20px;width:20px}
+.phoneDialFooter button:last-child{background:transparent;color:#536a7d;width:28px}
+.phoneCaption{font-size:9px!important;text-align:center;margin:7px 0 0!important;color:#70808c}
+.phoneWeather{text-align:center;background:linear-gradient(#d4ebf8,#eef5f9)}.phoneWeather>svg{width:65px;height:65px;margin:10px 0 0}.phoneWeatherTemp{font-size:36px;font-weight:350;line-height:1.1}.phoneWeatherPlace{font-size:12px;font-weight:600}.phoneWeatherDays{margin-top:12px;text-align:left}.phoneForecastDay{display:flex;justify-content:space-between;border-top:1px solid #bdcfdc;padding:7px 0;font-size:10px}
+.phoneSchoolHead{padding:9px;border-radius:9px;background:linear-gradient(120deg,#5144a9,#337fb4);color:white;margin-bottom:10px}.phoneSchoolHead strong{display:block;font-size:14px}.phoneSchoolHead span{font-size:9px;opacity:.85}
+.phoneSchoolTabs{display:flex;gap:3px;margin-bottom:12px}.phoneSchoolTabs button{flex:1;min-width:0;padding:5px 2px;border:1px solid #cfd9e6;border-radius:5px;color:#5c6680;background:white;font-size:9px!important}.phoneSchoolTabs button[aria-pressed="true"]{background:#4e51a4;color:#fff;border-color:#4e51a4}
+.phoneSchoolEmpty{padding:15px 8px;border:1px dashed #c7d1dc;border-radius:8px;text-align:center;font-size:11px;color:#6a7989;background:#fff}
+.phoneCamera{height:100%;display:flex;flex-direction:column;background:#0a1016;color:#fff;overflow:hidden}
+.phoneCameraView{position:relative;flex:1;min-height:60px;background:#15212a;overflow:hidden}
+#phoneViewfinder{display:block;width:100%;height:100%;object-fit:cover;touch-action:none;cursor:grab}
+.phoneCameraBadge{position:absolute;left:5px;top:5px;padding:2px 5px;border-radius:4px;background:#09131ca6;font-size:8px;pointer-events:none}
+.phoneCameraFlash{position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0;transition:opacity .15s}.phoneCameraFlash[data-flash="true"]{opacity:.8;transition:none}
+.phoneCameraTools{flex:none;display:flex;align-items:center;justify-content:space-around;gap:5px;padding:6px 5px}
+.phoneCameraTools button{width:37px;height:37px;border:0;padding:7px;border-radius:50%;background:#213441;color:#e6f1f5}.phoneCameraTools button svg{width:23px;height:23px}
+#phoneShutter{width:43px;height:43px;border:3px solid #e7f1f5;background:#fff;padding:3px;box-shadow:inset 0 0 0 2px #162735}
+.phoneCameraStatus{flex:none;text-align:center;min-height:16px;font-size:8px;padding:0 4px 3px;color:#b5c8d2}
+.phoneGalleryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.phoneGalleryGrid button{padding:0;border:0;border-radius:6px;overflow:hidden;background:#dce5ea;aspect-ratio:3/4}.phoneGalleryGrid img{width:100%;height:100%;object-fit:cover;display:block}
+.phonePhoto{display:flex;flex-direction:column;gap:7px}.phonePhoto img{display:block;width:100%;height:auto;border-radius:6px}.phonePhotoActions{display:flex;gap:5px}.phonePhotoActions button{flex:1;border:0;padding:7px 3px;border-radius:6px;background:#246d83;color:white;font-size:10px!important}.phonePhotoActions button:last-child{background:#e7ebee;color:#a04245}
+@media(max-height:430px){.phoneHome{padding:6px}.phoneClock{font-size:27px}.phoneDate{font-size:9px}.phoneApps{gap:5px 4px;margin-top:7px}.phoneAppButton{min-height:43px;gap:2px}.phoneAppButton svg{width:32px;height:32px}.phoneAppLabel{font-size:8.5px}.phonePage{padding:8px}.phoneEmpty{min-height:135px}.phoneBankBrand{margin-bottom:10px}.phoneBankBalance{font-size:20px}.phoneDialGrid button{height:27px}.phoneDialNumber{height:24px;font-size:17px}.phoneCaption{font-size:8px!important}}
+@media(prefers-reduced-motion:reduce){.phoneCameraFlash{transition:none}}
+@media(max-height:350px){#gamePhonePanel{height:250px}}

@@ -61,7 +61,7 @@ stair_path.write_text(stairs,encoding='utf-8');builder_path.write_text(builder,e
 (preview/'college1-layout-v2.js').write_text(builder[builder.index(' // Все координаты плана:'):],encoding='utf-8')
 
 test_path=preview/'check-college1.cjs';test=test_path.read_text(encoding='utf-8')
-for a,b in [('layout.layoutVersion,12','layout.layoutVersion,13'),('layout.stairHall.upperInteriorDeferred,true','layout.stairHall.upperInteriorDeferred,false'),('layout.classroomDoors.length,14','layout.classroomDoors.length,22'),('brands.length,14','brands.length,22'),('BQFQDoors:14,','BQFQDoors:22,secondFloorRightWing:true,')]:test=once(test,a,b)
+for a,b in [('layout.layoutVersion,12','layout.layoutVersion,13'),('layout.stairHall.upperInteriorDeferred,true','layout.stairHall.upperInteriorDeferred,false'),('layout.classroomDoors.length,14','layout.classroomDoors.length,22'),('brands.length,14','brands.length,22'),('TIMCDoors:14,','TIMCDoors:22,secondFloorRightWing:true,')]:test=once(test,a,b)
 anchor="// The old sideways upper flight must be gone; the new straight flight has usable width."
 extra='''// Explore and walk the upper floor independently of the ground floor underneath it.
 assert.equal(layout.fixtures.filter(f=>f.kind==='upperLandingEmptyRack'&&f.empty).length,6);

@@ -1,19 +1,56 @@
 const playerInventory=createPlayerInventory();
 const gameCalendar=createGameCalendar();
 function createPlayerInventory(){
- const owned=new Set();
+ const pockets=Array(5).fill(null),backpackStorage=Array(15).fill(null);
+ const definitions=new Map([
+  ['intercomKey',{name:'Домофонный ключ',description:'Открывает дверь четвёртого подъезда.',icon:'key'}],
+  ['watch',{name:'Часы',description:'Показывают игровое время.',icon:'watch'}]
+ ]);
+ let equipped=false;
+ const carried=()=>equipped?[...pockets,...backpackStorage]:[...pockets];
+ const has=id=>id==='backpack'?equipped:carried().includes(id);
+ const owns=id=>id==='backpack'||pockets.includes(id)||backpackStorage.includes(id);
  function updateClock(){
-  const button=document.getElementById('gameClock'),time=document.getElementById('clockTime'),known=owned.has('watch');
+  const button=document.getElementById('gameClock'),time=document.getElementById('clockTime'),known=has('watch');
   button.style.display=known?'':'none';button.setAttribute('aria-hidden',String(!known));
   const state=gameTime.get();
   time.textContent=known?String(state.hour).padStart(2,'0')+':'+String(state.minute).padStart(2,'0'):'';
   if(known)time.dateTime=time.textContent;else time.removeAttribute('datetime');
  }
- function refresh(){updateClock();locations.apartment?.livingRoom?.refreshItems();}
+ function refresh(reset=false){
+  updateClock();locations.apartment?.livingRoom?.refreshItems();
+  dispatchEvent(new CustomEvent('game:inventory-change',{detail:{capacity:equipped?20:5,equipped,reset}}));
+ }
+ function locationFor(index){return index<5?[pockets,index]:[backpackStorage,index-5];}
  return {
-  has:id=>owned.has(id),get items(){return [...owned];},updateClock,
-  collect(id){if(!['watch','intercomKey'].includes(id)||owned.has(id))return false;owned.add(id);refresh();dispatchEvent(new CustomEvent('game:item-collected',{detail:{id}}));return true;},
-  reset(mode='story'){owned.clear();if(mode==='tester'){owned.add('intercomKey');owned.add('watch');}refresh();locations.apartment?.livingRoom?.reset();gameCalendar.close();}
+  has,owns,updateClock,
+  get items(){return carried().filter(Boolean);},get slots(){return carried();},
+  get capacity(){return equipped?20:5;},get backpackEquipped(){return equipped;},
+  get storedItems(){return equipped?[]:backpackStorage.filter(Boolean);},
+  get backpackContents(){return [...backpackStorage];},
+  describe(id){return {id,...(definitions.get(id)||{name:'Предмет',description:'',icon:'item'})};},
+  registerItem(id,definition){
+   if(typeof id!=='string'||!id||id==='backpack'||!definition?.name)return false;
+   definitions.set(id,{name:String(definition.name),description:String(definition.description||''),icon:definition.icon||'item'});return true;
+  },
+  collect(id){
+   if(!definitions.has(id)||owns(id))return false;
+   const index=carried().indexOf(null);if(index<0)return false;
+   const [array,slot]=locationFor(index);array[slot]=id;refresh();dispatchEvent(new CustomEvent('game:item-collected',{detail:{id}}));return true;
+  },
+  move(from,to){
+   const limit=equipped?20:5;
+   if(![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<limit)||from===to)return false;
+   const [a,i]=locationFor(from),[b,j]=locationFor(to);if(!a[i])return false;
+   [a[i],b[j]]=[b[j],a[i]];refresh();return true;
+  },
+  equipBackpack(){if(equipped||currentLocation!=='apartment')return false;equipped=true;refresh();return true;},
+  unequipBackpack(){if(!equipped||currentLocation!=='apartment')return false;equipped=false;refresh();return true;},
+  reset(mode='story'){
+   equipped=false;pockets.fill(null);backpackStorage.fill(null);
+   if(mode==='tester'){pockets[0]='intercomKey';pockets[1]='watch';}
+   refresh(true);locations.apartment?.livingRoom?.reset();gameCalendar.close();
+  }
  };
 }
 function gameDate(day=gameTime.get().day){
@@ -59,6 +96,8 @@ function createGameCalendar(){
  }
  function open(){
   if(opened||frontEnd?.blocking||document.hidden||sh>sw)return;
+  window.inventoryUI?.close();
+  window.gamePhone?.close();
   ensurePanel();previousFocus=document.activeElement;resetInput();closeDoorChoices();timeControls.close();gameAudio?.pause();activeWorld.pauseMedia?.();
   opened=true;clockFrame=null;refreshDate();panel.hidden=false;document.getElementById('calendarClose').focus({preventScroll:true});
  }

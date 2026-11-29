@@ -69,7 +69,8 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
   g.fillStyle='#7a493f';g.font='30px sans-serif';g.fillText('Сегодня '+date.label,W/2,H-53);
   calendarTexture.needsUpdate=true;calendarState={...date,current:date.date,crossed:Array.from({length:date.date-1},(_,i)=>i+1)};
  }
- function refreshItems(){for(const item of items)item.root.visible=!playerInventory.has(item.id);}
+ const backpack=createApartmentBackpack(scene,root,colliders);
+ function refreshItems(){for(const item of items)item.root.visible=!playerInventory.owns(item.id);backpack.refresh();}
  function reset(){for(const cabinet of cabinets){cabinet.open=cabinet.target=0;cabinet.hinge.rotation.y=0;}refreshItems();}
  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),position=new THREE.Vector3();
  function prepareRay(pointer){
@@ -80,6 +81,8 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
  function near(object){object.getWorldPosition(position);return Math.abs(feetY)<.2&&Math.hypot(C.position.x-position.x,C.position.z-position.z)<1.65;}
  function target(pointer=null){
   if(gameCalendar.opened)return null;prepareRay(pointer);
+  if(backpack.root.visible&&near(backpack.root)&&ray.intersectObject(backpack.hitbox).length)
+   return {id:'home-pepe-backpack',action:'equipBackpack',allowed:true,caption:'Надеть',hint:'Надеть рюкзак · 20 ячеек · E или кнопка'};
   for(const item of items)if(item.root.visible&&cabinets[item.cabinet].open>.88&&near(item.root)&&ray.intersectObject(item.hitbox).length){
    const name=item.id==='watch'?'часы':'домофонный ключ';return {id:item.root.name,action:'pickupItem',item:item.id,allowed:true,caption:'Взять',hint:'Взять '+name+' · E или кнопка'};
   }
@@ -93,6 +96,10 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
   return null;
  }
  function act(action){
+  if(action.action==='equipBackpack'){
+   if(backpack.root.visible&&near(backpack.root)&&playerInventory.equipBackpack())showNotice('Рюкзак надет. Теперь в инвентаре 20 ячеек.',2600);
+   return;
+  }
   if(action.action==='readCalendar'){if(near(calendarRoot))gameCalendar.open();return;}
   if(action.action==='livingCabinet'){
    const cabinet=cabinets[action.cabinet];if(cabinet&&near(cabinet.hinge))cabinet.target=1-cabinet.target;return;
@@ -100,7 +107,8 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
   if(action.action==='pickupItem'){
    const item=items.find(item=>item.id===action.item);
    if(!item||!item.root.visible||cabinets[item.cabinet].open<.88||!near(item.root))return;
-   if(playerInventory.collect(item.id))showNotice(item.id==='watch'?'Часы надеты. Теперь вы видите время.':'Вы взяли домофонный ключ.',2600);
+   if(playerInventory.collect(item.id))showNotice(item.id==='watch'?'Вы взяли часы. Теперь вы видите время.':'Вы взяли домофонный ключ.',2600);
+   else if(!playerInventory.owns(item.id))showNotice('В инвентаре нет свободных ячеек.',2500);
   }
  }
  const collisionPoint=new THREE.Vector3();
@@ -120,7 +128,7 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
   refreshItems();updateCalendar();
  }
  reset();updateCalendar();
- return {root,side,cabinets,items,calendarRoot,calendarCanvas,calendarTexture,calendarPaper:paper,target,act,update,blocks,refreshItems,reset,updateCalendar,get calendarState(){return calendarState}};
+ return {root,side,cabinets,items,backpack,calendarRoot,calendarCanvas,calendarTexture,calendarPaper:paper,target,act,update,blocks,refreshItems,reset,updateCalendar,get calendarState(){return calendarState}};
 }
 // Direct taps use the same actions as E and the action button. A drag starting
 // over furniture becomes camera movement instead of opening a door on release.

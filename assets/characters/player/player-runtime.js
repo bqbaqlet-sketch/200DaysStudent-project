@@ -342,7 +342,7 @@ function createPlayerAvatar(){
   const changed=world!==activeWorld;
   if(changed){anchor.parent?.remove(anchor);activeWorld.scene.add(anchor);world=activeWorld;previous.copy(C.position);walking=0;lastSpeed=0;}
   C.updateMatrixWorld();C.getWorldDirection(direction);const desiredYaw=Math.atan2(direction.x,direction.z);
-  const activity=activeWorld.dining?.avatarPose||activeWorld.playground?.avatarPose,activityChanged=!!activity!==wasPlayground,rider=busTransit?.rider,seatTarget=rider?.seated?1:0;
+  const activity=window.gameWeather?.fallPose||activeWorld.dining?.avatarPose||activeWorld.playground?.avatarPose,activityChanged=!!activity!==wasPlayground,rider=busTransit?.rider,seatTarget=rider?.seated?1:0;
   sitting=activity?(activity.sitting||0):changed||activityChanged?seatTarget:THREE.MathUtils.lerp(sitting,seatTarget,1-Math.exp(-dt*10));
   const dx=C.position.x-previous.x,dz=C.position.z-previous.z;
   const distance=Math.hypot(dx,dz),teleported=distance>1.2;

@@ -311,9 +311,9 @@
    box(split-.025,.04,-.12,split+.025,2.39,-.07,p.iron);
    rod([split+.08,.98,-.145],[split+.08,1.18,-.145],.012,p.iron);rod([split+.08,1.07,-.145],[split+.19,1.07,-.145],.012,p.iron);
    label(number,0,2.55,-.125,.26,.14,'#bbaa70','#454934',Math.PI);
-   const brand=label('BQFQ',width*.12,1.59,-.126,width*.56,.22,null,'#217ab3',Math.PI);brand.name='office-brand-'+number;
+   const brand=label('TIMC',width*.12,1.59,-.126,width*.56,.22,null,'#217ab3',Math.PI);brand.name='office-brand-'+number;
   });const center=new THREE.Vector3(cx,0,cz).applyMatrix4(pose);
-  classroomDoors.push({number,brand:'BQFQ',x:center.x,z:center.z,width,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
+  classroomDoors.push({number,brand:'TIMC',x:center.x,z:center.z,width,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
  }
  at(0,.8,0,()=>{officeDoor(-1.35,10.285,1.67,'109');officeDoor(2.08,10.285,1.48,'110')});
  at(-.6,.8,0,()=>{
@@ -928,11 +928,11 @@
     rod([split+.12,.99,-.145],[split+.12,1.19,-.145],.012,p.iron);rod([split+.12,1.08,-.145],[split+.27,1.08,-.145],.013,p.iron);
     add(new THREE.CircleGeometry(1,28),p.gold,0,2.55,-.132,.17,.105,1,0,Math.PI);
     label(number,0,2.55,-.136,.27,.13,null,'#343b36',Math.PI);
-    const brand=label('BQFQ',sidelight?width*.1:0,1.58,-.131,width*.64,.23,null,'#1684bf',Math.PI);
+    const brand=label('TIMC',sidelight?width*.1:0,1.58,-.131,width*.64,.23,null,'#1684bf',Math.PI);
     brand.name='office-brand-continuation-'+number;
    });
    const center=new THREE.Vector3(u,0,v).applyMatrix4(pose);
-   classroomDoors.push({number,brand:'BQFQ',x:center.x,z:center.z,width,wing:'continuation',closed:true,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
+   classroomDoors.push({number,brand:'TIMC',x:center.x,z:center.z,width,wing:'continuation',closed:true,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
    mark('continuationClassroomDoor',u,v,width,.15,{number,closed:true});
   }
   extensionDoor(7.7,12.045,1.06,'108',0);
@@ -1081,7 +1081,7 @@
    add(rodGeo,p.red,.73,1.54,12.02,.083,.46,.083);label('1',.73,1.92,12.005,.17,.2,'#b73735','#fff',Math.PI);
    box(.79,2.92,9.64,.94,3.09,9.77,p.white);
    upperMark('upperRightWindow',.24,10.85,.15,2.2,{sillPlants:4,blinds:'day-night'});
-   // Каркасы и полосы матового стекла, овальные номера, BQFQ на створках.
+   // Каркасы и полосы матового стекла, овальные номера, TIMC на створках.
    function upperClassroom(d,wing='upper-right'){
     const ry=d.ry??(d.v<10?Math.PI:0);
     at(d.u,d.v,ry,()=>{
@@ -1130,12 +1130,12 @@
       rod([-leafWidth+.12,1.07,-.09],[-leafWidth+.26,1.07,-.09],.013,p.iron);
       add(new THREE.CircleGeometry(1,28),p.gold,-leafWidth/2,2.345,-.05,.15,.098,1,0,Math.PI);
       label(d.n,-leafWidth/2,2.345,-.054,.245,.125,null,'#353b35',Math.PI);
-      const brand=label('BQFQ',-leafWidth/2,1.65,-.028,leafWidth*.74,.22,null,'#177caf',Math.PI);brand.name='office-brand-'+wing+'-'+d.n;
-      label('BQFQ',-leafWidth/2,1.65,.006,leafWidth*.74,.22,null,'#177caf',0).name=wing+'-door-back-'+d.n;
+      const brand=label('TIMC',-leafWidth/2,1.65,-.028,leafWidth*.74,.22,null,'#177caf',Math.PI);brand.name='office-brand-'+wing+'-'+d.n;
+      label('TIMC',-leafWidth/2,1.65,.006,leafWidth*.74,.22,null,'#177caf',0).name=wing+'-door-back-'+d.n;
      });
     });
     const c=new THREE.Vector3(d.u,0,d.v).applyMatrix4(pose);
-    classroomDoors.push({number:d.n,brand:'BQFQ',x:c.x,z:c.z,width:d.w,level:3.74,wing,open:d.open,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
+    classroomDoors.push({number:d.n,brand:'TIMC',x:c.x,z:c.z,width:d.w,level:3.74,wing,open:d.open,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
     upperMark(wing==='upper-left'?'upperLeftClassroomDoor':'upperClassroomDoor',d.u,d.v,d.w,.15,{number:d.n,open:d.open,angle:d.open?68:0});
    }
    for(const d of doorPlan)upperClassroom(d);
@@ -1646,7 +1646,7 @@
      const center=(mainA+mainB)/2;
      add(new THREE.CircleGeometry(1,28),p.gold,center,2.405,-.064,.14,.095,1,0,Math.PI);
      label(d.n,center,2.405,-.068,.23,.115,null,'#343a35',Math.PI);
-     const brand=label('BQFQ',center,1.63,-.041,(mainB-mainA)*.75,.22,null,'#177caf',Math.PI);
+     const brand=label('TIMC',center,1.63,-.041,(mainB-mainA)*.75,.22,null,'#177caf',Math.PI);
      brand.name='office-brand-ground-after-stairs-'+d.n;
     }
     const handle=mainA+.12,hinge=mainB-.012;
@@ -1658,7 +1658,7 @@
    });
    if(!d.utility){
     const c=new THREE.Vector3(d.u,0,d.v).applyMatrix4(pose);
-    classroomDoors.push({number:d.n,brand:'BQFQ',x:c.x,z:c.z,width:d.w,level:0,wing:'ground-after-stairs',closed:true,open:false});
+    classroomDoors.push({number:d.n,brand:'TIMC',x:c.x,z:c.z,width:d.w,level:0,wing:'ground-after-stairs',closed:true,open:false});
    }
    finalMark(d.utility?'finalGroundElectricalDoor':'finalGroundClassroomDoor',d.u,d.v,d.w,.16,{number:d.n,closed:true,open:false,dark:!!d.dark,asymmetric:!!d.double,interactive:false});
   }
@@ -1893,12 +1893,12 @@
       add(new THREE.CircleGeometry(1,28),p.gold,center,2.405,-.064,.14,.095,1,0,Math.PI);
       label(d.n,center,2.405,-.068,.23,.115,null,'#343a35',Math.PI);
      }
-     const brand=label('BQFQ',center,1.63,-.041,(mainB-mainA)*.75,.22,null,'#177caf',Math.PI);
+     const brand=label('TIMC',center,1.63,-.041,(mainB-mainA)*.75,.22,null,'#177caf',Math.PI);
      brand.name='office-brand-upper-after-stairs-'+(d.n||d.u);
      collider(-d.w/2,0,-.08,d.w/2,2.48,.08);
     });
     const c=new THREE.Vector3(d.u,0,d.v).applyMatrix4(pose);
-    classroomDoors.push({number:d.n,brand:'BQFQ',x:c.x,z:c.z,width:d.w,level:3.74,wing:'upper-after-stairs',closed:true,open:false});
+    classroomDoors.push({number:d.n,brand:'TIMC',x:c.x,z:c.z,width:d.w,level:3.74,wing:'upper-after-stairs',closed:true,open:false});
     afterMark('afterStairClassroomDoor',d.u,d.v,d.w,.16,{number:d.n,closed:true,allFrost:!!d.allFrost,asymmetric:!!d.double});
    }
    for(const d of afterDoors)afterDoor(d);

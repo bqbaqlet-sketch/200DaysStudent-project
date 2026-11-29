@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'irina-qa');fs.mkdirSync(out,{recursive:true});
+const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'irina-qa'),voice=require('../assets/voices/dialogue.json').characters.irina.lines.late;fs.mkdirSync(out,{recursive:true});
 const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.html'));
 (async()=>{
  const browser=await chromium.launch({...require('./test-runtime.cjs').browserOptions(),headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-sandbox']});
@@ -10,9 +10,10 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error'&&/WebGLProgram|shader error/i.test(message.text()))errors.push(message.text());});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',route=>route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
-  await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:60000});
+  await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:120000});
   await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();
   await page.evaluate(()=>{
+   playerClothing.equipped='uniform';playerAvatar.setOutfit('uniform');
    window.irinaPlayer=()=>({x:C.position.x,z:C.position.z,feet:feetY});
    window.irinaTick=()=>{activeWorld.update?.(.025,irinaPlayer());};
    window.irinaReset=(day,hour,minute=0)=>{if(currentLocation!=='college')switchLocation('college',{exitingCollege:true});irinaAttendance.reset();gameTime.set(day,hour,minute);};
@@ -53,14 +54,14 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
    const first=irinaEnter();window.irinaSpoken=irinaVoiceInstances.at(-1);
    return {first,subtitle:notice.textContent,instances:irinaVoiceInstances.length};
   });
-  assert.equal(report.late.first.attendance.late,true);assert.equal(report.late.first.attendance.reprimanded,true);assert.equal(report.late.first.lines,1);assert.equal(report.late.instances,1);assert.equal(report.late.subtitle,'О боже, ты что всю ночь в игры играл?');
+  assert.equal(report.late.first.attendance.late,true);assert.equal(report.late.first.attendance.reprimanded,true);assert.equal(report.late.first.lines,1);assert.equal(report.late.instances,1);assert.equal(report.late.subtitle,voice.text);
   report.audio=await page.evaluate(async()=>{
    const audio=irinaSpoken;await new Promise((resolve,reject)=>{if(audio.ended)return resolve();const timeout=setTimeout(()=>reject(Error('Irina voice did not finish')),7000);audio.addEventListener('ended',()=>{clearTimeout(timeout);resolve();},{once:true});audio.addEventListener('error',()=>{clearTimeout(timeout);reject(Error('Irina audio error'));},{once:true});});
    const subtitleStillVisible=noticeUntil>=performance.now()-100;
    const bytes=Uint8Array.from(atob(irinaDialogue.late.audio.split(',')[1]),character=>character.charCodeAt(0)),context=new AudioContext(),buffer=await context.decodeAudioData(bytes.slice().buffer);let peak=0;for(const sample of buffer.getChannelData(0))peak=Math.max(peak,Math.abs(sample));await context.close();
    return {ended:audio.ended,duration:buffer.duration,peak,subtitleStillVisible,sha256:[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('')};
   });
-  assert(report.audio.ended&&report.audio.peak>.1&&report.audio.subtitleStillVisible);assert(Math.abs(report.audio.duration-2.96)<.002);
+  assert(report.audio.ended&&report.audio.peak>.1&&report.audio.subtitleStillVisible);assert(Math.abs(report.audio.duration-voice.duration)<.002);
   assert.equal(report.audio.sha256,crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'assets/voices/irina-late.mp3'))).digest('hex'));
   report.once=await page.evaluate(()=>{
    for(let i=0;i<30;i++)irinaTick();const continuous=activeWorld.irina.state.lineCount;
@@ -83,7 +84,7 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   report.mobile=[];
   for(const size of [{width:844,height:390},{width:568,height:320}]){
    await page.setViewportSize(size);
-   await page.evaluate(()=>{resize();irinaReset(1,8,16);C.position.set(-6.9,2.05,-7);feetY=.35;yaw=Math.PI/2;pitch=0;C.rotation.set(pitch,yaw,0);updateInteraction(performance.now());});
+   await page.evaluate(()=>{resize();playerClothing.equipped='uniform';playerAvatar.setOutfit('uniform');irinaReset(1,8,16);C.position.set(-6.9,2.05,-7);feetY=.35;yaw=Math.PI/2;pitch=0;C.rotation.set(pitch,yaw,0);updateInteraction(performance.now());});
    assert.equal(await page.evaluate(()=>getInteractionTarget()?.action),'enterCollege1');
    const rect=await page.locator('#interact').boundingBox(),cdp=await context.newCDPSession(page),touch={x:rect.x+rect.width/2,y:rect.y+rect.height/2,radiusX:2,radiusY:2,force:1,id:0};
    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});

@@ -73,7 +73,7 @@
   "corridorPreserved": true,
   "guardChairs": 2,
   "guardMonitors": 2,
-  "BQFQDoors": 44,
+  "TIMCDoors": 44,
   "afterStairClassrooms": 7,
   "afterStairCorridorAccessible": true,
   "afterStairEndDoorClosed": true,

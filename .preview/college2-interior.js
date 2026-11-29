@@ -377,7 +377,7 @@ function buildCollege2Interior(){
   ctx.fillStyle='#ecece6';ctx.fillRect(0,0,w,th);ctx.fillStyle='#c8c8bf';for(let x=0;x<w;x+=4)ctx.fillRect(x,0,1,th);
  })});
  surface(4.15,h-.07,4.38,h/2,-6.507,ribbed,{u:8});
- sign(['BQFQ','ЗНАНИЯ · ТВОРЧЕСТВО · РАЗВИТИЕ'],2.7,.44,4.38,1.91,-6.49,0,{bg:'#ecece6',fg:'#17467b',size:37});
+ sign(['TIMC','ЗНАНИЯ · ТВОРЧЕСТВО · РАЗВИТИЕ'],2.7,.44,4.38,1.91,-6.49,0,{bg:'#ecece6',fg:'#17467b',size:37});
  for(const [z,w] of [[-5.37,.92],[-3.53,1.64],[-1.66,.94]])
   box(7.065,1.02,z-w/2,7.11,2.69,z+w/2,black);
  for(const z of [-5.32,-3.52,-1.7])plant(6.7,z,.93,0,true);
@@ -470,7 +470,7 @@ function buildCollege2Interior(){
     cup(x,y+.024,z,1.15+((i+j)%2)*.2,i+j);
    }else{
     box(x-.23,y+.024,-25.63,x+.22,y+.36,-25.61,brass);
-    sign(['BQFQ','ДИПЛОМ'],.42,.30,x,y+.195,-25.638,Math.PI,{bg:'#e9e4d6',fg:'#8b7247',size:44});
+    sign(['TIMC','ДИПЛОМ'],.42,.30,x,y+.195,-25.638,Math.PI,{bg:'#e9e4d6',fg:'#8b7247',size:44});
    }
   }
   box(x-.32,.11,-25.806,x+.32,2.20,-25.799,glass);
@@ -491,7 +491,7 @@ function buildCollege2Interior(){
  }
  // Mount the header below the beams, with a visible clearance above it.
  box(-7.895,2.50,-30.46,-3.765,2.68,-30.40,trim);
- sign(['BQFQ · ЖИЗНЬ КОЛЛЕДЖА'],4.05,.16,-5.83,2.59,-30.385,0,{fg:'#826939',bg:'#eee9dc',size:44});
+ sign(['TIMC · ЖИЗНЬ КОЛЛЕДЖА'],4.05,.16,-5.83,2.59,-30.385,0,{fg:'#826939',bg:'#eee9dc',size:44});
  for(let i=0;i<5;i++){
   const x=-7.8+i*1.08,z=-29.83;
   rod([x,0,z],[x,.87,z],.023,brass);rod([x,0,z],[x,.032,z],.10,brass);
@@ -964,7 +964,7 @@ function buildCollege2Interior(){
  const lecternTop=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-.11);
  stamp(boxGeo,trim,lecternX,stageY+1.025,lecternZ,.54,.07,.67,lecternTop);
  box(lecternX-.26,stageY+1.04,lecternZ-.34,lecternX-.21,stageY+1.16,lecternZ+.34,trim);
- sign(['BQFQ'],.28,.18,lecternX+.137,stageY+.74,lecternZ,Math.PI/2,{bg:'#eceee9',fg:'#286580',size:52});
+ sign(['TIMC'],.28,.18,lecternX+.137,stageY+.74,lecternZ,Math.PI/2,{bg:'#eceee9',fg:'#286580',size:52});
  box(-1.80,stageY+.70,-28.19,-.99,stageY+.75,-27.62,trim);
  for(const x of [-1.73,-1.08])for(const z of [-28.12,-27.69])box(x,stageY,z,x+.045,stageY+.70,z+.045,trim);
 

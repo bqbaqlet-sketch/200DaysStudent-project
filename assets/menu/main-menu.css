@@ -37,4 +37,5 @@ html[data-mode="story"] #gameMenu{top:calc(10px + var(--st))}html[data-mode="sto
 /* Keep all three audio controls visible on short landscape phone screens. */
 @media(max-height:540px){.musicSetting{font-size:15px;line-height:1.3}#menuMusicVolume,#gameEffectsVolume,#gameAmbienceVolume{margin:0 0 1px}[data-menu-panel="settings"] .menuHelp{font-size:12px;line-height:1.3;margin:6px 0}[data-menu-panel="settings"] .musicCredit{font-size:10px;line-height:1.3;margin-top:8px}.menuDialogHeading{margin-bottom:6px}}
 @media(max-height:350px){[data-menu-panel="settings"] .menuHelp,[data-menu-panel="settings"] .musicCredit{display:none}}
+#seasonMusicVolume{display:block;box-sizing:border-box;width:100%;min-height:44px;accent-color:#d9bf7f;margin:0 0 5px;touch-action:pan-y}
 /* END MAIN_MENU_STYLE */

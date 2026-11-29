@@ -314,8 +314,8 @@ function buildCollegeEntranceInterior(){
    box(split-.025,.04,-.12,split+.025,2.39,-.07,p.iron);
    rod([split+.08,.98,-.145],[split+.08,1.18,-.145],.012,p.iron);rod([split+.08,1.07,-.145],[split+.19,1.07,-.145],.012,p.iron);
    label(number,0,2.55,-.125,.26,.14,'#bbaa70','#454934',Math.PI);
-   const brand=label('BQFQ',width*.12,1.59,-.126,width*.56,.22,null,'#217ab3',Math.PI);brand.name='office-brand-'+number;
-  });classroomDoors.push({number,brand:'BQFQ',x:cx,z:cz,width,facing:ry});
+   const brand=label('TIMC',width*.12,1.59,-.126,width*.56,.22,null,'#217ab3',Math.PI);brand.name='office-brand-'+number;
+  });classroomDoors.push({number,brand:'TIMC',x:cx,z:cz,width,facing:ry});
  }
  officeDoor(-1.35,10.285,1.67,'109');officeDoor(2.08,10.285,1.48,'110');
  box(-4.95,1.72,10.17,-3.35,2.62,10.24,p.black);mark('television',-4.15,10.205,1.6,.07,{wall:'opposite-entry'});

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15",
+  "updated": "2026-11-29",
   "source": "User-provided ElevenLabs and WhatsApp recordings",
   "transcription": "ElevenLabs lines: local faster-whisper base, Russian; Irina and mom: user-specified text, mom recording order confirmed; punctuation normalized",
   "characters": {
@@ -60,20 +60,28 @@
     },
     "irina": {
       "profile": {
-        "engine": "User recording",
+        "engine": "ElevenLabs",
         "id": "irina-ru",
+        "voiceName": "Elen Kuragina – Golden & Dangerous",
         "language": "ru-RU",
         "referenceAudio": "assets/voices/irina-late.mp3",
-        "referenceText": "О боже, ты что всю ночь в игры играл?",
-        "description": "Присланная пользователем запись дежурной Ирины"
+        "referenceText": "Ну боже, что ты так поздно",
+        "description": "Пользовательские записи ElevenLabs: замечание за опоздание и отсутствие школьной формы"
       },
       "lines": {
         "late": {
           "file": "irina-late.mp3",
-          "text": "О боже, ты что всю ночь в игры играл?",
-          "duration": 2.96,
-          "sha256": "b8e52a154588c7aebbfc2a88f67f4a924dc191bcf478afd1012eba5072de8c98",
-          "sourceFile": "WhatsApp Audio 2026-11-14 at 23.01.35.mpeg"
+          "text": "Ну боже, что ты так поздно",
+          "duration": 2.429375,
+          "sha256": "3442970738a2cd8d245b118e889ffbae4addc60efd0a9deff7f788677057210e",
+          "sourceFile": "ElevenLabs_2026-11-29T17_24_04_Elen Kuragina – Golden & Dangerous_pvc_s50_sim75_v4.mp3"
+        },
+        "uniform": {
+          "file": "irina-uniform.mp3",
+          "text": "Ты во что оделся? Ты пришел на гулянку или в колледж?",
+          "duration": 3.78775,
+          "sha256": "808aea49e6fda8a496ed541f0b6631f1652c63f0149a5514b934d9a909d94a71",
+          "sourceFile": "ElevenLabs_2026-11-29T17_25_51_Elen Kuragina – Golden & Dangerous_pvc_s50_sim75_v4.mp3"
         }
       }
     },

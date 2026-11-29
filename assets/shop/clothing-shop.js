@@ -124,6 +124,6 @@ function createClothingStore(){
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
  }
  function reset(){close();balance=gameMode==='tester'?TESTER_STARTING_TIKK:0;purchase++;}
- return {target,open,close,reset,updateButton,get opened(){return !!dialog?.open}};
+ return {target,open,close,reset,updateButton,get balance(){return balance;},get opened(){return !!dialog?.open}};
 }
 const clothingStore=createClothingStore();

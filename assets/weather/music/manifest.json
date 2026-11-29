@@ -1,0 +1,25 @@
+{
+  "artist": "Treblo",
+  "source": "User-provided MP3 files, copied without processing",
+  "music": {
+    "winter": {
+      "file": "assets/weather/music/winter.mp3",
+      "sourceFile": "Hanging By A Thread - Snowy Strings & Keys - Treblo.mp3",
+      "sha256": "4b3adaf0d1408887be22598c0ad9270fabf5889b2a7a458350b826c4eaa5db35",
+      "bytes": 9165397
+    },
+    "spring": {
+      "file": "assets/weather/music/spring.mp3",
+      "sourceFile": "Hanging By A Thread - New Beginnings - Treblo.mp3",
+      "sha256": "3eebefb27b3df9fb5aa13ba133a6118133386660c20efea5fb92bfe628b51a76",
+      "bytes": 5602831
+    },
+    "summer": {
+      "file": "assets/weather/music/summer.mp3",
+      "sourceFile": "Hanging By A Thread - Golden Hour Circuitry - Treblo.mp3",
+      "sha256": "21091fe4f451afa17c7c250f672edd2f78da7a80615f6eb88ed97ade1bc3b674",
+      "bytes": 9252758
+    },
+    "autumn": null
+  }
+}

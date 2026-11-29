@@ -60,7 +60,7 @@ evaluate(`for(let x=44.1;x>=16.3;x-=.025)if(!walkInterior(x,-3))throw Error('Ret
 assert(Math.abs(evaluate('feetY'))<1e-6);
 ''')
 test=once(test,"['forwardCorridor',16.3,-2.5],", "['forwardCorridor',16.3,-2.5],['continuationMiddle',31.9,-3],['continuationPlantNiche',17.7,-3.5],['continuationClosedExit',44.1,-3],")
-test=test.replace('BQFQDoors:9,','BQFQDoors:14,continuationEndDoorClosed:true,longContinuationWalkable:true,continuationNoticeBoards:7,')
+test=test.replace('TIMCDoors:9,','TIMCDoors:14,continuationEndDoorClosed:true,longContinuationWalkable:true,continuationNoticeBoards:7,')
 test_path.write_text(test,encoding='utf-8')
 
 render_path=preview/'render-apartment.cjs';render=render_path.read_text(encoding='utf-8')
@@ -79,4 +79,4 @@ render=render[:a]+'''if(collegePreview&&process.argv.includes('--continuation-on
 }
 ''' + render[a:]
 render_path.write_text(render,encoding='utf-8')
-print('Added the photographed corridor, seven boards, five BQFQ classroom doors and a closed terminal exit.')
+print('Added the photographed corridor, seven boards, five TIMC classroom doors and a closed terminal exit.')

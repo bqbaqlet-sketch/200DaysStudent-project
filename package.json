@@ -108,7 +108,18 @@
     "prepare:vlad": "node scripts/prepare-vlad.mjs && node scripts/fit-vlad-eyes.cjs && node scripts/sync-vlad.mjs",
     "sync:vlad": "node scripts/sync-vlad.mjs",
     "test:vlad": "node .preview/check-vlad.cjs",
-    "verify:vlad": "node .preview/verify-vlad-build.cjs"
+    "verify:vlad": "node .preview/verify-vlad-build.cjs",
+    "prepare:grocery": "node scripts/prepare-grocery-seller.mjs && node scripts/sync-grocery-store.mjs",
+    "sync:grocery": "node scripts/sync-grocery-store.mjs",
+    "test:grocery": "node .preview/check-grocery-store.cjs",
+    "prepare:backpack": "node scripts/prepare-backpack.mjs && node scripts/sync-backpack-inventory.mjs",
+    "sync:inventory": "node scripts/sync-backpack-inventory.mjs",
+    "test:inventory": "node .preview/check-backpack-inventory.cjs",
+    "sync:phone": "node scripts/sync-phone.mjs",
+    "test:phone": "node .preview/check-phone.cjs",
+    "test:dress-code": "node .preview/check-irina-dress-code.cjs",
+    "sync:weather": "node scripts/sync-weather.mjs",
+    "test:weather": "node .preview/check-season-model.cjs && node .preview/check-weather.cjs"
   },
   "engines": {
     "node": ">=20"

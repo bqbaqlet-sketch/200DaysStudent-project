@@ -95,12 +95,12 @@
       add(new THREE.CircleGeometry(1,28),p.gold,center,2.405,-.064,.14,.095,1,0,Math.PI);
       label(d.n,center,2.405,-.068,.23,.115,null,'#343a35',Math.PI);
      }
-     const brand=label('BQFQ',center,1.63,-.041,(mainB-mainA)*.75,.22,null,'#177caf',Math.PI);
+     const brand=label('TIMC',center,1.63,-.041,(mainB-mainA)*.75,.22,null,'#177caf',Math.PI);
      brand.name='office-brand-upper-after-stairs-'+(d.n||d.u);
      collider(-d.w/2,0,-.08,d.w/2,2.48,.08);
     });
     const c=new THREE.Vector3(d.u,0,d.v).applyMatrix4(pose);
-    classroomDoors.push({number:d.n,brand:'BQFQ',x:c.x,z:c.z,width:d.w,level:3.74,wing:'upper-after-stairs',closed:true,open:false});
+    classroomDoors.push({number:d.n,brand:'TIMC',x:c.x,z:c.z,width:d.w,level:3.74,wing:'upper-after-stairs',closed:true,open:false});
     afterMark('afterStairClassroomDoor',d.u,d.v,d.w,.16,{number:d.n,closed:true,allFrost:!!d.allFrost,asymmetric:!!d.double});
    }
    for(const d of afterDoors)afterDoor(d);

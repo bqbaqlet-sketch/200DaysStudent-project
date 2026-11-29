@@ -1,0 +1,17 @@
+{
+  "sourceArchive": "pepe-backpack-roblox-ugc.zip",
+  "sourceSha256": "8b322b1a3c55a1f6d67e20ec8c0a95b50c434ffa25aabd5a236e4c3e2b86f265",
+  "vertices": 1287,
+  "triangles": 2030,
+  "dimensions": [
+    0.48611175367453885,
+    0.44,
+    0.4846331659408946
+  ],
+  "sourceNodes": [
+    "Pepe_Backpack",
+    "Shoulder_straps"
+  ],
+  "sourceTransformsApplied": true,
+  "textureSize": 1024
+}

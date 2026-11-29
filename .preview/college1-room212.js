@@ -41,7 +41,7 @@ function buildRoom212(doorWidth){
   box(left,height-.055,z-.055,right,height-.015,z+.055,white);
  }
  for(const x of [left+.035,right-.035])box(x-.035,height-.08,.15,x+.035,height-.015,depth,white);
- // A working door on the existing corridor opening, with the original BQFQ mark.
+ // A working door on the existing corridor opening, with the original TIMC mark.
  buildClassroomLeaf({number:'212',x:0,z:0,hingeX:halfDoor-.036,hingeZ:-.024,width:doorWidth-.072,height:2.435,
   frame:black,glazing:material(0x8fa5a7,null,{transparent:true,opacity:.40,depthWrite:false}),bands:white,brandName:'office-brand-upper-left-212'});
  const door=interactiveClassroomDoors.at(-1);door.name='Кабинет 212 · Информатика';

@@ -331,9 +331,9 @@ function buildCollegeEntranceInterior(){
    box(split-.025,.04,-.12,split+.025,2.39,-.07,p.iron);
    rod([split+.08,.98,-.145],[split+.08,1.18,-.145],.012,p.iron);rod([split+.08,1.07,-.145],[split+.19,1.07,-.145],.012,p.iron);
    label(number,0,2.55,-.125,.26,.14,'#bbaa70','#454934',Math.PI);
-   const brand=label('BQFQ',width*.12,1.59,-.126,width*.56,.22,null,'#217ab3',Math.PI);brand.name='office-brand-'+number;
+   const brand=label('TIMC',width*.12,1.59,-.126,width*.56,.22,null,'#217ab3',Math.PI);brand.name='office-brand-'+number;
   });const center=new THREE.Vector3(cx,0,cz).applyMatrix4(pose);
-  classroomDoors.push({number,brand:'BQFQ',x:center.x,z:center.z,width,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
+  classroomDoors.push({number,brand:'TIMC',x:center.x,z:center.z,width,facing:ry+Math.atan2(pose.elements[8],pose.elements[0])});
  }
  at(0,.8,0,()=>{officeDoor(-1.35,10.285,1.67,'109');officeDoor(2.08,10.285,1.48,'110')});
  at(-.6,.8,0,()=>{

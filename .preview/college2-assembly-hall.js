@@ -268,7 +268,7 @@
  const lecternTop=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-.11);
  stamp(boxGeo,trim,lecternX,stageY+1.025,lecternZ,.54,.07,.67,lecternTop);
  box(lecternX-.26,stageY+1.04,lecternZ-.34,lecternX-.21,stageY+1.16,lecternZ+.34,trim);
- sign(['BQFQ'],.28,.18,lecternX+.137,stageY+.74,lecternZ,Math.PI/2,{bg:'#eceee9',fg:'#286580',size:52});
+ sign(['TIMC'],.28,.18,lecternX+.137,stageY+.74,lecternZ,Math.PI/2,{bg:'#eceee9',fg:'#286580',size:52});
  box(-1.80,stageY+.70,-28.19,-.99,stageY+.75,-27.62,trim);
  for(const x of [-1.73,-1.08])for(const z of [-28.12,-27.69])box(x,stageY,z,x+.045,stageY+.70,z+.045,trim);
 

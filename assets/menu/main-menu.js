@@ -122,6 +122,9 @@ function createGameFrontEnd(){
   clockFrame=null;last=performance.now();resetInput();
  }
  function pause(){
+  window.gameWeather?.pause();
+  window.gamePhone?.close();
+  window.inventoryUI?.close();
   gameCalendar.close();
   clothingStore.close();
   if(phase!=='game')return;
@@ -129,6 +132,9 @@ function createGameFrontEnd(){
   if(!activeWorld.playground)activeWorld.pauseMedia?.();showPanel('pause','game');
  }
  function returnToMenu(){
+  window.gameWeather?.pause();
+  window.gamePhone?.close();
+  window.inventoryUI?.close(true);
   gameCalendar.close();
   clothingStore.close();
   if(!activeWorld.playground)activeWorld.pauseMedia?.();timeControls.close();gameAudio?.pause();momFamily.pause();stopMusic(true);enterMenu();
@@ -143,7 +149,9 @@ function createGameFrontEnd(){
   stopMusic(true);resetInput();timeControls.close();panel.hidden=true;currentPanel=null;intro.hidden=true;start.style.display='none';
   phase='launching';gameMode=mode;root.dataset.mode=mode;root.dataset.screen='chapter';
   irinaAttendance.reset();
+  window.gameWeather?.reset();
   momFamily.reset();
+  window.gamePhone?.reset();
   playerInventory.reset(mode);
   playerSprint.reset();
   clothingStore.reset();playerClothing.reset();playerAvatar.setOutfit('casual');
@@ -166,6 +174,7 @@ function createGameFrontEnd(){
  function storyStep(next){const previous=story.step;story.step=next;objectiveText.textContent=goals[next];dispatchEvent(new CustomEvent('game:story-step',{detail:{chapter:1,previous,current:next}}));}
  function updateStory(){
   if(!story)return;
+  if(irinaAttendance.blocked()){objectiveText.textContent='Сегодня занятия для тебя закрыты. Возвращайся завтра в школьной форме.';return;}
   objectiveText.textContent=goals[story.step];
   if(story.step==='dress'&&playerClothing.equipped==='uniform')storyStep('leave');
   if(story.step==='leave'&&currentLocation==='home')storyStep('bus');

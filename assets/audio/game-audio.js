@@ -1,4 +1,4 @@
-function getPlayerStepSurface(world,x,z,feet){
+function getPlayerStepSurfaceBase(world,x,z,feet){
  let kind=world.groundAt?'tile':'asphalt';
  let highest=-Infinity;
  for(const [left,near,right,far,height,surface] of world.stepSurfaces??[]){
@@ -8,6 +8,7 @@ function getPlayerStepSurface(world,x,z,feet){
  }
  return kind;
 }
+function getPlayerStepSurface(world,x,z,feet){const base=getPlayerStepSurfaceBase(world,x,z,feet);return window.gameWeather?.surface(world,x,z,feet,base)??base;}
 
 function createGameAudio(){
  const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
@@ -80,6 +81,7 @@ function createGameAudio(){
  function play(name,{volume=.5,position=null,range=12,rate=1,ui=false}={}){
   if(!context||context.state!=='running'||(!ui&&!isPlaying())||settings.sfxVolume===0)return false;
   const buffer=buffers.get(name);if(!buffer){load(name);return false;}
+  if(name==='shop-purchase-thanks')window.gameWeather?.audio.duck(buffer.duration);
   if(ui)master.gain.setTargetAtTime(1,context.currentTime,.01);
   const placement=spatial(position,range);if(placement.gain<.003)return false;
   if(voices.size>=24){const oldest=voices.values().next().value;voices.delete(oldest);try{oldest.stop();}catch{}}
@@ -141,7 +143,7 @@ function createGameAudio(){
  function steps(dt,running){
   const riding=busTransit?.aboard,ride=busTransit?.rider;
   const position=riding?ride.local:C.position;
-  const locked=fly||activeWorld.dining?.occupied||activeWorld.playground?.occupied||(riding&&(ride.seated||ride.motion));
+  const locked=fly||window.gameWeather?.falling||activeWorld.dining?.occupied||activeWorld.playground?.occupied||(riding&&(ride.seated||ride.motion));
   if(!previous||lastLocation!==currentLocation||locked){previous=position.clone();distance=0;return;}
   const moved=Math.hypot(position.x-previous.x,position.z-previous.z);previous.copy(position);
   if(moved>1.1){distance=0;return;}
@@ -159,7 +161,9 @@ function createGameAudio(){
    root.getWorldPosition(point);const distanceToPlayer=point.distanceTo(C.position);if(distanceToPlayer>9)continue;
    const old=actors.get(root),position=point.clone();actors.set(root,{position,distance:old?.distance||0});
    if(!old)continue;const moved=Math.hypot(position.x-old.position.x,position.z-old.position.z);
-   if(moved>0&&moved<.6){const entry=actors.get(root);entry.distance+=moved;if(entry.distance>.85){entry.distance%=.85;const outdoors=['college','home'].includes(currentLocation);if(footstep(outdoors?'street':'concrete',{volume:outdoors?.2:.26,position,range:9}))stats.npcSteps++;}}
+   if(moved>0&&moved<.6){const entry=actors.get(root);entry.distance+=moved;if(entry.distance>.85){entry.distance%=.85;const outdoors=['college','home'].includes(currentLocation),surface=outdoors?getPlayerStepSurface(world,point.x,point.z,point.y):'tile';
+    const played=['snow','water','ice'].includes(surface)?play('player_'+surface+'_walk_'+Math.floor(Math.random()*3),{volume:.2,position,range:9}):footstep(outdoors?'street':'concrete',{volume:outdoors?.2:.26,position,range:9});if(played)stats.npcSteps++;
+   }}
   }
  }
  function doorSounds(){
@@ -207,11 +211,15 @@ function createGameAudio(){
  function atmosphere(){
   const outdoor=['college','home'].includes(currentLocation),clock=gameTime.get(),day=clock.hour>=6&&clock.hour<21;
   if(outdoor){
-   loop('nature','nature',day?.30:.025,null,25,1,true);
+   const weather=window.gameWeather?.state;
+   loop('nature','nature',weather?.season==='winter'?.015:day?.30:.025,null,25,1,true);
+   if(weather?.type==='rain')loop('weather-rain','weather-rain',weather.intensity*(window.gameWeather?.sheltered?.07:.55),null,25,1,true);
+   if(weather?.type==='snow')loop('wind','snow-wind',.13,null,25,.8,true);
    loop('wind','wind',day?.09:.16,null,25,1,true);
    if(currentLocation==='college')loop('water','fountain',.32,{x:31.7,y:1,z:-25.1},20,1,true);
-   if(!day&&seconds-lastBird>4+Math.random()*3){lastBird=seconds;play('cricket',{volume:.11,position:{x:C.position.x+8,y:0,z:C.position.z-5},range:18,rate:.8+Math.random()*.4});}
+   if(!day&&weather?.season!=='winter'&&seconds-lastBird>4+Math.random()*3){lastBird=seconds;play('cricket',{volume:.11,position:{x:C.position.x+8,y:0,z:C.position.z-5},range:18,rate:.8+Math.random()*.4});}
   }else{
+   if(window.gameWeather?.state.type==='rain')loop('weather-rain','weather-rain-indoor',.055,null,25,.9,true);
    loop('room-tone','room-tone',currentLocation==='apartment'?.065:.10,null,25,currentLocation==='entrance4'?.85:1,true);
    // Life in the college: soft movement and chairs are local to occupied classrooms.
    if(['college1','college2'].includes(currentLocation)&&clock.hour>=7&&clock.hour<18){
@@ -254,6 +262,15 @@ function createGameAudio(){
    buffers.set(name,buffer);stats.decodedBytes+=data.byteLength;
   };
   makeNoise('air-brake',.75,.3,2);makeNoise('wind',4,.992);makeNoise('cricket',.6,.05,1);
+  makeNoise('weather-rain',5,.38);makeNoise('weather-fall',.35,.88,3);
+  for(const kind of ['snow','water','ice'])for(const mode of ['walk','run'])for(let index=0;index<3;index++){
+   const name=`player_${kind}_${mode}_${index}`,duration=mode==='run'?.19:.29,rate=22050,buffer=context.createBuffer(1,Math.floor(rate*duration),rate),data=buffer.getChannelData(0);let smooth=0,seed=1801+index*37;
+   for(let i=0;i<data.length;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/2147483648-1,t=i/data.length;smooth=smooth*.86+noise*.14;
+    const envelope=Math.sin(Math.PI*t)**.6*Math.exp(-t*(kind==='ice'?5:2.5));
+    data[i]=(kind==='snow'?noise*.36+smooth*.5:kind==='water'?smooth*.9+noise*.13+Math.sin(i*(.035+.15*t))*.14:noise*.17+smooth*.7)*envelope;
+   }buffers.set(name,buffer);stats.decodedBytes+=data.byteLength;
+  }
   const cricket=buffers.get('cricket').getChannelData(0);for(let i=0;i<cricket.length;i++)cricket[i]*=Math.sin(i*2*Math.PI*3400/22050)*Math.max(0,Math.sin(i*2*Math.PI*32/22050));
  }
  const unlockAndLoad=()=>{
