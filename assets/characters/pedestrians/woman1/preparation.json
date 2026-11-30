@@ -1,0 +1,22 @@
+{
+  "id": "woman1",
+  "height": 1.68,
+  "archive": "fcd3c08e-ae50-4bad-9016-2fee47adf759 (1).zip",
+  "motion": "female",
+  "speed": 1.08,
+  "stride": 1.22,
+  "source": "source/woman1/base_basic_pbr.glb",
+  "sha256": "b2323da8e5ea873db19cc5fca35f086089b271236421dc4d716ce209dfc5a352",
+  "triangles": 9129,
+  "vertices": 6492,
+  "joints": 15,
+  "elbow": [
+    1.2838,
+    -0.0158
+  ],
+  "wrist": [
+    1.2723,
+    -0.0058
+  ],
+  "packedBytes": 191108
+}

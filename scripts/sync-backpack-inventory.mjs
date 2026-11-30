@@ -36,8 +36,9 @@ embed('// BEGIN BACKPACK_INVENTORY','// END BACKPACK_INVENTORY',[
 ].join('\n'),'// BEGIN MAIN_MENU_RUNTIME');
 replace(" if(clothingStore.opened)return null;"," if(window.inventoryUI?.opened)return null;\n if(clothingStore.opened)return null;");
 replace(" if(['livingCabinet','pickupItem','readCalendar'].includes(target.action))"," if(['livingCabinet','pickupItem','readCalendar','equipBackpack'].includes(target.action))");
-replace("const iconType=target.action==='pickupItem'?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);",
- "const iconType=target.action==='equipBackpack'?'backpack':target.action==='pickupItem'?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);");
+const inventoryIcon="const iconType=target.action==='equipBackpack'?'backpack':['pickupItem','pickupMoney'].includes(target.action)?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);";
+html=html.replace("const iconType=target.action==='equipBackpack'?'backpack':target.action==='pickupItem'?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);",inventoryIcon);
+replace("const iconType=target.action==='pickupItem'?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);",inventoryIcon);
 replace("icon.innerHTML=iconType==='pickup'?",
  "icon.innerHTML=iconType==='backpack'?'<path d=\"M10 10V8a6 6 0 0 1 12 0v2M8 10h16l3 5v14H5V15zM9 21h14v8M9 15h14\"/>':iconType==='pickup'?");
 replace(" if(clothingStore.opened){playerSprint.update(0,false,false);clockFrame=null;R.render(activeWorld.scene,C);return;}",

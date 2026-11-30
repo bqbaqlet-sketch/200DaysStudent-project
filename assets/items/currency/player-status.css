@@ -1,0 +1,24 @@
+#hudPanel{gap:6px;max-width:calc(100vw - 172px - var(--sa) - env(safe-area-inset-right,0px));font-family:system-ui,sans-serif}
+#statusContext{display:flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:100%}
+#hud{padding:5px 9px;border:1px solid #d4dfdf24;border-radius:8px;background:#162c3bd9;color:#e8eff1;font-size:11px;font-weight:500;line-height:1.25;backdrop-filter:blur(10px)}
+#statusContext #weatherBadge{padding:5px 8px;border-radius:8px;background:#162c3baf;color:#d0dddf;font-size:10px;line-height:1.4}
+#playerStatusHUD{position:relative;display:flex;align-items:stretch;max-width:100%;border:1px solid #cbdcd532;border-radius:14px;background:linear-gradient(135deg,#152e3aee,#10232fe8);box-shadow:0 5px 20px #04131d26;backdrop-filter:blur(12px);color:#f3f3e9;isolation:isolate}
+#walletHUD{position:relative;display:flex;align-items:center;gap:9px;padding:9px 14px 9px 10px;min-width:104px;box-sizing:border-box}
+.statusGlyph{display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:10px;background:#cfc5a013;color:#ddc995}
+.statusGlyph svg{width:25px;height:25px}.moneyGlyph{color:#c3ddc6;background:#94b7a51a}
+.statusReading{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;line-height:1.15}
+.statusLabel{color:#a8c4be;font-size:9px;letter-spacing:.13em;font-weight:600}
+#moneyBalance{font-size:19px;line-height:1.15;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.moneyAmount{display:flex;gap:5px;align-items:baseline}.moneyUnit{font-size:9px;font-weight:550;color:#bdcfc5}
+#playerStatusHUD #gameClock{display:flex;align-items:center;gap:8px;min-height:52px;min-width:139px;max-width:none;flex-wrap:nowrap;pointer-events:auto;border:0;border-left:1px solid #d6d8bb24;border-radius:0 13px 13px 0;padding:8px 10px;background:transparent;color:#f3f3e9;line-height:1.15;box-shadow:none;opacity:1}
+#playerStatusHUD #gameClock[aria-hidden="true"]{display:none}
+#playerStatusHUD #gameClock:not(:disabled):hover{background:#bfd1bc13}
+#playerStatusHUD #gameClock:focus-visible{outline:2px solid #dac487;outline-offset:3px}
+#playerStatusHUD #clockTime{font-size:18px;font-weight:650;letter-spacing:.02em}#playerStatusHUD #clockPhase{color:#b1c3c9;font-size:9px;white-space:nowrap}
+#playerStatusHUD .clockAction{margin-left:auto;font-size:13px;color:#b4c7cd;opacity:.7}
+#moneyGain{position:absolute;right:8px;top:-12px;border:1px solid #a6d4b94a;border-radius:8px;background:#254c40;color:#c5f1d3;padding:3px 7px;font-size:12px;font-weight:700;box-shadow:0 3px 10px #06181030;pointer-events:none}
+#moneyGain[hidden]{display:none}.moneyReceived .moneyGlyph{animation:cashPulse 1.2s ease-out}
+@keyframes cashPulse{0%{box-shadow:0 0 0 0 #aad5b975;background:#a9d1b947}100%{box-shadow:0 0 0 10px #aad5b900}}
+#inventoryWatchToggle{display:block;min-height:44px;margin-top:8px;padding:8px 15px;border:1px solid #b6c9c250;border-radius:9px;background:#294c4a;color:#f1f4e9;font:600 13px system-ui;cursor:pointer;touch-action:manipulation}
+@media(max-height:450px){#hudPanel{gap:5px;left:calc(10px + var(--sa));top:calc(8px + var(--st))}#statusContext{gap:4px}#hud{font-size:10px;padding:4px 7px}#statusContext #weatherBadge{font-size:9px;padding:4px 6px}#walletHUD{padding:7px 10px 7px 8px;gap:7px;min-width:93px}.statusGlyph{width:28px;height:28px;flex-basis:28px;border-radius:8px}.statusGlyph svg{width:22px;height:22px}#playerStatusHUD #gameClock{min-height:44px;min-width:126px;padding:6px 8px;gap:7px}#moneyBalance{font-size:17px}#playerStatusHUD #clockTime{font-size:16px}.statusLabel{font-size:8px}#playerStatusHUD #clockPhase{font-size:8px}#playerStatusHUD{border-radius:12px}}
+@media(prefers-reduced-motion:reduce){.moneyReceived .moneyGlyph{animation:none}}

@@ -154,7 +154,7 @@ function createGameFrontEnd(){
   window.gamePhone?.reset();
   playerInventory.reset(mode);
   playerSprint.reset();
-  clothingStore.reset();playerClothing.reset();playerAvatar.setOutfit('casual');
+  clothingStore.reset();window.gameCash?.reset();playerClothing.reset();playerAvatar.setOutfit('casual');
   locations.apartment?.wardrobe.refreshClothes();
   resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
   gameTime.set(1,mode==='story'?6:7,mode==='story'?55:30);

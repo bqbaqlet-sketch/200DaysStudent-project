@@ -1,0 +1,22 @@
+{
+  "id": "man",
+  "height": 1.82,
+  "archive": "5d6252e5-5a70-44d8-966c-2d841aeea0b9.zip",
+  "motion": "natural",
+  "speed": 1.22,
+  "stride": 1.35,
+  "source": "source/man/base_basic_pbr.glb",
+  "sha256": "d6e7a674228e66f7419b0f495f860501bac5a575e51fdfaebe5a5ef983f80212",
+  "triangles": 8562,
+  "vertices": 5446,
+  "joints": 15,
+  "elbow": [
+    1.2037,
+    -0.0425
+  ],
+  "wrist": [
+    1.0209,
+    -0.0108
+  ],
+  "packedBytes": 165740
+}

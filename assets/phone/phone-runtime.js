@@ -39,7 +39,7 @@ function createGamePhone(){
   text('.phoneClock',time());text('.phoneDate',gameDate().label);bind('[data-app]',button=>show(button.dataset.app));
  }
  function bank(){
-  content.innerHTML='<div class="phonePage"><div class="phoneBankCard"><div class="phoneBankBrand">Б-Банк</div><small>Мой счёт</small><div class="phoneBankBalance"></div><span class="phoneBankCurrency">$TIKK</span></div><h3>История операций</h3><div class="phoneBankNote">Начисления, переводы и история операций появятся по сюжету.</div></div>';
+  content.innerHTML='<div class="phonePage"><div class="phoneBankCard"><div class="phoneBankBrand">Б-Банк</div><small>Онлайн-счёт</small><div class="phoneBankBalance"></div><span class="phoneBankCurrency">$TIKK</span></div><h3>История операций</h3><div class="phoneBankNote">Начисления, переводы и история операций появятся по сюжету.</div></div>';
   text('.phoneBankBalance',TIKK_FORMAT.format(clothingStore.balance));
  }
  function calls(){
@@ -109,6 +109,7 @@ function createGamePhone(){
  }
  function close(){
   if(!opened)return;opened=false;panel.hidden=true;gesture=null;document.documentElement.classList.remove('phoneOpen');
+  playerInventory.updateClock();
   document.getElementById('phoneLauncher').setAttribute('aria-expanded','false');resetInput();clockFrame=null;last=performance.now();updateInteraction(performance.now());
   if(previousFocus?.isConnected&&previousFocus.getClientRects().length)previousFocus.focus({preventScroll:true});
  }
@@ -116,6 +117,7 @@ function createGamePhone(){
   if(opened||frontEnd?.phase!=='game'||document.hidden||sw<sh||renderingRecovery.blocked||clothingStore.opened||gameCalendar.opened||timeControls.opened)return false;
   inventoryUI.close();previousFocus=document.activeElement;resetInput();cancelInteraction();closeDoorChoices();gameAudio?.pause();momFamily.pause();if(!activeWorld.playground)activeWorld.pauseMedia?.();
   opened=true;panel.hidden=false;document.documentElement.classList.add('phoneOpen');document.getElementById('phoneLauncher').setAttribute('aria-expanded','true');clockFrame=null;
+  playerInventory.updateClock();
   panel.querySelector('#phoneStatusTime').textContent=time();show('home');updateInteraction(performance.now());panel.querySelector('#phoneClose').focus({preventScroll:true});return true;
  }
  press(panel.querySelector('#phoneClose'),close);
@@ -134,6 +136,7 @@ function createGamePhone(){
  },true);
  addEventListener('keyup',event=>{if(opened&&!renderingRecovery.blocked)event.stopImmediatePropagation();},true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)close();});
+ addEventListener('game:timechange',()=>{if(opened){panel.querySelector('#phoneStatusTime').textContent=time();if(app==='home'){text('.phoneClock',time());text('.phoneDate',gameDate().label);}}});
  return {
   open,close,show,capture,
   render(now){if(!opened)return;if(app==='camera'){const view=content.querySelector('canvas');if(view)camera.preview(view,now);}R.render(activeWorld.scene,C);},

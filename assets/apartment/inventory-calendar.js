@@ -6,12 +6,12 @@ function createPlayerInventory(){
   ['intercomKey',{name:'Домофонный ключ',description:'Открывает дверь четвёртого подъезда.',icon:'key'}],
   ['watch',{name:'Часы',description:'Показывают игровое время.',icon:'watch'}]
  ]);
- let equipped=false;
+ let equipped=false,watchWorn=false;
  const carried=()=>equipped?[...pockets,...backpackStorage]:[...pockets];
  const has=id=>id==='backpack'?equipped:carried().includes(id);
  const owns=id=>id==='backpack'||pockets.includes(id)||backpackStorage.includes(id);
  function updateClock(){
-  const button=document.getElementById('gameClock'),time=document.getElementById('clockTime'),known=has('watch');
+  const button=document.getElementById('gameClock'),time=document.getElementById('clockTime'),known=(watchWorn&&has('watch'))||!!window.gamePhone?.opened;
   button.style.display=known?'':'none';button.setAttribute('aria-hidden',String(!known));
   const state=gameTime.get();
   time.textContent=known?String(state.hour).padStart(2,'0')+':'+String(state.minute).padStart(2,'0'):'';
@@ -24,6 +24,9 @@ function createPlayerInventory(){
  function locationFor(index){return index<5?[pockets,index]:[backpackStorage,index-5];}
  return {
   has,owns,updateClock,
+  get watchEquipped(){return watchWorn&&has('watch');},
+  equipWatch(){if(!has('watch')||watchWorn)return false;watchWorn=true;refresh();return true;},
+  unequipWatch(){if(!watchWorn)return false;watchWorn=false;refresh();return true;},
   get items(){return carried().filter(Boolean);},get slots(){return carried();},
   get capacity(){return equipped?20:5;},get backpackEquipped(){return equipped;},
   get storedItems(){return equipped?[]:backpackStorage.filter(Boolean);},
@@ -36,7 +39,7 @@ function createPlayerInventory(){
   collect(id){
    if(!definitions.has(id)||owns(id))return false;
    const index=carried().indexOf(null);if(index<0)return false;
-   const [array,slot]=locationFor(index);array[slot]=id;refresh();dispatchEvent(new CustomEvent('game:item-collected',{detail:{id}}));return true;
+   const [array,slot]=locationFor(index);array[slot]=id;if(id==='watch')watchWorn=true;refresh();dispatchEvent(new CustomEvent('game:item-collected',{detail:{id}}));return true;
   },
   move(from,to){
    const limit=equipped?20:5;
@@ -47,8 +50,8 @@ function createPlayerInventory(){
   equipBackpack(){if(equipped||currentLocation!=='apartment')return false;equipped=true;refresh();return true;},
   unequipBackpack(){if(!equipped||currentLocation!=='apartment')return false;equipped=false;refresh();return true;},
   reset(mode='story'){
-   equipped=false;pockets.fill(null);backpackStorage.fill(null);
-   if(mode==='tester'){pockets[0]='intercomKey';pockets[1]='watch';}
+   equipped=false;watchWorn=false;pockets.fill(null);backpackStorage.fill(null);
+   if(mode==='tester'){pockets[0]='intercomKey';pockets[1]='watch';watchWorn=true;}
    refresh(true);locations.apartment?.livingRoom?.reset();gameCalendar.close();
   }
  };

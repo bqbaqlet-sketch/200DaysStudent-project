@@ -119,7 +119,13 @@
     "test:phone": "node .preview/check-phone.cjs",
     "test:dress-code": "node .preview/check-irina-dress-code.cjs",
     "sync:weather": "node scripts/sync-weather.mjs",
-    "test:weather": "node .preview/check-season-model.cjs && node .preview/check-weather.cjs"
+    "test:weather": "node .preview/check-season-model.cjs && node .preview/check-weather.cjs",
+    "prepare:pedestrians": "node scripts/prepare-pedestrians.mjs && node scripts/sync-pedestrians.mjs",
+    "sync:pedestrians": "node scripts/sync-pedestrians.mjs",
+    "test:pedestrians": "node .preview/check-pedestrians.cjs",
+    "prepare:currency": "node scripts/prepare-currency.mjs && node scripts/sync-currency.mjs",
+    "sync:currency": "node scripts/sync-currency.mjs",
+    "test:currency": "node .preview/check-currency.cjs"
   },
   "engines": {
     "node": ">=20"

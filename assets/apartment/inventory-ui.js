@@ -63,7 +63,9 @@ function createInventoryInterface(){
    button.addEventListener('drop',event=>{event.preventDefault();event.stopPropagation();const from=Number(event.dataTransfer.getData('application/x-student-inventory'));selected=null;if(event.dataTransfer.types.includes('application/x-student-inventory'))playerInventory.move(from,index);});
    slots.append(button);
   });
-  if(selected!==null){const item=playerInventory.describe(data[selected]);help.textContent=item.name+' · Выберите ячейку для перемещения.';}
+  if(selected!==null){const item=playerInventory.describe(data[selected]);help.textContent=item.name+' · Выберите ячейку для перемещения.';
+   if(item.id==='watch'){const toggle=document.createElement('button');toggle.id='inventoryWatchToggle';toggle.type='button';toggle.textContent=playerInventory.watchEquipped?'Снять часы':'Надеть часы';press(toggle,()=>{if(playerInventory.watchEquipped)playerInventory.unequipWatch();else playerInventory.equipWatch();slots.querySelector('[data-inventory-slot="'+selected+'"]')?.focus();});help.append(toggle);}
+  }
   else help.textContent=equipped?'Последние 15 ячеек останутся в рюкзаке, если его снять.':'Нажмите на предмет, затем на ячейку, чтобы переместить его.';
  }
  function close(collapse=false){

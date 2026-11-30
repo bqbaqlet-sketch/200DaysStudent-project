@@ -1,0 +1,14 @@
+{
+  "sourceArchive": "e46ea0b2-f27e-4e7c-a2a5-68123426f00d.zip",
+  "sourceSha256": "d9728198bd91249aa879b4d529c2c02ae9b8510a5343c5f69e6fcab46f621ddb",
+  "vertices": 27126,
+  "triangles": 9042,
+  "dimensions": [
+    0.28,
+    0.021288147431401866,
+    0.14199249674966188
+  ],
+  "faceUpAxis": "z",
+  "textureColorSize": 1536,
+  "denomination": 100
+}

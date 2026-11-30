@@ -1,0 +1,22 @@
+{
+  "id": "woman2",
+  "height": 1.72,
+  "archive": "f0c00959-4b1c-40fc-a01f-4d0f68377406.zip",
+  "motion": "walk",
+  "speed": 1.18,
+  "stride": 1.18,
+  "source": "source/woman2/base.fbx",
+  "sha256": "4f74db183eb2ab3fe320394d20086a8efde3b276c25f1f0ced0b3ab7fce8fec2",
+  "triangles": 8546,
+  "vertices": 25638,
+  "joints": 15,
+  "elbow": [
+    1.3061,
+    -0.056
+  ],
+  "wrist": [
+    1.305,
+    -0.0356
+  ],
+  "packedBytes": 589676
+}

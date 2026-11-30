@@ -1,0 +1,22 @@
+{
+  "id": "grandpa",
+  "height": 1.74,
+  "archive": "358b7267-bc41-409e-ad9d-64b1de68421b.zip",
+  "motion": "grandpa",
+  "speed": 0.78,
+  "stride": 2.34,
+  "source": "source/grandpa/base.fbx",
+  "sha256": "57e1c25a74a508c85ee7aebebc585989e15e178d08b896a2dfa374ce87648367",
+  "triangles": 9192,
+  "vertices": 27576,
+  "joints": 15,
+  "elbow": [
+    1.3023,
+    -0.0841
+  ],
+  "wrist": [
+    1.2805,
+    -0.0609
+  ],
+  "packedBytes": 634248
+}
