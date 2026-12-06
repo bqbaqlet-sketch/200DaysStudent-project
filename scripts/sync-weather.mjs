@@ -3,9 +3,10 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {synchronizePhone} from './lib/embed-phone.mjs';
+import {synchronizeOutdoorSurfaces} from './lib/embed-outdoor-surfaces.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),file=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.html')));
 const original=fs.readFileSync(file,'utf8'),nl=original.includes('\r\n')?'\r\n':'\n',normalize=value=>value.replace(/\r?\n/g,nl);
-const read=name=>fs.readFileSync(path.join(root,name),'utf8').trim();let html=original;
+const read=name=>fs.readFileSync(path.join(root,name),'utf8').trim();let html=synchronizeOutdoorSurfaces(original,root,nl);
 function replace(from,to){from=normalize(from);to=normalize(to);if(html.includes(to))return;if(html.split(from).length!==2)throw Error('Missing or ambiguous seasonal hook: '+from.slice(0,100));html=html.replace(from,()=>to);}
 function embed(begin,end,content,anchor){const block=normalize([begin,content,end].join('\n')),a=html.indexOf(begin);if(a<0){replace(anchor,block+nl+anchor);return;}const b=html.indexOf(end,a);if(b<a)throw Error('Missing '+end);html=html.slice(0,a)+block+html.slice(b+end.length);}
 embed('/* BEGIN SEASON_WEATHER_STYLE */','/* END SEASON_WEATHER_STYLE */',read('assets/weather/weather.css'),'</style>');

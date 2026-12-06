@@ -1,6 +1,6 @@
 function buildHomeLocation(){
  const scene=new THREE.Scene(),colliders=[],trees=[],benches=[],walkSurfaces=[],streetLamps=[],stepSurfaces=[];
- let clothingSeller=null,clothingShop=null;
+ let clothingSeller=null,clothingShop=null;const entranceDoors=[];
  scene.background=new THREE.Color(0xbad3e8);scene.fog=new THREE.Fog(0xbad3e8,72,185);
  scene.add(new THREE.HemisphereLight(0xfff6e8,0x89917b,.9));
  const light=new THREE.DirectionalLight(0xffe8c6,.7);light.position.set(-35,45,30);scene.add(light);
@@ -180,11 +180,13 @@ function buildHomeLocation(){
  centers.forEach((cx,i)=>{
   box(cx-2.9,0,.16,cx+2.9,.09,7.2,p.path);
   box(cx-1.13,.12,.12,cx+1.13,2.62,.36,p.shadow);
-  box(cx-.98,.14,.37,cx+.98,2.48,.41,p.door);
+  const entranceLeaf=playground.moving('yard-entrance-door-'+(i+1),[cx-.98,.14,.37],()=>{
+   box(cx-.98,.14,.37,cx+.98,2.48,.41,p.door);
+   box(cx-.96,.16,.42,cx-.41,2.43,.45,p.metal);
+   box(cx-.02,.15,.42,cx+.02,2.45,.47,p.shadow);
+   box(cx+.65,1.01,.46,cx+.7,1.4,.53,p.gray);
+  });entranceDoors.push({entry:i+1,x:cx,root:entranceLeaf.group,open:0});
   colliders.push([cx-1.15,.12,cx+1.15,.52]);
-  box(cx-.96,.16,.42,cx-.41,2.43,.45,p.metal);
-  box(cx-.02,.15,.42,cx+.02,2.45,.47,p.shadow);
-  box(cx+.65,1.01,.46,cx+.7,1.4,.53,p.gray);
   box(cx-1.17,1.15,.32,cx-1.04,1.55,.39,p.base);
   for(let j=0;j<4;j++)box(cx-1.16,1.2+j*.07,.4,cx-1.13,1.23+j*.07,.42,p.white);
   for(const dx of [-1.52,1.52])box(cx+dx-.045,0,2.17,cx+dx+.045,2.8,2.26,p.metal,true);
@@ -1701,5 +1703,5 @@ function buildHomeLocation(){
   dynamicHit:(x,z,feet=0)=>Math.hypot(x-merryX,z-merryZ)<wheelRadius+.376||playground.blocks(x,z,feet)||Boolean(clothingSeller?.blocks(x,z,feet)),
   flyHit:(x,_y,z)=>!contains(x,z)&&!(x>=marketGate.x&&x<=farWalk+1.8&&z>=-32&&z<=marketSouth),
   spawn:[29.6,1.7,7.8],yaw:Math.PI,pitch:-.025,state:null};
- playground.setWorld(world);scene.userData.interactivePlayground=playground.units.map(({id,kind})=>({id,kind}));return world;
+ world.entranceDoors=entranceDoors;playground.setWorld(world);scene.userData.interactivePlayground=playground.units.map(({id,kind})=>({id,kind}));return world;
 }

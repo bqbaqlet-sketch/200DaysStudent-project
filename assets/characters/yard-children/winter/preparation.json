@@ -1,0 +1,20 @@
+{
+  "id": "winter",
+  "height": 1.22,
+  "archive": "c19f564e-0513-4348-818d-ba04d5d579e0.zip",
+  "activity": "snowman",
+  "sha256": "30d4e0e57baabc8f4eb6df9e64d8a194b76a9093d550d8abcaa741c4ed8d0119",
+  "vertices": 5606,
+  "triangles": 9118,
+  "hipY": 0.4633324281784094,
+  "shoulderY": 0.7239569190287647,
+  "neckY": 0.812956919028765,
+  "armElbow": [
+    0.700732961348731,
+    -0.007010924194571996
+  ],
+  "armWrist": [
+    0.6864275627580063,
+    0.01963799470377922
+  ]
+}

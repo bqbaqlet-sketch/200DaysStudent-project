@@ -16,4 +16,8 @@ function browserOptions() {
 async function startTester(page) {
   await page.evaluate(() => mainMenu.start('tester'));
 }
-module.exports = { browserOptions, startTester };
+function withoutRendering(source) {
+  // r128 installs render on each renderer instance, not on its prototype.
+  return source+'\n{const OriginalRenderer=THREE.WebGLRenderer;THREE.WebGLRenderer=class extends OriginalRenderer{constructor(...args){super(...args);this.nativeRender=this.render;this.render=function(){};}};}';
+}
+module.exports = { browserOptions, startTester, withoutRendering };

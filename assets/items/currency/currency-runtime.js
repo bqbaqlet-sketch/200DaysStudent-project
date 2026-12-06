@@ -1,4 +1,4 @@
-const TIKK_DROP_RULES=Object.freeze({amount:100,probability:.001,walkingMeters:10,observerRange:28,maxPerWorld:8});
+const TIKK_DROP_RULES=Object.freeze({amount:100,probability:.15,walkingMeters:10,observerRange:28,maxPerWorld:8});
 function createMoneyPickups(){
  const worlds=new Map(),projected=new THREE.Vector3(),ray=new THREE.Ray(),box=new THREE.Box3(),intersection=new THREE.Vector3();
  let walkers=new WeakMap(),resources=null,serial=0;

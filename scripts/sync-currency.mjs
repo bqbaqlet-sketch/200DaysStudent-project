@@ -20,5 +20,5 @@ replace('function completeInteraction(target){',"function completeInteraction(ta
 replace(' if(activeWorld.update)activeWorld.update(dt,{x:C.position.x,z:C.position.z,feet:feetY});',' if(activeWorld.update)activeWorld.update(dt,{x:C.position.x,z:C.position.z,feet:feetY});\n window.gameMoney?.update(dt);');
 for(const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))if(script[1].trim())new vm.Script(script[1]);
 if(html!==original){const temporary=file+'.currency.tmp';fs.writeFileSync(temporary,html);for(let n=0;;n++){try{fs.renameSync(temporary,file);break;}catch(error){if(n===10)throw error;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,150);}}}
-const index=path.join(root,'index.html');fs.writeFileSync(index,fs.readFileSync(index,'utf8').replace(/20261130-[a-z-]+/g,'20261130-public-sidewalks'));
+const index=path.join(root,'index.html');fs.writeFileSync(index,fs.readFileSync(index,'utf8').replace(/\?v=\d{8}-[a-z-]+/g,'?v=20261207-surface-contact'));
 console.log('Synchronized rare cash pickups, separate cash wallet, watch gating and compact player HUD.');

@@ -1,0 +1,21 @@
+{
+  "id": "child2",
+  "height": 1.22,
+  "neck": 0.8,
+  "archive": "c4f2c8ba-efed-4218-bfef-2471ba62247e.zip",
+  "activity": "ball",
+  "sha256": "c14ffb30b6a7e06d62ba5a78e6669c678035f912af1bd3bc2092aa378ec54026",
+  "vertices": 5499,
+  "triangles": 8576,
+  "hipY": 0.4640869509207322,
+  "shoulderY": 0.7251358608136441,
+  "neckY": 0.8,
+  "armElbow": [
+    0.7039493822465753,
+    -0.015176531492207625
+  ],
+  "armWrist": [
+    0.7079879770868301,
+    -0.002838605147260616
+  ]
+}

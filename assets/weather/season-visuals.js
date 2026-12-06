@@ -3,7 +3,7 @@ function createSeasonVisuals(world,id){
  const root=new THREE.Group();root.name='seasonal-world';root.userData.weather=true;
  const refs=id==='college'?{ground:[m.grass,m.asph,m.field],grass:[m.grass,m.field],evergreen:[m.leaf],deciduous:[]}:world.seasonalMaterials;
  const ground=new Set(refs?.ground||[]),deciduous=new Set(refs?.deciduous||[]),evergreen=new Set(refs?.evergreen||[]);
- const originals=new Map(),materials=[],leaves=[],shelters=[],caps=[],groundPlanes=[],point=new THREE.Vector3(),size=new THREE.Vector3(),box=new THREE.Box3(),matrix=new THREE.Matrix4(),local=new THREE.Matrix4(),dummy=new THREE.Object3D(),sampleColor=new THREE.Color();
+ const originals=new Map(),materials=[],leaves=[],shelters=[],caps=[],point=new THREE.Vector3(),size=new THREE.Vector3(),box=new THREE.Box3(),matrix=new THREE.Matrix4(),local=new THREE.Matrix4(),dummy=new THREE.Object3D(),sampleColor=new THREE.Color(),support=createOutdoorSurfaceSampler(world,id);
  world.scene.updateMatrixWorld(true);const objects=[];world.scene.traverse(object=>{if(object.isMesh&&!object.isSkinnedMesh&&!object.userData.weather)objects.push(object);});
  function materialFor(original,kind){
   if(originals.has(original))return originals.get(original);
@@ -43,7 +43,7 @@ function createSeasonVisuals(world,id){
   for(let i=0;i<instances;i++){
    if(object.isInstancedMesh){object.getMatrixAt(i,local);matrix.multiplyMatrices(object.matrixWorld,local);}else matrix.copy(object.matrixWorld);
    box.copy(object.geometry.boundingBox).applyMatrix4(matrix);box.getSize(size);box.getCenter(point);
-   if(size.x>.8&&size.z>.8&&size.y<.55&&box.max.y<.7&&box.min.y>-.4){flatGround++;groundPlanes.push([box.min.x,box.min.z,box.max.x,box.max.z,box.max.y]);}
+   if(size.x>.8&&size.z>.8&&size.y<.55&&box.max.y<.7&&box.min.y>-.4)flatGround++;
    if(size.x>1.2&&size.z>1.2&&size.y<.7&&box.max.y>2.4){
     shelters.push([box.min.x,box.min.z,box.max.x,box.max.z,box.max.y]);
     if(caps.length<140)caps.push({x:point.x,z:point.z,y:box.max.y+.016,w:size.x,d:size.z});
@@ -57,7 +57,7 @@ function createSeasonVisuals(world,id){
  const roofSnow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),snowMaterial,caps.length);
  caps.forEach((cap,index)=>{dummy.position.set(cap.x,cap.y,cap.z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(cap.w,cap.d,1);dummy.updateMatrix();roofSnow.setMatrixAt(index,dummy.matrix);});roofSnow.frustumCulled=false;root.add(roofSnow);
  function sheltered(x,z,y=1.7){return shelters.some(([a,b,c,d,top])=>x>a&&x<c&&z>b&&z<d&&y<top+.05);}
- function terrain(x,z){let height=world.walkGroundAt?.(x,z,null,0)??0;for(const [a,b,c,d,top]of groundPlanes)if(x>=a&&x<=c&&z>=b&&z<=d)height=Math.max(height,top);return height;}
+ function terrain(x,z){return support.sample(x,z).height;}
  function clearSite(x,z,margin=.55){
   if(!world.contains(x,z)||sheltered(x,z))return false;
   if(world.dynamicHit?.(x,z,0))return false;
@@ -74,18 +74,43 @@ function createSeasonVisuals(world,id){
  const ice=sites.slice(32,48).map((p,i)=>({...p,rx:.85+seasonHash(i+130)*.9,rz:.65+seasonHash(i+390)*.8}));
  const waterMaterial=new THREE.MeshPhongMaterial({color:0x688c9d,transparent:true,opacity:.5,shininess:145,specular:0xb9dfeb,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
  const iceMaterial=new THREE.MeshPhongMaterial({color:0xa1d6df,transparent:true,opacity:.76,shininess:180,specular:0xf3ffff,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});
- function patches(points,material,height){const mesh=new THREE.InstancedMesh(new THREE.CircleGeometry(1,16),material,points.length);points.forEach((p,i)=>{dummy.position.set(p.x,p.y+height,p.z);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(p.rx,p.rz,1);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.frustumCulled=false;root.add(mesh);return mesh;}
- const waterMesh=patches(puddles,waterMaterial,.016),iceMesh=patches(ice,iceMaterial,.023);
+ function patches(points,material,height,name){
+  const vertices=[],indices=[],rings=6,sectors=32;
+  for(const p of points){
+   const base=vertices.length/3,levels=[];
+   function vertex(x,z){const y=terrain(x,z);levels.push(y);vertices.push(x,y+height,z);}
+   vertex(p.x,p.z);
+   for(let ring=1;ring<=rings;ring++)for(let sector=0;sector<sectors;sector++){const angle=sector*Math.PI*2/sectors;vertex(p.x+Math.cos(angle)*p.rx*ring/rings,p.z+Math.sin(angle)*p.rz*ring/rings);}
+   function triangle(a,b,c){
+    if(Math.max(levels[a],levels[b],levels[c])-Math.min(levels[a],levels[b],levels[c])>=.035)return;
+    const x=(vertices[(base+a)*3]+vertices[(base+b)*3]+vertices[(base+c)*3])/3,z=(vertices[(base+a)*3+2]+vertices[(base+b)*3+2]+vertices[(base+c)*3+2])/3;
+    if(terrain(x,z)>(levels[a]+levels[b]+levels[c])/3+.003)return;
+    indices.push(base+a,base+b,base+c);
+   }
+   for(let sector=0;sector<sectors;sector++)triangle(0,1+(sector+1)%sectors,1+sector);
+   for(let ring=1;ring<rings;ring++)for(let sector=0;sector<sectors;sector++){
+    const a=1+(ring-1)*sectors+sector,b=1+(ring-1)*sectors+(sector+1)%sectors,c=a+sectors,d=b+sectors;triangle(a,b,c);triangle(b,d,c);
+   }
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  material.side=THREE.DoubleSide;material.polygonOffsetUnits=-2;
+  const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.frustumCulled=false;mesh.renderOrder=name==='season-water'?2:3;root.add(mesh);return mesh;
+ }
+ const waterMesh=patches(puddles,waterMaterial,.009,'season-water'),iceMesh=patches(ice,iceMaterial,.014,'season-ice');
  // Each material/geometry is one instanced draw call for the seasonal props.
  const batches=new Map(),solids=[];
  const geometries={ball:new THREE.SphereGeometry(1,12,8),cone:new THREE.ConeGeometry(1,1,10),box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(1,1,1,12)};
  const propMaterials={snow:new THREE.MeshLambertMaterial({color:0xeaf4fa}),dark:new THREE.MeshLambertMaterial({color:0x27313a}),orange:new THREE.MeshLambertMaterial({color:0xed8d35}),fir:new THREE.MeshLambertMaterial({color:0x234c3b}),trunk:new THREE.MeshLambertMaterial({color:0x655044}),red:new THREE.MeshLambertMaterial({color:0xb94244}),gold:new THREE.MeshPhongMaterial({color:0xe4b85b,emissive:0x6e4712,shininess:60}),light:new THREE.MeshBasicMaterial({color:0xffe5aa}),flower:new THREE.MeshLambertMaterial({color:0xe6a4b6}),stem:new THREE.MeshLambertMaterial({color:0x507b37}),leaf:new THREE.MeshLambertMaterial({color:0xb4803d})};
+ let snowmanBuild=null;
  function part(geometry,material,x,y,z,sx,sy,sz,kind,index,rz=0,rx=0){
   const key=geometry+':'+material;if(!batches.has(key))batches.set(key,{geometry:geometries[geometry],material:propMaterials[material],parts:[]});
-  dummy.position.set(x,y,z);dummy.rotation.set(rx,0,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();batches.get(key).parts.push({matrix:dummy.matrix.clone(),kind,index});
+  const site=kind==='snowman'&&id==='home'&&index===0?propSites[0]:null;
+  if(site){x=site.x+(x-site.x)*.78;y=site.y+(y-site.y)*.78;z=site.z+(z-site.z)*.78;sx*=.78;sy*=.78;sz*=.78;}
+  dummy.position.set(x,y,z);dummy.rotation.set(rx,0,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();batches.get(key).parts.push({matrix:dummy.matrix.clone(),kind,index,layer:site?(geometry==='ball'&&material==='snow'?(sy>.30?0:sy>.20?1:2):3):-1});
  }
  const propSites=sites.filter(p=>getPlayerStepSurfaceBase(world,p.x,p.z,p.y)==='grass').slice(0,12);
  if(propSites.length<8)for(const p of sites.slice(48))if(!propSites.includes(p))propSites.push(p);
+ if(id==='home'){const p=[[24,46],[17,46],[29,46],[22,48]].find(([x,z])=>clearSite(x,z,.8));if(p)propSites[0]={x:p[0],z:p[1],y:terrain(...p)};}
  propSites.slice(0,5).forEach((p,index)=>{
   part('ball','snow',p.x,p.y+.40,p.z,.42,.43,.42,'snowman',index);part('ball','snow',p.x,p.y+.94,p.z,.30,.32,.30,'snowman',index);part('ball','snow',p.x,p.y+1.36,p.z,.22,.23,.22,'snowman',index);
   for(const side of [-1,1])part('ball','dark',p.x+side*.075,p.y+1.41,p.z+.204,.025,.025,.025,'snowman',index);
@@ -149,10 +174,11 @@ function createSeasonVisuals(world,id){
   iceMesh.visible=next.ice>.01;iceMaterial.opacity=next.ice*.68;
   for(const batch of batches.values()){
    batch.parts.forEach((part,index)=>{
-    const visibility=part.kind==='snowman'?Math.max(0,Math.min(1,next.snowmen*5-part.index)):part.kind==='holiday'?Math.max(0,Math.min(1,next.holiday*8-part.index)):part.kind==='flower'?next.flowers:next.season==='autumn'?Math.min(1,next.progress*1.5):0;
+    const controlled=part.layer>=0&&snowmanBuild!==null,ranges=[[0,.32],[.32,.60],[.60,.80],[.80,1]],range=ranges[part.layer];
+    const visibility=controlled?(next.season==='winter'?Math.min(1,next.snowCover*3)*THREE.MathUtils.clamp((snowmanBuild-range[0])/(range[1]-range[0]),0,1):0):part.kind==='snowman'?Math.max(0,Math.min(1,next.snowmen*5-part.index)):part.kind==='holiday'?Math.max(0,Math.min(1,next.holiday*8-part.index)):part.kind==='flower'?next.flowers:next.season==='autumn'?Math.min(1,next.progress*1.5):0;
     matrix.copy(part.matrix);matrix.decompose(dummy.position,dummy.quaternion,dummy.scale);
     const origin=part.kind==='snowman'?propSites[part.index]:part.kind==='holiday'?propSites[part.index+4]:sites[part.index];
-    if(origin){point.set(origin.x,origin.y,origin.z);dummy.position.sub(point).multiplyScalar(visibility).add(point);}
+    if(origin){point.set(origin.x,origin.y,origin.z);if(controlled){point.y=part.layer===0?origin.y:part.layer===1?origin.y+.62*.78:part.layer===2?origin.y+1.13*.78:dummy.position.y;}dummy.position.sub(point).multiplyScalar(visibility).add(point);}
     dummy.scale.multiplyScalar(visibility);dummy.updateMatrix();batch.mesh.setMatrixAt(index,dummy.matrix);
    });batch.mesh.instanceMatrix.needsUpdate=true;
   }
@@ -174,14 +200,16 @@ function createSeasonVisuals(world,id){
  }
  function surface(x,z,feet,base){
   if(!state||feet>.7||sheltered(x,z,feet+1.5))return base;
-  const inPatch=patch=>Math.abs(feet-patch.y)<.3&&((x-patch.x)/patch.rx)**2+((z-patch.z)/patch.rz)**2<1;
+  const inPatch=patch=>Math.abs(feet-terrain(x,z))<.3&&((x-patch.x)/patch.rx)**2+((z-patch.z)/patch.rz)**2<1;
   if(state.ice>.01&&ice.some(inPatch))return 'ice';
   if(state.puddles>0&&puddles.some(inPatch))return state.ice>.01?'ice':'water';
   if(state.snowCover>.24)return 'snow';return base;
  }
  const originalHit=world.dynamicHit;world.dynamicHit=(x,z,feet=0)=>!!originalHit?.(x,z,feet)||!!state&&Math.abs(feet)<.5&&solids.some(p=>{
-  const amount=Math.max(0,Math.min(1,(p.kind==='snowman'?state.snowmen*5:state.holiday*8)-p.index));return amount>.05&&Math.hypot(x-p.x,z-p.z)<p.radius*amount+.23;
+  const controlled=id==='home'&&p.kind==='snowman'&&p.index===0&&snowmanBuild!==null,amount=controlled?(state.season==='winter'?Math.min(1,state.snowCover*3,snowmanBuild/.32):0):Math.max(0,Math.min(1,(p.kind==='snowman'?state.snowmen*5:state.holiday*8)-p.index));return amount>.05&&Math.hypot(x-p.x,z-p.z)<p.radius*amount*(controlled?.78:1)+.23;
  });
  return {root,refresh,animate,surface,sheltered,puddles,ice,sites,materials,
+  get snowmanSite(){return id==='home'?{...propSites[0],scale:.78}:null;},get snowmanBuild(){return snowmanBuild;},
+  setSnowmanBuild(value){value=THREE.MathUtils.clamp(value,0,1);if(snowmanBuild!==null&&Math.abs(snowmanBuild-value)<.003)return;snowmanBuild=value;lastKey='';if(state)refresh(state);},
   get debug(){return {puddles:waterMesh.visible?puddles.length:0,ice:iceMesh.visible?ice.length:0,snowmen:Math.ceil((state?.snowmen||0)*5),holidayTrees:Math.ceil((state?.holiday||0)*8),rain:rain.visible,snow:snow.visible,flowers:state?.flowers||0,drawCalls:root.children.length,roofCaps:caps.length};}};
 }

@@ -1,10 +1,11 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),{chromium}=require('playwright');
-const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'currency-qa');fs.mkdirSync(out,{recursive:true});const game=fs.readdirSync(root).find(n=>n!=='index.html'&&n.endsWith('.html'));
+const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'currency-qa'),logicOnly=process.argv.includes('--logic-only');fs.mkdirSync(out,{recursive:true});const game=fs.readdirSync(root).find(n=>n!=='index.html'&&n.endsWith('.html'));
 (async()=>{
  const browser=await chromium.launch({...require('./test-runtime.cjs').browserOptions(),headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-sandbox']}),report={},errors=[];let page;
  try{
   page=await browser.newPage({viewport:{width:1240,height:720},hasTouch:true});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|shader error/.test(m.text()))errors.push(m.text());});
-  await page.route('**/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
+  if(logicOnly)page.screenshot=async()=>Buffer.alloc(0);
+  await page.route('**/three.min.js',r=>r.fulfill(logicOnly?{body:require('./test-runtime.cjs').withoutRendering(fs.readFileSync(require.resolve('three/build/three.min.js'),'utf8')),contentType:'application/javascript'}:{path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
   await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:120000});assert.deepEqual(errors,[],'Initialization');await page.evaluate(()=>mainMenu.start('tester'));
   await page.evaluate(()=>{window.cashRender=R.render;R.render=()=>{};window.drawCash=()=>{applyGameLighting(activeWorld);cashRender.call(R,activeWorld.scene,C);};});
   report.initial=await page.evaluate(()=>({cash:gameCash.balance,bank:clothingStore.balance,rules:gameMoney.rules,clock:document.getElementById('clockTime').textContent}));assert.equal(report.initial.cash,0);assert.equal(report.initial.bank,5000);assert(await page.locator('#gameClock').isVisible());
@@ -17,8 +18,8 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'currency-qa');f
   report.rare=await page.evaluate(()=>{
    const a=currencyWalker,world=activeWorld,save=Math.random;let rolls=0;
    try{
-    Math.random=()=>{rolls++;return .001;};for(let i=0;i<120;i++)gameMoney.onWalk(world,'college',a,.1);const failed=gameMoney.debug.flatMap(r=>r.drops).length;
-    Math.random=()=>{rolls++;return .0009;};for(let i=0;i<120;i++)gameMoney.onWalk(world,'college',a,.1);const won=gameMoney.debug.flatMap(r=>r.drops).length;
+    Math.random=()=>{rolls++;return .15;};for(let i=0;i<120;i++)gameMoney.onWalk(world,'college',a,.1);const failed=gameMoney.debug.flatMap(r=>r.drops).length;
+    Math.random=()=>{rolls++;return .14999;};for(let i=0;i<120;i++)gameMoney.onWalk(world,'college',a,.1);const won=gameMoney.debug.flatMap(r=>r.drops).length;
     const before=rolls;for(let i=0;i<600;i++)gameMoney.onWalk(world,'college',a,.1);const dailyRolls=rolls-before;
     for(let i=0;i<12;i++)gameMoney.update(.05);
     return {failed,won,dailyRolls,rolls,drops:gameMoney.debug};

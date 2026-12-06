@@ -122,10 +122,15 @@
     "test:weather": "node .preview/check-season-model.cjs && node .preview/check-weather.cjs",
     "prepare:pedestrians": "node scripts/prepare-pedestrians.mjs && node scripts/sync-pedestrians.mjs",
     "sync:pedestrians": "node scripts/sync-pedestrians.mjs",
-    "test:pedestrians": "node .preview/check-pedestrians.cjs",
+    "test:pedestrians": "node .preview/check-outdoor-surfaces.cjs && node .preview/check-pedestrian-traffic.cjs && node .preview/check-pedestrians.cjs",
+    "test:surfaces": "node .preview/check-outdoor-surfaces.cjs && node .preview/check-surface-contact.cjs",
+    "profile:pedestrians": "node .preview/profile-pedestrian-flow.cjs",
     "prepare:currency": "node scripts/prepare-currency.mjs && node scripts/sync-currency.mjs",
     "sync:currency": "node scripts/sync-currency.mjs",
-    "test:currency": "node .preview/check-currency.cjs"
+    "test:currency": "node .preview/check-currency.cjs",
+    "prepare:yard-children": "node scripts/prepare-yard-children.mjs && node scripts/sync-pedestrians.mjs && node scripts/sync-weather.mjs && node scripts/sync-yard-children.mjs",
+    "sync:yard-children": "node scripts/sync-pedestrians.mjs && node scripts/sync-weather.mjs && node scripts/sync-yard-children.mjs",
+    "test:yard-children": "node .preview/check-yard-children.cjs"
   },
   "engines": {
     "node": ">=20"

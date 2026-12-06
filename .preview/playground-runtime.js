@@ -2,7 +2,7 @@
 // All equipment uses fixed physics steps; avatar targets are in world metres.
 function createHomePlayground(ctx){
  const {scene,colliders,batches,lines}=ctx,units=[],scenery=[],parts=[],rayObjects=[],step=1/120;
- const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),point=new THREE.Vector3();
+ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),point=new THREE.Vector3(),reservations=new Map();
  const hidden=new THREE.MeshBasicMaterial({visible:false}),up=new THREE.Vector3(0,1,0);
  let world=null,rider=null,accumulator=0,time=0,cooldown=0,positive=0,negative=0,pulse=0,pulseUntil=0,ui=null,pausedAt=null;
  const vector=value=>value?.isVector3?value.clone():new THREE.Vector3(...value);
@@ -127,6 +127,7 @@ function createHomePlayground(ctx){
   const disabled=rider.stage!=='active';ui.pump.disabled=ui.brake.disabled=disabled;
  }
  function canReach(unit,slot,look=true){
+  if(reservations.has(unit.id))return null;
   const entry=unit.entry(slot),distance=Math.hypot(C.position.x-entry.x,C.position.z-entry.z);if(distance>1.45||Math.abs(feetY-ground(entry.x,entry.z))>.4)return null;
   const sample=unit.sample(slot),target=unit.kind==='slide'?vector(unit.top):(sample.seat||sample.position||entry);C.getWorldDirection(point);const dx=target.x-C.position.x,dz=target.z-C.position.z,alignment=(point.x*dx+point.z*dz)/Math.max(.01,Math.hypot(dx,dz));if(look&&alignment<.12)return null;return {entry,distance,alignment};
  }
@@ -217,13 +218,14 @@ function createHomePlayground(ctx){
   if(typeof C==='undefined')return;if(document.hidden||sh>sw){resetControls();updateUI();return;}resume();accumulator+=Math.min(.1,Math.max(0,dt));
   while(accumulator+1e-10>=step){
    time+=step;const drive=input();
-   for(const unit of units)unit.physics?.(step,rider?.unit===unit?drive:0,rider?.unit===unit&&rider.stage==='active',rider?.slot||0);
+   for(const unit of units)if(!reservations.has(unit.id))unit.physics?.(step,rider?.unit===unit?drive:0,rider?.unit===unit&&rider.stage==='active',rider?.slot||0);
    updateRide(step);accumulator-=step;
   }
   for(const unit of units){unit.render?.();refreshProxies(unit);}if(rider?.stage==='active'&&rider.unit.kind!=='slide')rider.pose=descriptor(rider.unit.sample(rider.slot));syncCamera();updateUI();
  }
  function blocks(x,z,feet=0){
   for(const unit of [...units,...scenery]){
+   const pivot=unit.part?.pivot;if(pivot&&(Math.abs(x-pivot.x)>8||Math.abs(z-pivot.z)>8))continue;
    if(unit.kind==='carousel'){
     const c=Math.cos(unit.theta),s=Math.sin(unit.theta),dx=x-unit.part.pivot.x,dz=z-unit.part.pivot.z,lx=c*dx-s*dz,lz=s*dx+c*dz;
     if(unit.part.boxes.some(b=>lx>b[0]-.35&&lx<b[2]+.35&&lz>b[1]-.35&&lz<b[3]+.35))return true;
@@ -239,5 +241,9 @@ function createHomePlayground(ctx){
   if(pausedAt===null)return;const elapsed=clamp(((typeof performance==='undefined'?pausedAt:performance.now())-pausedAt)/1000,0,90);pausedAt=null;
   for(const unit of units){if(unit.kind==='carousel'){const decay=Math.exp(-.16*elapsed);unit.theta+=unit.speed/.16*(1-decay);unit.speed*=decay;}else if(unit.kind==='swing'||unit.kind==='swingBench'){const decay=Math.exp(-.38*elapsed);unit.theta*=decay;unit.speed*=decay;}else if(unit.kind==='spring'){unit.theta*=Math.exp(-elapsed*1.5);unit.speed*=Math.exp(-elapsed*1.5);}unit.render?.();refreshProxies(unit);}
  }
- return {units,moving,local,pendulum,carousel,seesaw,exercise,bench,spring,slide,sandbox,register,target,tapTarget,act,update,blocks,pause,resume,resetControls,setWorld(value){world=value;},get occupied(){return !!rider},get rider(){return rider},get avatarPose(){return rider?.pose||null},get time(){return time}};
+ return {units,scenery,moving,local,pendulum,carousel,seesaw,exercise,bench,spring,slide,sandbox,register,target,tapTarget,act,update,blocks,pause,resume,resetControls,
+  reserve(id,owner){if(rider?.unit.id===id||reservations.has(id)&&reservations.get(id)!==owner)return false;reservations.set(id,owner);return true;},
+  release(id,owner){if(reservations.get(id)===owner){reservations.delete(id);const unit=units.find(u=>u.id===id);if(unit)unit.brake=false;}},
+  drive(id,owner,theta,speed=0){if(reservations.get(id)!==owner)return false;const unit=units.find(u=>u.id===id);if(!unit)return false;unit.theta=theta;unit.speed=speed;unit.render?.();refreshProxies(unit);return true;},
+  get reservations(){return new Map(reservations);},setWorld(value){world=value;},get occupied(){return !!rider},get rider(){return rider},get avatarPose(){return rider?.pose||null},get time(){return time}};
 }
