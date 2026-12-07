@@ -26,12 +26,24 @@ function createYardActivities(world,ground,season){
   const unit=a.swing,omega=Math.sqrt(9.81/unit.length),ramp=ease(time/3),amplitude=.26*ramp,theta=stopping?(a.stopTheta||0)*(1-ease(time/1.6)):Math.sin(time*omega)*amplitude;
   world.playground.drive(unit.id,a,theta,Math.cos(time*omega)*amplitude*omega);const sample=unit.sample(),seat=sample.seat;
   const front=seat.clone().add(vector(Math.sin(sample.yaw)*.38,0,Math.cos(sample.yaw)*.38));front.y=ground.sample(front.x,front.z).height;
-  a.root.rotation.y=sample.yaw;a.root.position.copy(front).lerp(seat,blend);a.root.position.y=mix(front.y,seat.y+.025-a.child.hip,blend);
-  base(a,mix(a.child.hip,a.child.hip,blend),{sitting:blend,lean:theta*.12,headPitch:-.04});
-  const hands=[1,-1].map(side=>{const grip=sample.grips?.[side>0?1:0];if(grip){const desiredY=seat.y+.32,along=(desiredY-grip.center.y)/grip.axis.y;return grip.center.clone().addScaledVector(grip.axis,along);}return seat.clone().add(vector(side*.18,.20,.18));});
-  const targetFeet=[1,-1].map(side=>{const p=seat.clone().add(vector(Math.cos(sample.yaw)*side*.085+Math.sin(sample.yaw)*(.17+.07*Math.sin(time*omega)),mix(.064,seat.y-.30,blend)-seat.y,-Math.sin(sample.yaw)*side*.085+Math.cos(sample.yaw)*(.17+.07*Math.sin(time*omega))));return p;});
+  a.root.rotation.y=sample.yaw;a.root.position.copy(front).lerp(seat,blend);a.root.position.y=mix(front.y,seat.y+.105-a.child.hip,blend);
+  base(a,a.child.hip,{sitting:blend,lean:theta*.12,headPitch:-.04});
+  // The swing's chains are ordered in the equipment frame. The mirrored avatar
+  // faces the other way, so pair them in its own frame to keep each hand on its side.
+  a.root.updateWorldMatrix(true,false);const grips=sample.grips?.slice().sort((left,right)=>a.root.worldToLocal(right.center.clone()).x-a.root.worldToLocal(left.center.clone()).x);
+  const handGrips=grips?.map((grip,index)=>{
+   // Fixed distances along the moving chains keep the palms from sliding
+   // when the seat tilts at the ends of its arc.
+   const gripHeight=a.child.height*.415-index*.012;
+   const along=gripHeight-grip.center.clone().sub(seat).dot(grip.axis);
+   return {...grip,center:grip.center.clone().addScaledVector(grip.axis,along)};
+  });
+  let hands;
+  if(handGrips&&a.child.chainHands)hands=yardChildHoldChains(a.child,handGrips,blend);
+  else{hands=[1,-1].map(side=>local(a,side*.18,a.child.hip+.22,.18));yardChildTargets(a.child,{hands},ease(blend));}
+  const targetFeet=[1,-1].map(side=>{const p=seat.clone().add(vector(Math.cos(sample.yaw)*side*.085+Math.sin(sample.yaw)*(.25+.035*Math.sin(time*omega)),mix(.064,seat.y-.18,blend)-seat.y,-Math.sin(sample.yaw)*side*.085+Math.cos(sample.yaw)*(.25+.035*Math.sin(time*omega))));return p;});
   if(blend<1){const planted=feet(a,.10);targetFeet.forEach((p,i)=>p.lerp(planted[i],1-blend));}
-  yardChildTargets(a.child,{hands,feet:targetFeet},ease(blend));a.targets={hands,feet:targetFeet};
+  yardChildTargets(a.child,{feet:targetFeet},ease(blend));a.targets={hands,feet:targetFeet};a.handGrips=handGrips;
  }
  function sandPlay(a,time,blend=1){
   a.root.rotation.y=0;const y=ground.sample(31.5,38.05).height;a.root.position.set(31.5,y,38.05);base(a,mix(a.child.hip,.24,blend),{sitting:.85*blend,lean:.60*blend,headPitch:.42*blend});

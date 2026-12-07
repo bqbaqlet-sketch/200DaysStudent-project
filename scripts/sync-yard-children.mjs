@@ -8,7 +8,13 @@ function replace(from,to){from=normalize(from);to=normalize(to);if(html.includes
 function embed(begin,end,body,anchor){const block=normalize([begin,body,end].join('\n')),a=html.indexOf(begin);if(a<0){replace(anchor,block+nl+anchor);return;}const b=html.indexOf(end,a);if(b<a)throw Error('Missing '+end);html=html.slice(0,a)+block+html.slice(b+end.length);}
 // Update only the playground controller and entrance leaves: preserve unrelated
 // seasonal, shop and world modifications in the large standalone build.
-const a=html.indexOf('function createHomePlayground(ctx){'),b=html.indexOf('function buildHomeLocation(){',a);if(a<0||b<a)throw Error('Missing home functions');html=html.slice(0,a)+normalize(read('.preview/playground-runtime.js'))+nl+html.slice(b);
+const playground=normalize(read('.preview/playground-runtime.js')),start='function createHomePlayground(ctx){';
+const a=html.indexOf(start),b=html.indexOf('function buildHomeLocation(){',a),sourceStart=playground.indexOf(start);
+if(a<0||b<a||sourceStart<0)throw Error('Missing home functions');
+const heading=playground.slice(0,sourceStart);
+let headingStart=a;
+while(heading && html.slice(0,headingStart).endsWith(heading))headingStart-=heading.length;
+html=html.slice(0,headingStart)+playground+nl+html.slice(b);
 replace(' let clothingSeller=null,clothingShop=null;',' let clothingSeller=null,clothingShop=null;const entranceDoors=[];');
 const home=read('.preview/home-location.js'),doorStart=home.indexOf('  const entranceLeaf='),doorEnd=home.indexOf('  colliders.push([cx-1.15',doorStart);
 const oldStart=html.indexOf('  box(cx-.98,.14,.37'),oldEnd=html.indexOf('  colliders.push([cx-1.15',oldStart);
@@ -18,7 +24,7 @@ html=html.replace(obsolete,normalize('  colliders.push([cx-1.15,.12,cx+1.15,.52]
 replace(' playground.setWorld(world);scene.userData.interactivePlayground=', ' world.entranceDoors=entranceDoors;playground.setWorld(world);scene.userData.interactivePlayground=');
 embed('// BEGIN YARD_CHILDREN','// END YARD_CHILDREN',[
  'const yardChildAssets='+read('assets/characters/yard-children/children-assets.json')+';',
- read('assets/characters/yard-children/child-models.js'),read('assets/characters/yard-children/child-activities.js'),read('assets/characters/yard-children/children-runtime.js')
+ read('assets/characters/yard-children/child-models.js'),read('assets/characters/yard-children/swing-hands.js'),read('assets/characters/yard-children/child-activities.js'),read('assets/characters/yard-children/children-runtime.js')
 ].join('\n'),'// BEGIN TIKK_CURRENCY');
 replace(' installPedestrians(activeWorld,id);',' installPedestrians(activeWorld,id);\n window.yardChildren?.attach(activeWorld,id);');
 // Walking children use existing outdoor/snow/water footsteps. Seated animation
@@ -32,5 +38,5 @@ const ab='// BEGIN GAME_AUDIO_RUNTIME',ae='// END GAME_AUDIO_RUNTIME';if(html.in
 }
 for(const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))if(m[1].trim())new vm.Script(m[1]);
 if(html!==original)fs.writeFileSync(file,html);
-const index=path.join(root,'index.html');fs.writeFileSync(index,fs.readFileSync(index,'utf8').replace(/\?v=\d{8}-[a-z-]+/g,'?v=20261207-yard-children'));
+const index=path.join(root,'index.html');fs.writeFileSync(index,fs.readFileSync(index,'utf8').replace(/\?v=\d{8}-[a-z-]+/g,'?v=20261207-swing-grip'));
 console.log('Synchronized five yard children, apartment doors, individual activities and winter snowman.');

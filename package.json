@@ -130,7 +130,8 @@
     "test:currency": "node .preview/check-currency.cjs",
     "prepare:yard-children": "node scripts/prepare-yard-children.mjs && node scripts/sync-pedestrians.mjs && node scripts/sync-weather.mjs && node scripts/sync-yard-children.mjs",
     "sync:yard-children": "node scripts/sync-pedestrians.mjs && node scripts/sync-weather.mjs && node scripts/sync-yard-children.mjs",
-    "test:yard-children": "node .preview/check-yard-children.cjs"
+    "test:yard-children": "node .preview/check-yard-children.cjs",
+    "test:swing-boy": "node .preview/check-swing-boy.cjs"
   },
   "engines": {
     "node": ">=20"

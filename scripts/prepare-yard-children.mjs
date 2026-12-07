@@ -16,6 +16,39 @@ const specs=[
  {id:'winter',height:1.22,archive:'c19f564e-0513-4348-818d-ba04d5d579e0.zip',activity:'snowman'}
 ];
 const smooth=(a,b,x)=>{const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);},median=a=>{a.sort((x,y)=>x-y);return a.length?a[a.length>>1]:0;};
+// The small fingers need intermediate vertices to follow the curved chain.
+// Share edge midpoints within each UV island, leaving the rest of the OBJ intact.
+function refineSwingHands(positions,normals,uv,indices){
+ const midpoints=new Map(),triangles=[];
+ function midpoint(a,b){
+  const key=Math.min(a,b)+':'+Math.max(a,b);
+  if(midpoints.has(key))return midpoints.get(key);
+  const vertex=positions.length/3;
+  for(let k=0;k<3;k++)positions.push((positions[a*3+k]+positions[b*3+k])/2);
+  const normal=new THREE.Vector3().fromArray(normals,a*3).add(new THREE.Vector3().fromArray(normals,b*3)).normalize();
+  normals.push(normal.x,normal.y,normal.z);
+  for(let k=0;k<2;k++)uv.push((uv[a*2+k]+uv[b*2+k])/2);
+  midpoints.set(key,vertex);
+  return vertex;
+ }
+ function split(a,b,c){
+  const corners=[a,b,c];
+  let longest=.012*.012,edge=-1;
+  for(let i=0;i<3;i++){
+   const v=corners[i]*3,w=corners[(i+1)%3]*3;
+   if(Math.min(Math.abs(positions[v]),Math.abs(positions[w]))<.58)continue;
+   const length=(positions[v]-positions[w])**2+(positions[v+1]-positions[w+1])**2+(positions[v+2]-positions[w+2])**2;
+   if(length>longest){longest=length;edge=i;}
+  }
+  if(edge<0){triangles.push(a,b,c);return;}
+  const start=corners[edge],end=corners[(edge+1)%3],opposite=corners[(edge+2)%3],m=midpoint(start,end);
+  split(start,m,opposite);
+  split(m,end,opposite);
+ }
+ for(let i=0;i<indices.length;i+=3)split(indices[i],indices[i+1],indices[i+2]);
+ indices.length=0;
+ indices.push(...triangles);
+}
 async function prepare(spec){
  const dir=path.join(folder,'source',spec.id),bytes=fs.readFileSync(path.join(dir,'base.obj')),object=new library.OBJLoader().parse(bytes.toString()),positions=[],normals=[],uv=[],indices=[],unique=new Map(),bounds=new THREE.Box3();object.updateMatrixWorld(true);
  object.traverse(mesh=>{if(!mesh.isMesh)return;const g=mesh.geometry,nm=new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld),p=new THREE.Vector3(),n=new THREE.Vector3();
@@ -26,9 +59,13 @@ async function prepare(spec){
  });
  const h=1.7,scale=h/(bounds.max.y-bounds.min.y),center=bounds.getCenter(new THREE.Vector3());
  for(let i=0;i<positions.length;i+=3){positions[i]=(positions[i]-center.x)*scale;positions[i+1]=(positions[i+1]-bounds.min.y)*scale;positions[i+2]=(positions[i+2]-center.z)*scale;}
+ if(spec.activity==='swing')refineSwingHands(positions,normals,uv,indices);
  const extent=Math.max(...positions.filter((_,i)=>i%3===0).map(Math.abs));
  function slice(x){const y=[],z=[];for(let i=0;i<positions.length;i+=3)if(Math.abs(Math.abs(positions[i])-x)<h*.025&&positions[i+1]>h*.34){y.push(positions[i+1]);z.push(positions[i+2]);}return [median(y),median(z)];}
- const wristX=extent-.04*h,elbowX=.105*h+(wristX-.105*h)*.53,elbow=slice(elbowX),wrist=slice(wristX),nearArm=slice(.18*h),shoulderY=Math.max(.64*h,Math.min(.81*h,nearArm[0]+.015*h)),hipY=shoulderY*.64;
+ // On the swing boy the thumb already branches near X=.60. Put the twist
+ // joint at the wrist crease so the palm and the entire thumb turn together.
+ const wristX=spec.activity==='swing'?.568:extent-.04*h;
+ const elbowX=.105*h+(wristX-.105*h)*.53,elbow=slice(elbowX),wrist=slice(wristX),nearArm=slice(.18*h),shoulderY=Math.max(.64*h,Math.min(.81*h,nearArm[0]+.015*h)),hipY=shoulderY*.64;
  let neckY=shoulderY+.065*h,neckWidth=Infinity;
  for(let y=shoulderY+.025*h;y<.88*h;y+=.008*h){const xs=[];for(let i=0;i<positions.length;i+=3)if(Math.abs(positions[i+1]-y)<.008*h&&Math.abs(positions[i])<.21*h)xs.push(Math.abs(positions[i]));if(xs.length<7)continue;xs.sort((a,b)=>a-b);const width=xs[Math.floor(xs.length*.92)];if(width<neckWidth){neckWidth=width;neckY=y;}}
  if(spec.neck)neckY=spec.neck*h;
