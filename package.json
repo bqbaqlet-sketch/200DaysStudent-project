@@ -11,6 +11,7 @@
     "test:bogdan": "node .preview/check-bogdan.cjs",
     "prepare:rendering": "node scripts/prepare-rendering.mjs",
     "test:rendering": "node .preview/check-rendering-recovery.cjs",
+    "test:loading": "node .preview/check-scene-loading.cjs",
     "prepare:apartment": "node scripts/prepare-apartment-essentials.mjs",
     "test:apartment": "node .preview/check-apartment-essentials.cjs",
     "test": "node .preview/run-checks.cjs",
@@ -131,7 +132,9 @@
     "prepare:yard-children": "node scripts/prepare-yard-children.mjs && node scripts/sync-pedestrians.mjs && node scripts/sync-weather.mjs && node scripts/sync-yard-children.mjs",
     "sync:yard-children": "node scripts/sync-pedestrians.mjs && node scripts/sync-weather.mjs && node scripts/sync-yard-children.mjs",
     "test:yard-children": "node .preview/check-yard-children.cjs",
-    "test:swing-boy": "node .preview/check-swing-boy.cjs"
+    "test:swing-boy": "node .preview/check-swing-boy.cjs",
+    "sync:cars": "node scripts/sync-street-cars.mjs && node scripts/prepare-world-audio.mjs",
+    "test:cars": "node .preview/check-street-cars.cjs"
   },
   "engines": {
     "node": ">=20"

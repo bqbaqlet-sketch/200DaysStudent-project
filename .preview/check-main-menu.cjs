@@ -55,6 +55,7 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
   await page.keyboard.press('Escape');assert(await page.locator('#menuPanel').isHidden());
   await page.reload({waitUntil:'load',timeout:60000});assert.equal(await page.evaluate(()=>mainMenu.musicVolume),.25);await showMenu(page);
   await page.locator('#testerMode').click();
+  await page.waitForFunction(()=>mainMenu.phase==='game'&&!sceneLoading.active,null,{polling:50,timeout:120000});
   report.tester=await page.evaluate(()=>({phase:mainMenu.phase,mode:gameMode,location:currentLocation,startHidden:document.getElementById('start').style.display==='none',musicPaused:document.getElementById('menuMusic').paused}));
   assert.deepEqual(report.tester,{phase:'game',mode:'tester',location:'college',startHidden:true,musicPaused:true});
   await page.keyboard.press('f');assert.equal(await page.evaluate(()=>!!fly),true);await page.keyboard.press('f');
@@ -62,7 +63,7 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
   await page.locator('#gameMenu').click();assert(await page.locator('[data-menu-panel="pause"]').isVisible());
   const paused=await page.evaluate(()=>{const before=clockElapsedMs;loop(last+3000);return clockElapsedMs===before;});assert(paused);
   await page.locator('#returnMainMenu').click();await page.evaluate(()=>mainMenu.render(7200));await page.locator('#play').click();
-  assert(await page.locator('[data-menu-panel="chapter"]').isVisible());await page.screenshot({path:path.join(out,'story-opening.png')});
+  await page.locator('[data-menu-panel="chapter"]').waitFor({state:'visible',timeout:120000});await page.screenshot({path:path.join(out,'story-opening.png')});
   await page.locator('#beginChapter').click();
   report.story=await page.evaluate(()=>({mode:gameMode,location:currentLocation,step:mainMenu.story.step,time:gameTime.get(),outfit:playerAvatar.outfit,clockDisabled:document.getElementById('gameClock').disabled}));
   assert.equal(report.story.mode,'story');assert.equal(report.story.location,'apartment');assert.equal(report.story.step,'dress');assert.equal(report.story.outfit,'casual');assert(report.story.clockDisabled);
@@ -86,7 +87,9 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
   });
   assert.deepEqual(report.story.trip,{boarded:true,arrived:true,exited:true,arrivalStep:'college',enterStep:'classroom',completed:true,finalStep:'complete'});
   // A fresh mode starts a new trip and restores testing tools.
-  await page.evaluate(()=>mainMenu.returnToMenu());await page.locator('#testerMode').click();assert.equal(await page.evaluate(()=>currentLocation),'college');
+  await page.evaluate(()=>mainMenu.returnToMenu());await page.locator('#testerMode').click();
+  await page.waitForFunction(()=>mainMenu.phase==='game'&&!sceneLoading.active,null,{polling:50,timeout:120000});
+  assert.equal(await page.evaluate(()=>currentLocation),'college');
   const mobile=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1}),touch=await mobile.newPage();await setup(touch);await showMenu(touch);
   report.mobile=[];
   for(const size of [{width:844,height:390},{width:568,height:320}]){
@@ -97,7 +100,9 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
   await touch.locator('#menuSettings').tap();
   const range=await touch.locator('#menuMusicVolume').boundingBox();await touch.locator('#menuMusicVolume').tap({position:{x:range.width*.25,y:range.height/2}});
   const touchVolume=await touch.evaluate(()=>document.getElementById('menuMusic').volume);assert(touchVolume>=.20&&touchVolume<=.30,'Touch must change the native volume slider');report.touchVolume=touchVolume;
-  await touch.locator('#menuPanelClose').tap();await touch.locator('#testerMode').tap();assert.equal(await touch.evaluate(()=>gameMode),'tester');
+  await touch.locator('#menuPanelClose').tap();await touch.locator('#testerMode').tap();
+  await touch.waitForFunction(()=>mainMenu.phase==='game'&&!sceneLoading.active,null,{polling:50,timeout:120000});
+  assert.equal(await touch.evaluate(()=>gameMode),'tester');
   const liveContext=await browser.newContext({viewport:{width:1280,height:720}}),live=await liveContext.newPage();await setup(live,false);
   await live.waitForFunction(()=>mainMenu.phase==='menu',null,{polling:100});
   const livePose=await live.evaluate(()=>({time:clockElapsedMs,chest:mainMenu.previews.map(p=>p.model.names.body.scale.x)}));

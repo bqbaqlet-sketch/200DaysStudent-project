@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'kira-qa');fs.mk
  await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));
  await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject()});
  await page.goto(pathToFileURL(path.join(root,fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')))).href,{waitUntil:'load',timeout:60000});
- await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601)});await page.locator('#testerMode').click();
+ await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601)});await page.locator('#testerMode').click();await require('./test-runtime.cjs').waitForGame(page);
  const report=await page.evaluate(()=>{
   switchLocation('college1',{fresh:true});const w=activeWorld,k=w.kira108,m=w.misha108,far={x:999,z:999,feet:0};
   const students=[w.student108,w.alexey108,w.sanya108,m,w.frontStudent108,k],door=w.interactiveClassroomDoors.find(d=>d.number==='108');

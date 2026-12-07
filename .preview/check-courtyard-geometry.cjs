@@ -14,7 +14,8 @@ const context = new Proxy({createLinearGradient: gradient, createRadialGradient:
 const document = { createElement: () => ({width: 0, height: 0, getContext: () => context}) };
 const start = html.includes('// BEGIN HOME_LOCATION') ? html.indexOf('// BEGIN HOME_LOCATION') : html.indexOf('function buildHomeLocation()');
 const end = html.indexOf('// ---- Интерьер четвёртого подъезда.', start);
-const world = new vm.Script(html.slice(start, end) + '\nbuildHomeLocation()').runInNewContext({THREE, document});
+const cars = html.match(/\/\/ BEGIN STREET_CARS([\s\S]*?)\/\/ END STREET_CARS/)?.[1] || '';
+const world = new vm.Script(cars + '\n' + html.slice(start, end) + '\nbuildHomeLocation()').runInNewContext({THREE, document});
 const hit = (x, z) => !world.contains(x, z) || world.dynamicHit(x, z) ||
   world.colliders.some(b => x > b[0] - .35 && x < b[2] + .35 && z > b[1] - .35 && z < b[3] + .35);
 assert(!hit(world.spawn[0], world.spawn[2]), 'Player spawn must be clear');

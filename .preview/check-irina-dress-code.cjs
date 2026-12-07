@@ -13,6 +13,8 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
   await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:120000});
   await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();
+  const waitForLocation=id=>page.waitForFunction(id=>currentLocation===id&&!sceneLoading.active,id,{polling:50,timeout:120000});
+  await waitForLocation('college');
   await page.evaluate(()=>{
    window.dressOriginalRender=R.render;R.render=()=>{};
    window.dressDraw=()=>dressOriginalRender.call(R,activeWorld.scene,C);
@@ -33,7 +35,7 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   // Native held E goes through the real entrance, not the debug switch.
   await page.evaluate(()=>{dressReset(8,16);dressOutfit('casual');C.position.set(-6.9,2.05,-7);feetY=.35;yaw=Math.PI/2;pitch=0;C.rotation.set(pitch,yaw,0);updateInteraction(performance.now());});
   assert.equal(await page.evaluate(()=>getInteractionTarget()?.action),'enterCollege1');
-  await page.keyboard.down('e');await page.waitForTimeout(950);await page.evaluate(()=>updateInteraction(performance.now()));await page.keyboard.up('e');await page.evaluate(()=>loop(last+25));
+  await page.keyboard.down('e');await page.waitForTimeout(950);await page.evaluate(()=>updateInteraction(performance.now()));await page.keyboard.up('e');await waitForLocation('college1');await page.evaluate(()=>loop(last+25));
   report.rejected=await page.evaluate(()=>({location:currentLocation,pending:collegeAdmission.pending,record:irinaAttendance.get(),subtitle:notice.textContent,line:activeWorld.irina.state.lastLine,lines:activeWorld.irina.state.lineCount}));
   assert.equal(report.rejected.location,'college1');assert(report.rejected.pending&&report.rejected.record.dismissed);assert.equal(report.rejected.line,'uniform');assert.equal(report.rejected.lines,1);assert.equal(report.rejected.subtitle,lines.uniform.text);
   const frozen=await page.evaluate(()=>({position:C.position.toArray(),clock:clockElapsedMs}));await page.keyboard.down('w');await page.evaluate(()=>loop(last+50));await page.keyboard.up('w');assert.deepEqual(await page.evaluate(()=>({position:C.position.toArray(),clock:clockElapsedMs})),frozen);assert.equal(await page.evaluate(()=>getInteractionTarget()),null);
@@ -42,7 +44,7 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   await page.evaluate(()=>{window.rejectionAudio=irinaDressAudio.at(-1);mainMenu.pause();});assert.equal(await page.evaluate(()=>rejectionAudio.paused),true);
   await page.evaluate(()=>{for(let i=0;i<20;i++)loop(last+250);});assert.equal(await page.evaluate(()=>collegeAdmission.pending),true);
   await page.evaluate(()=>{mainMenu.resume();loop(last+25);});await page.evaluate(()=>dressWaitAudio(rejectionAudio));assert.equal(await page.evaluate(()=>rejectionAudio.ended),true);
-  await page.evaluate(()=>dressFinish());assert.equal(await page.evaluate(()=>currentLocation),'college');assert.equal(await page.evaluate(()=>collegeAdmission.pending),false);assert.equal(await page.evaluate(()=>irinaAttendance.blocked()),true);
+  await page.evaluate(()=>dressFinish());await waitForLocation('college');assert.equal(await page.evaluate(()=>collegeAdmission.pending),false);assert.equal(await page.evaluate(()=>irinaAttendance.blocked()),true);
   await page.evaluate(()=>dressDraw());await page.screenshot({path:path.join(out,'dismissed-outside.png')});console.log('Native entry, uniform voice, pause and ejection passed.');
   report.gates=await page.evaluate(()=>{
    dressOutfit('uniform');const first=switchLocation('college1',{fresh:true}),second=switchLocation('college2',{fresh:true});
@@ -59,7 +61,7 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
     dressReset(7,45);dressOutfit('uniform');dressEnter();switchLocation('college',{exitingCollege:true});dressOutfit(outfit);
     window.Audio=function(src){const audio=new nativeIrinaAudio(src);audio.play=()=>Promise.reject(new DOMException('Blocked','NotAllowedError'));return audio;};dressEnter();
    },outfit);await page.waitForTimeout(20);
-   const state=await page.evaluate(()=>({pending:collegeAdmission.pending,record:irinaAttendance.get(),line:activeWorld.irina.state.lastLine,retry:!!document.getElementById('irina-voice-retry')}));assert(state.pending&&state.record.dismissed&&state.retry);assert.equal(state.line,'uniform');await page.evaluate(()=>dressFinish());assert.equal(await page.evaluate(()=>currentLocation),'college');assert.equal(await page.locator('#irina-voice-retry').count(),0);report.outfits.push({outfit,...state});
+   const state=await page.evaluate(()=>({pending:collegeAdmission.pending,record:irinaAttendance.get(),line:activeWorld.irina.state.lastLine,retry:!!document.getElementById('irina-voice-retry')}));assert(state.pending&&state.record.dismissed&&state.retry);assert.equal(state.line,'uniform');await page.evaluate(()=>dressFinish());await waitForLocation('college');assert.equal(await page.locator('#irina-voice-retry').count(),0);report.outfits.push({outfit,...state});
   }
   await page.evaluate(()=>{window.Audio=function(src){const audio=new nativeIrinaAudio(src);irinaDressAudio.push(audio);return audio;};dressReset(9,0);dressOutfit('uniform');dressEnter();});
   assert.equal(await page.evaluate(()=>collegeAdmission.pending),false);assert.equal(await page.evaluate(()=>irinaAttendance.blocked()),false);assert.equal(await page.evaluate(()=>activeWorld.irina.state.lastLine),'late');assert.equal(await page.evaluate(()=>notice.textContent),lines.late.text);await page.evaluate(()=>dressWaitAudio(irinaDressAudio.at(-1)));
@@ -68,13 +70,13 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   // Story cannot report successful attendance while the player is expelled.
   await page.evaluate(()=>{mainMenu.start('story');document.getElementById('beginChapter').click();gameTime.set(1,8,0);dressOutfit('casual');dressEnter();mainMenu.updateStory();});
   assert.equal(await page.evaluate(()=>mainMenu.story.completed),false);assert((await page.locator('#storyObjective').innerText()).includes('завтра'));
-  await page.evaluate(()=>dressFinish());await page.evaluate(()=>mainMenu.start('tester'));assert.equal(await page.evaluate(()=>irinaAttendance.blocked()),false);assert.equal(await page.evaluate(()=>collegeAdmission.pending),false);assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('collegeDismissal')),false);
+  await page.evaluate(()=>dressFinish());await waitForLocation('college');await page.evaluate(()=>mainMenu.start('tester'));assert.equal(await page.evaluate(()=>irinaAttendance.blocked()),false);assert.equal(await page.evaluate(()=>collegeAdmission.pending),false);assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('collegeDismissal')),false);
   report.mobile=[];
   for(const size of [{width:844,height:390},{width:568,height:320}]){
    await page.setViewportSize(size);await page.evaluate(()=>{resize();dressReset(8,0);dressOutfit('casual');C.position.set(-6.9,2.05,-7);feetY=.35;yaw=Math.PI/2;pitch=0;C.rotation.set(pitch,yaw,0);updateInteraction(performance.now());});
    const rect=await page.locator('#interact').boundingBox(),cdp=await page.context().newCDPSession(page),touch={x:rect.x+rect.width/2,y:rect.y+rect.height/2,id:0};
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await page.waitForTimeout(950);await page.evaluate(()=>updateInteraction(performance.now()));await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.evaluate(()=>loop(last+25));assert.equal(await page.evaluate(()=>collegeAdmission.pending),true);
-   await page.evaluate(()=>dressWaitAudio(irinaDressAudio.at(-1)));await page.evaluate(()=>dressFinish());assert.equal(await page.evaluate(()=>currentLocation),'college');
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});await page.waitForTimeout(950);await page.evaluate(()=>updateInteraction(performance.now()));await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await waitForLocation('college1');await page.evaluate(()=>loop(last+25));assert.equal(await page.evaluate(()=>collegeAdmission.pending),true);
+   await page.evaluate(()=>dressWaitAudio(irinaDressAudio.at(-1)));await page.evaluate(()=>dressFinish());await waitForLocation('college');
    await page.evaluate(()=>{C.position.set(-6.9,2.05,-7);feetY=.35;updateInteraction(performance.now());});await page.locator('#interact').tap();assert.equal(await page.evaluate(()=>currentLocation),'college');assert.equal(await page.evaluate(()=>getInteractionTarget().allowed),false);await page.screenshot({path:path.join(out,'blocked-mobile-'+size.width+'.png')});await cdp.detach();report.mobile.push({...size,touchEjected:true,reentryBlocked:true});
   }
   assert.deepEqual(errors,[]);report.errors=errors;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));

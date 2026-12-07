@@ -11,7 +11,7 @@ const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject()});
   const game=fs.readdirSync(project).find(f=>f!=='index.html'&&f.endsWith('.html'));
   await page.goto(pathToFileURL(path.join(project,game)).href,{waitUntil:'load',timeout:60000});
-  await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();
+  await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();await require('./test-runtime.cjs').waitForGame(page);
   const setup=await page.evaluate(async()=>{
    switchLocation('apartment',{fresh:true});feetY=0;C.position.set(-2,1.7,-2);
    window.momQA=activeWorld.mom;window.momWorld=activeWorld;

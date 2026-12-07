@@ -11,7 +11,7 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',route=>route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
   await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:120000});
-  await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();
+  await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();await require('./test-runtime.cjs').waitForGame(page);
   await page.evaluate(()=>{
    playerClothing.equipped='uniform';playerAvatar.setOutfit('uniform');
    window.irinaPlayer=()=>({x:C.position.x,z:C.position.z,feet:feetY});

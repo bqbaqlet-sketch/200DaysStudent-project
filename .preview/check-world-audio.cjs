@@ -15,7 +15,7 @@ const url=pathToFileURL(path.join(root,fs.readdirSync(root).find(f=>f.endsWith('
   await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5700);});
   await page.waitForFunction(()=>!document.getElementById('menuMusic').paused&&document.getElementById('menuMusic').currentTime>.05,null,{polling:100});
   report.autoMusicBeforeInput=true;
-  await page.locator('#testerMode').tap();
+  await page.locator('#testerMode').tap();await require('./test-runtime.cjs').waitForGame(page);
   await page.waitForFunction(()=>Object.keys(GAME_AUDIO_ASSETS).every(name=>gameAudio.debug.decoded.includes(name)),null,{polling:100});
   report.audio=await page.evaluate(()=>{gameAudio.update(.05);return gameAudio.debug;});
   assert.deepEqual(report.audio.stats.errors,[]);assert(report.audio.unlocked&&report.audio.stats.decodedBytes<16*1024*1024);

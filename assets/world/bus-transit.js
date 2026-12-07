@@ -216,18 +216,24 @@ function createBusTransit(){
   const p=worldAt(bus,new THREE.Vector3(-2.20,1.7-bus.root.position.y,BUS_DOORS[1]));
   return {position:p.toArray(),yaw:bus.stop.yaw+Math.PI/2,pitch:0,feetY:0,fly:0};
  }
- function transfer(){
+ function transfer(present){
   const old=rider.bus,viewYaw=yaw-old.stop.yaw,viewPitch=pitch;
   const destination=BUS_STOPS[rider.destination];
-  if(!switchLocation(destination.location,{fresh:true,busTransfer:true}))return;
-  locations[old.stop.location].state=savedPlatform({...old,root:stationRoot(old)});
-  rider.bus=fleet.get(rider.destination);rider.transferred=true;
-  updateVehicle(rider.bus,serviceNow(destination.line));yaw=rider.bus.stop.yaw+viewYaw;pitch=viewPitch;
+  function arrive(){
+   if(!switchLocation(destination.location,{fresh:true,busTransfer:true,deferRender:present}))return false;
+   locations[old.stop.location].state=savedPlatform({...old,root:stationRoot(old)});
+   rider.bus=fleet.get(rider.destination);rider.transferred=true;
+   updateVehicle(rider.bus,serviceNow(destination.line));yaw=rider.bus.stop.yaw+viewYaw;pitch=viewPitch;
+   C.position.copy(worldAt(rider.bus,rider.local));feetY=floorAt(rider.local.z);C.rotation.set(pitch,yaw,0);
+   return true;
+  }
+  if(present)void sceneLoading.run(destination.location,arrive,{bus:true});
+  else arrive();
  }
  function stationRoot(bus){
   const root=new THREE.Object3D();root.position.set(...bus.stop.position);root.rotation.y=bus.stop.yaw;root.updateMatrixWorld(true);return root;
  }
- function update(dt=0,sync=false){
+ function update(dt=0,sync=false,present=false){
   const time=now();
   const jump=lastClock!==null&&(time<lastClock-.1||time-lastClock>.5);
   if((sync||jump)&&!rider){
@@ -250,7 +256,11 @@ function createBusTransit(){
   const bus=current();
   if(rider){
    if(!rider.arrived&&service>=rider.departure-doorTime&&!rider.seated&&rider.motion?.kind!=='exit')sit(undefined,true);
-   if(!rider.transferred&&service>=rider.arrival-2&&rider.motion?.kind!=='exit')transfer();
+   if(present&&service>=rider.departure+BUS_ROUTE.fadeDelay&&service<rider.arrival+BUS_ROUTE.fadeSeconds)
+    sceneLoading.showBus(BUS_STOPS[rider.destination].location);
+   if(!rider.transferred&&service>=rider.arrival-2&&rider.motion?.kind!=='exit'){
+    transfer(present);if(present)return;
+   }
    if(service>=rider.arrival&&!rider.arrived){rider.arrived=true;showNotice('Остановка «'+BUS_STOPS[rider.destination].name+'». Нажмите E или кнопку, чтобы выйти.',4200)}
    if(rider.arrived&&!rider.motion&&service>=rider.arrival+stopSpan-doorTime-.1){
     if(!exit()){

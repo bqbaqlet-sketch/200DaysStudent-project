@@ -1,30 +1,16 @@
 // BEGIN RENDERING_RECOVERY
 const renderingRecovery=createRenderingRecovery();
 function createGameRenderer(recovering=false){
- const renderer=new THREE.WebGLRenderer({antialias:!recovering,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,recovering?1:1.5));
+ const renderer=new THREE.WebGLRenderer({antialias:!recovering&&!mobileGraphics.mobile,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(mobileGraphics.pixelRatio(innerWidth||1,innerHeight||1),recovering?1:Infinity));
  renderer.domElement.setAttribute('aria-label','3D-игра');
  renderingRecovery.watch(renderer);
  return renderer;
 }
 function releaseGameGraphics(){
- // dispose() releases GPU allocations and old renderer listeners, while the
- // geometry arrays, images, scene objects and gameplay state remain reusable.
- const geometries=new Set(),materials=new Set(),textures=new Set();
  const scenes=[...Object.values(locations).filter(Boolean).map(world=>world.scene),...(frontEnd?.previews||[]).map(view=>view.scene)];
- for(const scene of scenes){
-  if(scene.background?.isTexture)textures.add(scene.background);
-  scene.traverse(object=>{
-   if(object.geometry)geometries.add(object.geometry);
-   if(object.skeleton?.boneTexture)textures.add(object.skeleton.boneTexture);
-   for(const material of object.material?(Array.isArray(object.material)?object.material:[object.material]):[]){
-    materials.add(material);
-    for(const value of Object.values(material))if(value?.isTexture)textures.add(value);
-   }
-  });
- }
  for(const world of Object.values(locations))world?.bathroomMirror?.dispose();
- for(const resource of [...geometries,...materials,...textures])resource.dispose();
+ mobileGraphics.release(scenes);
 }
 function createRenderingRecovery(){
  let blocked=false,timer=null,panel=null,button=null,attempts=0,losses=0,restores=0,replacements=0;
@@ -42,8 +28,11 @@ function createRenderingRecovery(){
   if(failed)button.focus({preventScroll:true});
  }
  function paint(){
+  mobileGraphics.limitAfterLoss();
   clockFrame=null;last=performance.now();resetInput();resize();applyGameLighting(activeWorld);
-  if(frontEnd?.blocking)frontEnd.render(last);else R.render(activeWorld.scene,C);
+  if(!sceneLoading.active){
+   if(frontEnd?.blocking)frontEnd.render(last);else R.render(activeWorld.scene,C);
+  }
   if(R.getContext().isContextLost())return;
   blocked=false;attempts=0;clearTimer();
   if(panel){panel.hidden=true;panel.style.display='none';}

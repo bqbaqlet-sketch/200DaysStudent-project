@@ -11,7 +11,7 @@ const project=path.resolve(__dirname,'..'),manifest=require('../assets/voices/di
   await page.goto(pathToFileURL(path.join(project,game)).href,{waitUntil:'load',timeout:60000});
   await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});
   // Native speech playback requires a real activation, just as in the game.
-  await page.locator('#testerMode').click();
+  await page.locator('#testerMode').click();await require('./test-runtime.cjs').waitForGame(page);
   const recordings=await page.evaluate(async()=>{
    const context=new AudioContext(),rows=[];
    for(const [character,dialogue] of [['medvedev',medvedevDialogue],['larisa',director110Dialogue]])for(const [id,line] of Object.entries(dialogue)){

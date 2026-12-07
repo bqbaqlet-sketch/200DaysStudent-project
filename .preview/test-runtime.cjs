@@ -16,8 +16,11 @@ function browserOptions() {
 async function startTester(page) {
   await page.evaluate(() => mainMenu.start('tester'));
 }
+async function waitForGame(page) {
+  await page.waitForFunction(() => mainMenu.phase === 'game' && !sceneLoading.active, null, {polling: 50, timeout: 120000});
+}
 function withoutRendering(source) {
   // r128 installs render on each renderer instance, not on its prototype.
   return source+'\n{const OriginalRenderer=THREE.WebGLRenderer;THREE.WebGLRenderer=class extends OriginalRenderer{constructor(...args){super(...args);this.nativeRender=this.render;this.render=function(){};}};}';
 }
-module.exports = { browserOptions, startTester, withoutRendering };
+module.exports = { browserOptions, startTester, waitForGame, withoutRendering };

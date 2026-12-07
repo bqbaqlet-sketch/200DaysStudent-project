@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'weather-qa');fs
   page=await browser.newPage({viewport:{width:1240,height:680},hasTouch:true});page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|shader error/.test(m.text()))errors.push(m.text());});
   await page.route('**/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
   await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:120000});assert.deepEqual(errors,[],'Startup errors');console.log('Weather initialized');
-  await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();
+  await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();await require('./test-runtime.cjs').waitForGame(page);
   await page.evaluate(()=>{
    window.weatherRender=R.render;R.render=()=>{};
    window.drawSeason=()=>{applyGameLighting(activeWorld);gameWeather.preFrame(.025);weatherRender.call(R,activeWorld.scene,C);};

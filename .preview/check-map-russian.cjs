@@ -45,7 +45,7 @@ fs.mkdirSync(out, {recursive: true});
     const main = fs.readdirSync(root).find(name => name !== 'index.html' && name.endsWith('.html'));
     await page.goto(pathToFileURL(path.join(root, main)).href, {waitUntil: 'load', timeout: 60000});
     await page.evaluate(() => {mainMenu.render(0); mainMenu.render(5700);});
-    await page.locator('#testerMode').tap();
+    await page.locator('#testerMode').tap();await require('./test-runtime.cjs').waitForGame(page);
     report.touchStart = await page.evaluate(() => gameMode === 'tester' && currentLocation === 'college');
     assert(report.touchStart);
     report.locations = await page.evaluate(() => {

@@ -641,7 +641,8 @@ function buildHomeLocation(){
  for(const x of [-46,-35,-24,-12])deciduous(x,51.5,8.5+(Math.abs(x)%3));
  // Узкая дальняя парковка и соседний пятиэтажный дом за деревьями.
  box(-48,.005,54,-4,.035,61,p.asphalt);
- parkedCar(-35,57.6,0x63786d);parkedCar(-25,57.7,0xa4aaa7);parkedCar(-13,57.7,0x5d6b74);
+ for(const [x,z,color] of [[-35,57.6,0x63786d],[-25,57.7,0xa4aaa7],[-13,57.7,0x5d6b74]])
+  placeParkedStreetCar(scene,colliders,x,.036,z,color,Math.PI/2);
  for(const [x,z,h] of [[-46,30,10],[-46,43,9],[-35,55,10],[-20,55,9],[-5,54,10]])deciduous(x,z,h);
  box(15,0,57,56,.64,68,p.base,true);box(15,.64,57,56,15.5,68,mat(0x969383,true));
  for(let f=0;f<5;f++){
@@ -670,20 +671,8 @@ function buildHomeLocation(){
  for(let i=1;i<=5;i++)box(46,.041,-10.7+i*3.35,51.8,.055,-10.63+i*3.35,p.white);
  box(51.75,.04,-7.35,51.82,.055,6.12,p.white);
  box(52.9,0,-14,53.05,1.8,-13.85,p.metal);label('P',52.89,2.3,-13.8,.72,.8,'#32628a');
- function parkedCar(x,z,color){
-  const paint=mat(color);
-  box(x-2,.35,z-.86,x+2,1.02,z+.86,paint,true);
-  box(x-1.03,1.01,z-.75,x+.97,1.55,z+.75,p.darkglass);
-  box(x-.95,1.55,z-.72,x+.9,1.62,z+.72,paint);
-  for(const dx of [-1.3,1.3])for(const dz of [-.84,.84])instance(unitCylinder,p.shadow,x+dx,.35,z+dz,.32,.17,.32,Math.PI/2);
-  for(const dz of [-.58,.58]){
-   box(x+1.98,.56,z+dz-.16,x+2.025,.77,z+dz+.16,p.white);
-   box(x-2.025,.56,z+dz-.16,x-1.98,.77,z+dz+.16,mat(0x9a4b40));
-  }
-  box(x-2.02,.36,z-.78,x+2.02,.45,z+.78,p.gray);
-  box(x-.12,1.06,z-.78,x-.07,1.56,z+.78,paint);
- }
- parkedCar(49,-2.25,0x536978);parkedCar(49,4.45,0x8e5448);
+ placeParkedStreetCar(scene,colliders,49,.041,-2.25,0x536978,Math.PI/2);
+ placeParkedStreetCar(scene,colliders,49,.041,4.45,0x8e5448,Math.PI/2);
  // Пятна и люк в асфальте у торца.
  const parkingMarkMap=new THREE.CanvasTexture(canvas(64,64,g=>{
   const shade=g.createRadialGradient(32,32,0,32,32,32);

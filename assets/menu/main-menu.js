@@ -5,7 +5,7 @@ function createGameFrontEnd(){
  const objective=document.getElementById('storyObjective'),objectiveText=document.getElementById('storyObjectiveText');
  const introTiming=Object.freeze({black:2000,fadeIn:1100,hold:1500,fadeOut:1000});
  const introEnd=introTiming.black+introTiming.fadeIn+introTiming.hold+introTiming.fadeOut;
- let phase='intro',elapsed=0,previousFrame=null,previews=null,currentPanel=null,panelOrigin='menu',previousFocus=null;
+ let phase='intro',elapsed=0,previousFrame=null,menuFrame=-Infinity,previews=null,currentPanel=null,panelOrigin='menu',previousFocus=null;
  let volume=.35,lastVolume=.35,audioBlocked=true,story=null,started=false,priming=false,musicAttempt=null,musicRetry=false;
  try{const stored=JSON.parse(localStorage.getItem('200daysstudent.settings')||'null');if(stored&&Number.isFinite(stored.menuMusicVolume))volume=THREE.MathUtils.clamp(stored.menuMusicVolume,0,1);}catch{}
  music.volume=volume;
@@ -60,6 +60,8 @@ function createGameFrontEnd(){
    createPreview('uniform',MAIN_MENU_BACKGROUNDS.college,[-2.0125,1.42,2.645],Math.atan2(-1.75,2.3),false)];
  }
  function renderMenu(t){
+  if(mobileGraphics.mobile&&t>=menuFrame&&t-menuFrame<30)return;
+  menuFrame=t;
   ensurePreviews();
   const left=Math.floor(sw/2),seconds=t/1000;
   R.setScissorTest(true);
@@ -141,34 +143,37 @@ function createGameFrontEnd(){
  }
  document.getElementById('gameMenu').onclick=pause;document.getElementById('resumeGame').onclick=resume;document.getElementById('returnMainMenu').onclick=returnToMenu;
  function resetTrip(){
-  for(const bus of busTransit.fleet.values())bus.root.parent?.remove(bus.root);
+  const oldBuses=[...busTransit.fleet.values()].map(bus=>bus.root);
+  for(const bus of oldBuses)bus.parent?.remove(bus);
+  if(R.renderLists?.dispose)mobileGraphics.release(oldBuses,[activeWorld.scene]);
   busTransit=createBusTransit();busTransit.attach(activeWorld,currentLocation);busTransit.update(0,true);
  }
- function startGame(mode){
+ function startGame(mode,present=false){
   if(!['story','tester'].includes(mode))throw Error('Unknown game mode');
   stopMusic(true);resetInput();timeControls.close();panel.hidden=true;currentPanel=null;intro.hidden=true;start.style.display='none';
   phase='launching';gameMode=mode;root.dataset.mode=mode;root.dataset.screen='chapter';
-  irinaAttendance.reset();
-  window.gameWeather?.reset();
-  momFamily.reset();
-  window.gamePhone?.reset();
-  playerInventory.reset(mode);
-  playerSprint.reset();
-  clothingStore.reset();window.gameCash?.reset();playerClothing.reset();playerAvatar.setOutfit('casual');
-  locations.apartment?.wardrobe.refreshClothes();
-  resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
-  gameTime.set(1,mode==='story'?6:7,mode==='story'?55:30);
   const location=mode==='story'?'apartment':'college';
-  if(currentLocation!==location)switchLocation(location,{fresh:true,exitingCollege:true,fromApartment:true,exiting:true});
-  else{C.position.set(...activeWorld.spawn);yaw=activeWorld.yaw||0;pitch=activeWorld.pitch||0;feetY=0;fly=0;}
-  C.rotation.set(pitch,yaw,0);updateFlyUI();
+  const enter=()=>{
+   irinaAttendance.reset();window.gameWeather?.reset();momFamily.reset();window.gamePhone?.reset();
+   playerInventory.reset(mode);playerSprint.reset();clothingStore.reset();window.gameCash?.reset();
+   playerClothing.reset();playerAvatar.setOutfit('casual');locations.apartment?.wardrobe.refreshClothes();
+   resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
+   gameTime.set(1,mode==='story'?6:7,mode==='story'?55:30);
+   if(currentLocation!==location)switchLocation(location,{fresh:true,exitingCollege:true,fromApartment:true,exiting:true,deferRender:present});
+   else{C.position.set(...activeWorld.spawn);yaw=activeWorld.yaw||0;pitch=activeWorld.pitch||0;feetY=0;fly=0;}
+   C.rotation.set(pitch,yaw,0);updateFlyUI();return true;
+  };
   document.getElementById('gameClock').disabled=mode==='story';
   document.getElementById('gameClock').setAttribute('aria-label',mode==='story'?'Игровое время':'Игровое время — перемотать');
   story=mode==='story'?{chapter:1,step:'dress',rodeBus:false,completed:false}:null;started=true;requestLandscape();
-  if(story){phase='chapter';showPanel('chapter','game');updateStory();}
-  else{objective.hidden=true;resume();}
+  const finish=()=>{
+   if(story){phase='chapter';showPanel('chapter','game');updateStory();}
+   else{objective.hidden=true;resume();}
+  };
+  if(present)void sceneLoading.run(location,enter).then(finish);
+  else{enter();finish();}
  }
- document.getElementById('play').onclick=()=>startGame('story');document.getElementById('testerMode').onclick=()=>startGame('tester');
+ document.getElementById('play').onclick=()=>startGame('story',true);document.getElementById('testerMode').onclick=()=>startGame('tester',true);
  document.getElementById('beginChapter').onclick=()=>{objective.hidden=false;resume();};
  const goals={dress:'Переоденься в форму: открой шкаф в комнате и удерживай E на одежде.',leave:'Выйди из квартиры и спустись во двор.',bus:'Доберись до колледжа на автобусе №1.',college:'Войди в первый корпус колледжа.',classroom:'Найди кабинет 108 и войди в него.',complete:'Первое утро завершено. Ты в кабинете 108.'};
  function storyStep(next){const previous=story.step;story.step=next;objectiveText.textContent=goals[next];dispatchEvent(new CustomEvent('game:story-step',{detail:{chapter:1,previous,current:next}}));}

@@ -52,7 +52,7 @@ const collegeAdmission=(()=>{
    if(pending.day!==day()||currentLocation!=='college1'){clear();return false;}
    if(!playable()){previousFrame=null;return false;}
    if(previousFrame!==null)pending.remaining-=Math.max(0,Math.min(250,now-previousFrame));previousFrame=now;
-   if(pending.remaining<=0){clear();resetInput();exitCollegeInterior();showNotice(irinaAttendance.restriction(),6500);}
+   if(pending.remaining<=0){clear();resetInput();exitCollegeInterior(true,()=>showNotice(irinaAttendance.restriction(),6500));}
    return true;
   },
   waitForSpeech(remaining){if(pending)pending.remaining=Math.max(pending.remaining,remaining+350);},
@@ -60,6 +60,7 @@ const collegeAdmission=(()=>{
   suspend(){previousFrame=null;},
   hold(now){
    if(!this.update(now))return false;
+   if(sceneLoading.active)return true;
    resetInput();clockFrame=null;playerSprint.update(0,false,false);
    activeWorld.irina?.update(clockElapsedMs,{x:C.position.x,z:C.position.z,feet:feetY},false);
    frontEnd?.updateStory();updateInteraction(now);R.render(activeWorld.scene,C);return true;

@@ -1,0 +1,119 @@
+#sceneLoading, #busFade .loadingScreen {position:fixed; inset:0}
+#sceneLoading {z-index:190; touch-action:none}
+#sceneLoading[hidden], #sceneLoading button[hidden] {display:none}
+#busFade {z-index:110}
+html[data-screen="game"] #rot {z-index:185}
+
+.loadingScreen {
+ --loading-accent:#dec68f;
+ --loading-ink:#12181b;
+ --loading-x:clamp(22px,5vw,94px);
+ --loading-y:clamp(17px,5vh,62px);
+ box-sizing:border-box;
+ display:grid;
+ align-items:center;
+ overflow:hidden;
+ padding:calc(var(--loading-y) + env(safe-area-inset-top))
+  calc(var(--loading-x) + env(safe-area-inset-right))
+  calc(var(--loading-y) + env(safe-area-inset-bottom))
+  calc(var(--loading-x) + env(safe-area-inset-left));
+ isolation:isolate;
+ background:var(--loading-ink);
+ color:#f3eee5;
+ font:400 clamp(14px,1.42vw,19px)/1.48 Arial,sans-serif;
+ text-align:left;
+}
+
+.loadingPhoto {
+ position:absolute;
+ z-index:-2;
+ inset:0 0 0 auto;
+ width:72%;
+ height:100%;
+ object-fit:cover;
+ object-position:56% 50%;
+ opacity:0;
+ transition:opacity 160ms ease-out;
+}
+.loadingPhoto[data-ready] {opacity:1}
+.loadingScreen::before {
+ content:"";
+ position:absolute;
+ z-index:-1;
+ inset:0;
+ background:linear-gradient(90deg,var(--loading-ink) 21%,#12181bf5 32%,#12181b92 46%,#12181b12 67%),
+  linear-gradient(0deg,#12181b54,transparent 24%);
+}
+
+.loadingContent {width:min(43vw,510px)}
+.loadingContent h2 {
+ width:min(100%,14ch);
+ margin:0;
+ font:400 clamp(28px,4.6vw,76px)/1.03 Georgia,"Times New Roman",serif;
+ letter-spacing:-.025em;
+ text-wrap:balance;
+}
+.loadingAdvice {
+ max-width:34ch;
+ margin:clamp(14px,3.3vh,38px) 0 0;
+ padding-left:12px;
+ border-left:2px solid var(--loading-accent);
+ color:#e6e4df;
+}
+.loadingAdvice span:first-child {
+ display:block;
+ margin-bottom:4px;
+ color:var(--loading-accent);
+ font-size:.75em;
+ font-weight:700;
+}
+.loadingTrack {
+ width:min(90%,300px);
+ height:2px;
+ margin-top:clamp(18px,5.4vh,46px);
+ overflow:hidden;
+ background:#f3eee543;
+}
+.loadingTrack::before {
+ display:block;
+ width:35%;
+ height:100%;
+ background:var(--loading-accent);
+ content:"";
+ animation:loadingTravel 1.5s ease-in-out infinite alternate;
+}
+.loadingStatus {display:block; max-width:36ch; margin-top:8px; color:#d1d5d2; font-size:.77em}
+.loadingScreen[data-failed] .loadingTrack {visibility:hidden}
+.loadingScreen button {
+ min-height:44px;
+ margin-top:10px;
+ padding:7px 16px;
+ border:1px solid var(--loading-accent);
+ border-radius:3px;
+ background:var(--loading-ink);
+ color:inherit;
+ font:inherit;
+ cursor:pointer;
+ touch-action:manipulation;
+}
+.loadingScreen button:focus-visible {outline:2px solid #f3eee5; outline-offset:3px}
+
+@keyframes loadingTravel {to{transform:translateX(186%)}}
+@media (orientation:portrait) {
+ .loadingScreen {align-items:end}
+ .loadingPhoto {inset:0 0 auto; width:100%; height:68%; object-position:55% 45%}
+ .loadingScreen::before {
+  background:linear-gradient(0deg,var(--loading-ink) 26%,#12181be8 39%,#12181b54 61%,transparent 84%);
+ }
+ .loadingContent {width:min(100%,475px)}
+ .loadingContent h2 {font-size:clamp(34px,8.1vw,67px)}
+}
+@media (orientation:landscape) and (max-height:360px) {
+ .loadingContent h2 {font-size:clamp(27px,5vw,39px)}
+ .loadingAdvice {margin-top:13px}
+ .loadingTrack {margin-top:14px}
+}
+@media (prefers-reduced-motion:reduce) {
+ .loadingPhoto {transition:none}
+ .loadingTrack::before {animation:none}
+}

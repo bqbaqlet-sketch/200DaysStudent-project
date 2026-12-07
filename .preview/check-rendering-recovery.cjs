@@ -80,7 +80,7 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
   await desktop.evaluate(()=>{mainMenu.returnToMenu();mainMenu.render(0);mainMenu.render(6000);});
   await lose(desktop);await desktop.waitForFunction(()=>!renderingRecovery.blocked,null,{polling:50,timeout:15000});
   assert.equal(await desktop.evaluate(()=>mainMenu.phase),'menu');
-  await desktop.locator('#testerMode').click();assert.equal(await desktop.evaluate(()=>mainMenu.phase),'game');
+  await desktop.locator('#testerMode').click();await require('./test-runtime.cjs').waitForGame(desktop);assert.equal(await desktop.evaluate(()=>mainMenu.phase),'game');
   report.menu=true;
   await desktop.evaluate(()=>mainMenu.start('story'));
   const story=await desktop.evaluate(()=>mainMenu.story);

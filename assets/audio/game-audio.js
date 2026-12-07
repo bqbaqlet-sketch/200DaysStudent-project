@@ -77,7 +77,7 @@ function createGameAudio(){
   let panner=null;if(context.createStereoPanner){panner=context.createStereoPanner();panner.pan.value=pan;gain.connect(panner);panner.connect(bus);}else gain.connect(bus);
   return {gain,panner,dispose(){source.disconnect();gain.disconnect();panner?.disconnect();}};
  }
- function isPlaying(){return focused&&!document.hidden&&sw>=sh&&frontEnd?.phase==='game'&&!timeControls.opened;}
+ function isPlaying(){return focused&&!document.hidden&&sw>=sh&&frontEnd?.phase==='game'&&!timeControls.opened&&!sceneLoading.active&&!busTransit?.fade;}
  function play(name,{volume=.5,position=null,range=12,rate=1,ui=false}={}){
   if(!context||context.state!=='running'||(!ui&&!isPlaying())||settings.sfxVolume===0)return false;
   const buffer=buffers.get(name);if(!buffer){load(name);return false;}
@@ -189,6 +189,14 @@ function createGameAudio(){
   const state=mechanisms.get(vehicle);state.movingDoors=Math.abs(vehicle.doors-old.doors)>.004;
   if(old.speed>.35&&vehicle.speed<=.35)play('air-brake',{volume:.56,position,range:30,rate:.78});
  }
+ function streetTrafficSounds(){
+  for(const car of activeWorld.streetTraffic?.cars||[]){
+   if(!car.active)continue;
+   const position=car.root.position, speed=clamp(car.speed/car.cruise);
+   loop('car-engine','car-engine-'+car.index,.15+.19*speed,position,44,.82+speed*.85+car.index*.07,false);
+   loop('car-tires','car-tires-'+car.index,speed*(car.braking?.24:.17),position,33,.74+speed*.57,false);
+  }
+ }
  function playgroundSounds(){
   const playground=activeWorld.playground;if(!playground)return;
   for(const unit of playground.units){
@@ -245,7 +253,7 @@ function createGameAudio(){
   seconds+=Math.min(.1,dt||0);for(const entry of loops.values())entry.seen=false;
   echoSend.gain.setTargetAtTime(['college1','college2','entrance4'].includes(currentLocation)?.45:.05,context.currentTime,.1);
   if(lastLocation!==currentLocation){previous=null;distance=0;actors.clear();doors.clear();mechanisms.clear();lastMinute=null;}
-  steps(dt,running);npcSteps();doorSounds();busSounds();playgroundSounds();barrierSound();atmosphere();lastLocation=currentLocation;
+  steps(dt,running);npcSteps();doorSounds();busSounds();streetTrafficSounds();playgroundSounds();barrierSound();atmosphere();lastLocation=currentLocation;
   for(const [id,entry]of loops){if(entry.seen)continue;entry.source.stop();entry.dispose();loops.delete(id);}
  }
  function interact(target){
@@ -263,6 +271,9 @@ function createGameAudio(){
    buffers.set(name,buffer);stats.decodedBytes+=data.byteLength;
   };
   makeNoise('air-brake',.75,.3,2);makeNoise('wind',4,.992);makeNoise('cricket',.6,.05,1);
+  for(const [name,buffer] of Object.entries(createStreetTrafficAudio(context))){
+   buffers.set(name,buffer);stats.decodedBytes+=buffer.length*Float32Array.BYTES_PER_ELEMENT;
+  }
   makeNoise('weather-rain',5,.38);makeNoise('weather-fall',.35,.88,3);
   for(const kind of ['snow','water','ice'])for(const mode of ['walk','run'])for(let index=0;index<3;index++){
    const name=`player_${kind}_${mode}_${index}`,duration=mode==='run'?.19:.29,rate=22050,buffer=context.createBuffer(1,Math.floor(rate*duration),rate),data=buffer.getChannelData(0);let smooth=0,seed=1801+index*37;

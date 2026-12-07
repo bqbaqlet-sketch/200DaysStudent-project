@@ -10,7 +10,7 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error'&&/WebGLProgram|shader error/i.test(message.text()))errors.push(message.text());});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',route=>route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
-  await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:60000});await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();
+  await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:60000});await page.evaluate(()=>{mainMenu.render(0);mainMenu.render(5601);});await page.locator('#testerMode').click();await require('./test-runtime.cjs').waitForGame(page);
   await page.evaluate(()=>{
    window.familyPlayer=()=>({x:C.position.x,z:C.position.z,feet:feetY});
    window.familyStep=(seconds,advance=true)=>{for(let elapsed=0;elapsed<seconds-1e-6;){const dt=Math.min(.025,seconds-elapsed);elapsed+=dt;if(advance)clockElapsedMs+=dt*1000;activeWorld.update?.(dt,familyPlayer());playerAvatar.update(dt);}publishGameClock();hud.textContent=zone(C.position.x,C.position.z);updateInteraction(performance.now());};

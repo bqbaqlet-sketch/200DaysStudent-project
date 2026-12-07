@@ -417,7 +417,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 */
 function createBathroomMirror(width,height){
- const target=new THREE.WebGLRenderTarget(512,768,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
+ const reflectionScale=mobileGraphics.mobile?.50:1;
+ const target=new THREE.WebGLRenderTarget(512*reflectionScale,768*reflectionScale,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
  target.texture.generateMipmaps=false;
  const textureMatrix=new THREE.Matrix4(),virtualCamera=new THREE.PerspectiveCamera();virtualCamera.layers.set(0);virtualCamera.layers.enable(1);
  const material=new THREE.ShaderMaterial({
@@ -429,9 +430,9 @@ function createBathroomMirror(width,height){
  mirror.userData={realReflection:true,reflectionRenders:0,includesPlayer:true};
  mirror.reflectionCamera=virtualCamera;mirror.getRenderTarget=()=>target;
  const mirrorPosition=new THREE.Vector3(),cameraPosition=new THREE.Vector3(),normal=new THREE.Vector3(),view=new THREE.Vector3(),look=new THREE.Vector3(),reflectedTarget=new THREE.Vector3();
- const rotation=new THREE.Matrix4(),plane=new THREE.Plane(),clip=new THREE.Vector4(),q=new THREE.Vector4();let rendering=false;
+ const rotation=new THREE.Matrix4(),plane=new THREE.Plane(),clip=new THREE.Vector4(),q=new THREE.Vector4();let rendering=false,lastReflection=-Infinity;
  mirror.onBeforeRender=(renderer,scene,camera)=>{
-  if(rendering||camera!==C)return;
+  if(rendering||camera!==C||mobileGraphics.mobile&&performance.now()-lastReflection<55)return;
   mirrorPosition.setFromMatrixPosition(mirror.matrixWorld);cameraPosition.setFromMatrixPosition(camera.matrixWorld);
   normal.set(0,0,1).transformDirection(mirror.matrixWorld);view.subVectors(mirrorPosition,cameraPosition);
   if(view.dot(normal)>0||view.lengthSq()>64)return;
@@ -447,7 +448,7 @@ function createBathroomMirror(width,height){
   clip.multiplyScalar(2/clip.dot(q));projection[2]=clip.x;projection[6]=clip.y;projection[10]=clip.z+1-.003;projection[14]=clip.w;
   virtualCamera.projectionMatrixInverse.copy(virtualCamera.projectionMatrix).invert();target.texture.encoding=renderer.outputEncoding;
   const savedTarget=renderer.getRenderTarget(),savedXr=renderer.xr.enabled,savedShadow=renderer.shadowMap.autoUpdate;
-  rendering=true;mirror.visible=false;
+  rendering=true;mirror.visible=false;lastReflection=performance.now();
   try{
    renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(target);renderer.state.buffers.depth.setMask(true);
    if(!renderer.autoClear)renderer.clear();renderer.render(scene,virtualCamera);mirror.userData.reflectionRenders++;
@@ -456,11 +457,15 @@ function createBathroomMirror(width,height){
    if(camera.viewport)renderer.state.viewport(camera.viewport);mirror.visible=true;rendering=false;
   }
  };
- mirror.dispose=()=>{target.dispose();mirror.geometry.dispose();material.dispose()};
+ mirror.dispose=()=>{lastReflection=-Infinity;target.dispose();mirror.geometry.dispose();material.dispose()};
  return mirror;
 }
 function installPlayerRendering(avatar=createPlayerAvatar()){
  const render=R.render.bind(R);C.layers.enable(2);
- R.render=function(scene,camera){if(camera===C&&scene===activeWorld.scene)avatar.update();return render(scene,camera)};
+ R.render=function(scene,camera){
+  if(camera===C&&scene===activeWorld.scene)avatar.update();
+  mobileGraphics.prepareView(scene,camera);
+  return render(scene,camera);
+ };
  return avatar;
 }

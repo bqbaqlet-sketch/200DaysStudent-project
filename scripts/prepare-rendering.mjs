@@ -16,12 +16,18 @@ if(html.includes(begin)){
  if(html.split(original).length!==2)throw Error('Original renderer initialization missing');
  html=html.replace(original,source);
 }
-const original=' gameAudio?.update(dt);momFamily.tick();';
-const guard='  if(renderingRecovery.blocked){clockFrame=null;return;}';
-if(!html.includes(guard)){
- if(html.split(original).length!==2)throw Error('Game loop hook missing');
- html=html.replace(original,guard+nl+original);
+function embed(name,open,close,anchor){
+ const code=fs.readFileSync(path.join(root,'assets/rendering',name),'utf8').trim().replace(/\r?\n/g,nl);
+ const block=[open,code,close].join(nl),first=html.indexOf(open),last=html.indexOf(close,first);
+ if(first>=0&&last>=0)html=html.slice(0,first)+block+html.slice(last+close.length);
+ else{
+  if(html.split(anchor).length!==2)throw Error('Missing rendering insertion point: '+anchor);
+  html=html.replace(anchor,block+nl+anchor);
+ }
 }
+embed('mobile-performance.js','// BEGIN MOBILE_PERFORMANCE','// END MOBILE_PERFORMANCE',begin);
+embed('scene-loading.js','// BEGIN SCENE_LOADING','// END SCENE_LOADING',begin);
+embed('scene-loading.css','/* BEGIN SCENE_LOADING_STYLE */','/* END SCENE_LOADING_STYLE */','</style>');
 // Preserve the existing avatar when rebuilding only the renderer.
 const runtimeFile=path.join(root,'assets/characters/player/player-runtime.js');
 const old="function installPlayerRendering(){\n const avatar=createPlayerAvatar(),render=R.render.bind(R);C.layers.enable(2);";
