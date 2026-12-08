@@ -14,6 +14,7 @@ const mobile={viewport:{width:844,height:390},isMobile:true,hasTouch:true,device
  const browser=await chromium.launch({...browserOptions(),headless:true,
   args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-gpu-sandbox']});
  const page=await browser.newPage(mobile),errors=[],warnings=[],report={};
+ const input=await page.context().newCDPSession(page);
  try{
   fs.mkdirSync(out,{recursive:true});
   page.on('pageerror',error=>errors.push(error.message));
@@ -31,11 +32,19 @@ const mobile={viewport:{width:844,height:390},isMobile:true,hasTouch:true,device
   const loading=page.locator('#sceneLoading');
   async function loaded(id){
    await page.waitForFunction(id=>currentLocation===id&&!sceneLoading.active,id,{polling:50,timeout:120000});
-   const draw=await page.evaluate(()=>({camera:C.position.toArray(),ratio:R.getPixelRatio(),calls:R.info.render.calls,
-    triangles:R.info.render.triangles,graphics:{...R.info.memory},error:R.getContext().getError(),
-    lights:activeWorld.scene.children.filter(light=>light.isPointLight&&light.visible).length,
-    images:[...mobileGraphics.assets([activeWorld.scene]).images.keys()].filter(image=>image.complete===false).length,
-    losses:renderingRecovery.losses,mobile:mobileGraphics.mobile}));
+   const draw=await page.evaluate(()=>{
+    const scene=activeWorld.scene,eyes=new Set(),images=[...mobileGraphics.assets([scene]).images.keys()];
+    scene.traverse(object=>{
+     if(object.name.endsWith('-corrected-eyes'))object.traverse(eye=>{if(eye.material?.map)eyes.add(eye.material.map.image);});
+    });
+    return {camera:C.position.toArray(),ratio:R.getPixelRatio(),calls:R.info.render.calls,
+     triangles:R.info.render.triangles,graphics:{...R.info.memory},error:R.getContext().getError(),
+     lights:scene.children.filter(light=>light.isPointLight&&light.visible).length,
+     images:images.filter(image=>image.complete===false).length,
+     eyeAtlases:eyes.size,largestEyeAtlas:Math.max(0,...[...eyes].map(image=>image.width)),
+     texturePixels:images.reduce((total,image)=>total+(image.width||0)*(image.height||0),0),
+     losses:renderingRecovery.losses,mobile:mobileGraphics.mobile};
+   });
    assert(draw.mobile&&draw.ratio<=1&&draw.error===0&&draw.calls>0&&draw.images===0);
    return draw;
   }
@@ -44,14 +53,66 @@ const mobile={viewport:{width:844,height:390},isMobile:true,hasTouch:true,device
    assert(await loading.isVisible());
    return await loaded(id);
   }
+  async function holdCollegeDoor(id){
+   await page.evaluate(id=>{
+    const entrance=id==='college1'?COLLEGE_MAIN_ENTRANCE:COLLEGE2_MAIN_ENTRANCE;
+    fly=0;feetY=0;C.position.set(entrance.x+.1,1.7,entrance.z+.1);
+    playerClothing.equipped='uniform';playerAvatar.setOutfit('uniform');
+    updateInteraction(performance.now());
+    if(getInteractionTarget()?.action!==`enterCollege${id.at(-1)}`)throw Error('College door unavailable');
+   },id);
+   const button=await page.locator('#interact').boundingBox();
+   assert(button);
+   await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:button.x+button.width/2,y:button.y+button.height/2}]});
+   await page.evaluate(()=>{
+    if(!interaction.holding||interaction.source!=='pointer')throw Error('Touch hold did not start');
+    updateInteraction(interaction.started+COLLEGE_HOLD_DURATION+1);
+   });
+   await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   assert(await loading.isVisible());
+  }
   await page.evaluate(()=>{mainMenu.render(100);mainMenu.render(5700);document.getElementById('testerMode').click();});
   assert(await loading.isVisible());
   report.college=await loaded('college');
-  report.college1=await open('college1',()=>completeInteraction({allowed:true,action:'enterCollege1'}));
+  await page.evaluate(()=>{
+   const decode=HTMLImageElement.prototype.decode;
+   HTMLImageElement.prototype.decode=function(){
+    if(this.getAttribute('src')!==nvpTeacherAsset.maps.color)return decode.call(this);
+    HTMLImageElement.prototype.decode=decode;
+    return new Promise(resolve=>{window.unlockTeacherTexture=()=>resolve(decode.call(this));});
+   };
+  });
+  await holdCollegeDoor('college1');
+  await page.waitForFunction(()=>typeof window.unlockTeacherTexture==='function',null,{polling:50});
+  assert(await loading.isVisible());
+  assert.match(await loading.innerText(),/Первый корпус TIMC/);
+  await page.evaluate(()=>window.unlockTeacherTexture());
+  report.college1=await loaded('college1');
   assert(report.college1.triangles<650000&&report.college1.lights<=3,JSON.stringify(report.college1));
+  assert(report.college1.eyeAtlases>15&&report.college1.largestEyeAtlas===192&&report.college1.ratio<report.college.ratio);
   await open('college',()=>{void exitCollegeInterior();});
-  report.college2=await open('college2',()=>completeInteraction({allowed:true,action:'enterCollege2'}));
+  await holdCollegeDoor('college2');
+  report.college2=await loaded('college2');
   assert(report.college2.triangles<578209&&report.college2.lights<=3,JSON.stringify(report.college2));
+  await open('college',()=>{void exitCollegeInterior();});
+
+  // A driver can report an allocation failure without losing the WebGL context.
+  await page.evaluate(()=>{
+   const render=R.render,gl=R.getContext(),getError=gl.getError.bind(gl);
+   R.render=function(...args){
+    render.apply(this,args);
+    R.render=render;
+    gl.getError=()=>{gl.getError=getError;return gl.OUT_OF_MEMORY;};
+   };
+  });
+  await holdCollegeDoor('college2');
+  report.college2Retry=await loaded('college2');
+  assert(report.college2Retry.ratio<report.college2.ratio&&report.college2Retry.losses===0);
+  await open('college',()=>{void exitCollegeInterior();});
+  await holdCollegeDoor('college1');
+  report.college1Return=await loaded('college1');
+  assert.equal(report.college1Return.largestEyeAtlas,report.college1.largestEyeAtlas);
+  assert(report.college1Return.texturePixels<report.college1.texturePixels*1.05);
   await open('college',()=>{void exitCollegeInterior();});
   report.home=await open('home',()=>locationButton.click());
   report.entrance4=await open('entrance4',()=>completeInteraction({allowed:true,action:'enter',entry:4}));

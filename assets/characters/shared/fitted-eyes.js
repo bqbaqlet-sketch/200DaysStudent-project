@@ -2,7 +2,8 @@
 // lighting as the source face; blinking covers the original generated eyes.
 function buildFittedCharacterEyes(model,profile,options){
  const group=new THREE.Group();group.name=options.id+'-corrected-eyes';model.names.head.add(group);
- const clamp=THREE.MathUtils.clamp,mix=THREE.MathUtils.lerp,smooth=THREE.MathUtils.smoothstep,W=768,H=384;
+ const clamp=THREE.MathUtils.clamp,mix=THREE.MathUtils.lerp,smooth=THREE.MathUtils.smoothstep;
+ const W=mobileGraphics.collegeAssets?192:768,H=W/2;
  const width=options.width,upper=options.upper,lower=options.lower,radius=options.irisRadius,offset=options.centerOffset||0;
  const rgb=(r,g,b,a=1)=>'rgba('+[r,g,b].map(v=>Math.round(clamp(v,0,1)*255)).join(',')+','+a+')';
  const irisCanvas=document.createElement('canvas');irisCanvas.width=irisCanvas.height=256;const ig=irisCanvas.getContext('2d');ig.save();ig.beginPath();ig.arc(128,128,127,0,Math.PI*2);ig.clip();

@@ -61,7 +61,7 @@ const sceneLoading = (()=>{
  function checkGraphics(gl){
   if(gl.isContextLost())throw Error('Graphics context lost');
   const error=gl.getError();
-  if(error!==gl.NO_ERROR)throw Error(`WebGL error ${error}`);
+  if(error!==gl.NO_ERROR)throw Object.assign(Error(`WebGL error ${error}`),{graphicsError:error});
  }
  async function readyToRender(){
   while(renderingRecovery.blocked||document.hidden)await new Promise(resolve=>setTimeout(resolve,100));
@@ -101,11 +101,13 @@ const sceneLoading = (()=>{
    if(!task.entered){
     const destination=locations[task.destination]?.scene;
     if(destination!==activeWorld.scene)activeWorld.bathroomMirror?.dispose();
-    mobileGraphics.release([activeWorld.scene,...(frontEnd?.previews||[]).map(view=>view.scene)],destination?[destination]:[]);
+    const keep=[playerAvatar.root];if(destination)keep.push(destination);
+    mobileGraphics.release([activeWorld.scene,...(frontEnd?.previews||[]).map(view=>view.scene)],keep);
+    if(mobileGraphics.mobile&&destination!==activeWorld.scene)await frame();
     task.changed=task.enter();task.entered=true;
    }else mobileGraphics.release([activeWorld.scene]);
    status.textContent='Загружаем текстуры…';
-   const images=[...mobileGraphics.assets([activeWorld.scene]).images];
+   const images=[...mobileGraphics.assets([activeWorld.scene,playerAvatar.root]).images];
    for(let i=0;i<images.length;i+=12){
     await Promise.all(images.slice(i,i+12).map(([image,textures])=>mobileGraphics.prepareImage(image,textures)));
     await frame();
@@ -115,7 +117,12 @@ const sceneLoading = (()=>{
     await readyToRender();
     try{await drawCompleteFrame();break;}
     catch(error){
-     if(attempt>0||!renderingRecovery.blocked&&!R.getContext().isContextLost())throw error;
+     if(attempt>0)throw error;
+     const gl=R.getContext();
+     if(mobileGraphics.mobile&&error.graphicsError===gl.OUT_OF_MEMORY){
+      status.textContent='Снижаем нагрузку на графику…';
+      mobileGraphics.release([activeWorld.scene]);mobileGraphics.limitAfterLoss();resize();
+     }else if(!renderingRecovery.blocked&&!gl.isContextLost())throw error;
      await frame();
     }
    }

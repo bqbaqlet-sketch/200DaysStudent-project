@@ -58,11 +58,7 @@ const CROWD_ACTIVITY_RADIUS=44;
 function campusCrowdMesh(asset){
  if(campusCrowdModels.has(asset.id))return campusCrowdModels.get(asset.id);
  const decode=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
- const maps=asset.maps.map(source=>{
-  const map=new THREE.Texture(),image=document.createElement('img');
-  map.image=image;map.flipY=false;map.anisotropy=4;
-  image.onload=()=>{map.needsUpdate=true;};image.src=source;return map;
- });
+ const maps=asset.maps.map(source=>mobileGraphics.characterTexture(source,true));
  const height=asset.height,points=asset.meshes.map(part=>decode(part.position,Int16Array));
  const smooth=THREE.MathUtils.smoothstep;
  function centerAt(min,max){

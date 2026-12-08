@@ -24,7 +24,9 @@ if(html.includes(begin)){
  if(last<0)throw Error('Campus crowd block is incomplete');
  html=html.slice(0,first)+block+html.slice(last+end.length);
 }else add("const isCollegeInterior=id=>id==='college1'||id==='college2';",block);
-add(' currentLocation=id;activeWorld=locations[id];busTransit?.attach(activeWorld,id);',' installCampusCrowd(activeWorld,id);');
+if(!html.includes(' installCampusCrowd(activeWorld,id);')){
+ add(' currentLocation=id;activeWorld=locations[id];busTransit?.attach(activeWorld,id);',' installCampusCrowd(activeWorld,id);');
+}
 add('installCollegeCollision(locations.college);',"installCampusCrowd(locations.college,'college');");
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 if(html!==original)fs.writeFileSync(file,html);

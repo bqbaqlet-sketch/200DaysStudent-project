@@ -9,9 +9,9 @@ function buildNvpCharacter(){
  geometry.setAttribute('skinIndex',new THREE.BufferAttribute(read(Uint8Array,asset.vertices*4),4));
  geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(Float32Array.from(read(Uint8Array,asset.vertices*4),v=>v/255),4));
  geometry.setIndex(new THREE.BufferAttribute(read(Uint16Array,asset.indexCount),1));
- function texture(source){const image=document.createElement('img'),map=new THREE.Texture(image);map.flipY=false;map.anisotropy=4;image.onload=()=>map.needsUpdate=true;image.src=source;return map;}
- const color=texture(asset.maps.color),surface=texture(asset.maps.surface);
- const material=new THREE.MeshStandardMaterial({map:color,normalMap:texture(asset.maps.normal),normalScale:new THREE.Vector2(.8,.8),roughnessMap:surface,metalnessMap:surface,roughness:1,metalness:1,skinning:true,emissive:0x101010,emissiveMap:color});
+ const texture=mobileGraphics.characterTexture,compact=mobileGraphics.collegeAssets;
+ const color=texture(asset.maps.color),surface=compact?null:texture(asset.maps.surface);
+ const material=new THREE.MeshStandardMaterial({map:color,normalMap:compact?null:texture(asset.maps.normal),normalScale:new THREE.Vector2(.8,.8),roughnessMap:surface,metalnessMap:surface,roughness:compact?.85:1,metalness:compact?0:1,skinning:true,emissive:0x101010,emissiveMap:color});
  const mesh=new THREE.SkinnedMesh(geometry,material);mesh.name=NVP_TEACHER.id+'-imported-mesh';mesh.frustumCulled=false;
  const root=new THREE.Group();root.name=NVP_TEACHER.id;root.userData={characterId:NVP_TEACHER.id,role:NVP_TEACHER.role,room:'110',stanceReserved:true};
  const jointSet=new Set(asset.skin.joints),objects=asset.nodes.map((node,i)=>{

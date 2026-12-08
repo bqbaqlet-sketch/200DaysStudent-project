@@ -13,13 +13,11 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
    await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
    await page.goto(pathToFileURL(game).href,{waitUntil:'load',timeout:60000});
    await page.evaluate(async()=>{
-    mainMenu.start('tester');switchLocation('college1');gameTime.set(1,7,31);
-    const images=new Set();
-    for(const world of Object.values(locations))world?.scene.traverse(object=>{
-     for(const material of object.material?(Array.isArray(object.material)?object.material:[object.material]):[])
-      for(const value of Object.values(material))if(value?.isTexture&&typeof value.image?.decode==='function')images.add(value.image);
-    });
-    await Promise.all([...images].map(image=>image.decode()));
+    mainMenu.start('tester');playerClothing.equipped='uniform';playerAvatar.setOutfit('uniform');
+    switchLocation('college1');gameTime.set(1,7,31);
+    const worlds=Object.values(locations).filter(Boolean);
+    const {images}=mobileGraphics.assets(worlds.map(world=>world.scene));
+    await Promise.all([...images].map(([image,textures])=>mobileGraphics.prepareImage(image,textures)));
     window.sampleRendering=()=>{
      applyGameLighting(activeWorld);R.render(activeWorld.scene,C);
      const gl=R.getContext(),size=R.getDrawingBufferSize(new THREE.Vector2()),pixels=new Uint8Array(size.x*size.y*4);
