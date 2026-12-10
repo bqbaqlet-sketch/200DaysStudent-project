@@ -70,6 +70,8 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
   calendarTexture.needsUpdate=true;calendarState={...date,current:date.date,crossed:Array.from({length:date.date-1},(_,i)=>i+1)};
  }
  const backpack=createApartmentBackpack(scene,root,colliders);
+ const sofa=box(scene,p.sofa,-2.89,.48,-2.605,.88,.94,2.46);sofa.visible=false;sofa.name='apartment-sofa-sleep';
+ const canSleep=({hour,minuteOfDay})=>hour>=22||minuteOfDay<6*60+55;
  function refreshItems(){for(const item of items)item.root.visible=!playerInventory.owns(item.id);backpack.refresh();}
  function reset(){for(const cabinet of cabinets){cabinet.open=cabinet.target=0;cabinet.hinge.rotation.y=0;}refreshItems();}
  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),position=new THREE.Vector3();
@@ -93,9 +95,30 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
    const selectable=[...cabinet.objects,cabinet.inside];
    if(near(cabinet.hinge)&&ray.intersectObjects(selectable).length)return {id:'tv-cabinet-'+cabinet.id,action:'livingCabinet',cabinet:cabinet.id,allowed:true,open:cabinet.target===1,caption:cabinet.target?'Закрыть':'Открыть',hint:'Тумбочка '+(cabinet.id+1)+' · '+(cabinet.target?'Закрыть':'Открыть')+' · E или кнопка'};
   }
+  const time=gameTime.get();
+  if(canSleep(time)&&near(sofa)&&ray.intersectObject(sofa).length){
+   const wake=gamePhone.alarm.wakeTime(time);
+   const hint=wake.tone?'Спать до '+wake.label:'Спать 8 часов';
+   return {id:sofa.name,action:'sleepOnSofa',allowed:true,caption:'Спать',hint:hint+' · E или кнопка'};
+  }
   return null;
  }
  function act(action){
+  if(action.action==='sleepOnSofa'){
+   const time=gameTime.get();
+   if(currentLocation!=='apartment'||!canSleep(time)||!near(sofa))return;
+   resetInput();closeDoorChoices();gameAudio?.pause();activeWorld.pauseMedia?.();
+   const wake=gamePhone.alarm.wakeTime(time);
+   gameTime.set(wake.day,wake.hour,wake.minute,{survival:true});
+   if(window.playerNeeds?.stopped)return;
+   if(wake.tone)gamePhone.alarm.ring(wake.tone);
+   window.playerNeeds?.save();
+   const fade=document.createElement('div');fade.setAttribute('aria-hidden','true');
+   fade.style.cssText='position:fixed;inset:0;z-index:80;background:#080c13;pointer-events:none';document.body.append(fade);
+   const animation=fade.animate?.([{opacity:1},{opacity:1,offset:.36},{opacity:0}],700);
+   if(animation)void animation.finished.finally(()=>fade.remove()).catch(()=>{});else fade.remove();
+   showNotice((wake.tone?'Будильник · ':'')+'Вы проснулись в '+wake.label+'. День '+wake.day+'.',2500);return;
+  }
   if(action.action==='equipBackpack'){
    if(backpack.root.visible&&near(backpack.root)&&playerInventory.equipBackpack())showNotice('Рюкзак надет. Теперь в инвентаре 20 ячеек.',2600);
    return;

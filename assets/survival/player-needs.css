@@ -1,0 +1,23 @@
+#needsHUD[hidden],#needsDefeat[hidden],#needsWarning[hidden]{display:none}
+#start #continueStory[hidden],#menuPanel #saveStory[hidden]{display:none}
+html[data-mode="story"] #storyObjective{top:calc(123px + var(--st))}
+html[data-mode="story"] #busStatus{top:calc(205px + var(--st))}
+#needsHUD{display:flex;align-self:flex-start;gap:8px;padding:5px 7px;border:1px solid #d2e5dd38;border-radius:7px;background:#102631ec;color:#edf4ed;font:600 10px/1.15 system-ui,sans-serif;pointer-events:none}
+.needReading{display:grid;grid-template-columns:auto auto;align-items:center;gap:3px 5px;min-width:49px}.needReading span:first-child{color:#c0d6ce}
+.needReading strong{text-align:right;min-width:3ch;font-variant-numeric:tabular-nums;color:#fff}
+.needTrack{grid-column:1/-1;height:2px;background:#ffffff28;border-radius:2px;overflow:hidden}.needTrack i{display:block;width:var(--need-value,100%);height:100%;background:#8dc9a9}
+.needReading[data-low] .needTrack i{background:#ffb384}.needReading[data-low] strong{color:#ffd2aa}
+#needsWarning{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);max-width:min(310px,48vw);padding:7px 12px;z-index:75;color:#fff0d6;background:#38261ff5;border:1px solid #f7bd8b8c;border-radius:9px;font:600 12px/1.25 system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 6px 18px #0b0f1359}
+#needsDefeat{position:fixed;inset:0;z-index:190;display:grid;align-items:center;overflow:auto;overscroll-behavior:contain;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background:#142431;color:#f5efe3;box-sizing:border-box;animation:needsAppear .65s ease both}
+.needsDefeatBackdrop,#needsDefeat::before{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.needsDefeatBackdrop{object-fit:cover;object-position:center 48%;filter:saturate(.7)}
+#needsDefeat::before{content:'';z-index:1;background:linear-gradient(90deg,#0a1822 1%,#0a1822f0 37%,#0a182285 72%,#0a1822be)}
+.needsDefeatCard{position:relative;z-index:2;max-width:580px;width:min(100%,580px);margin:0 auto;padding:16px 14px 16px 22px;box-sizing:border-box;border-inline-start:3px solid #dbb783}
+.needsDefeatCard h2{font:500 clamp(28px,6vw,57px)/1 Georgia,serif;margin:0 0 12px}.needsDefeatCard p{font:15px/1.4 system-ui,sans-serif;margin:0 0 8px;color:#dae3e5}
+.needsDefeatCard .needsCheckpoint{font-size:12px;color:#c2d3d9;min-height:16px}.needsDefeatButtons{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px;margin-top:16px}
+.needsDefeatButtons button{min-height:44px;flex:0 1 auto;padding:8px 16px;border:1px solid #e1bc8a88;border-radius:8px;background:#e4c398;color:#1d2730;font:650 13px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.needsDefeatButtons button:last-child{background:#1a2e3bee;color:#f2e9dd}.needsDefeatButtons button:focus-visible{outline:2px solid white;outline-offset:3px}
+@keyframes needsAppear{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#needsDefeat{animation:none}}
+@media(max-height:390px){.needsDefeatCard h2{font-size:clamp(25px,6vw,47px)}.needsDefeatCard{padding-block:6px}}
+@media(max-height:540px){html[data-mode="story"] #storyObjective{top:calc(105px + var(--st))}html[data-mode="story"] #busStatus{top:calc(173px + var(--st))}}

@@ -1,5 +1,5 @@
 // Each direction has a boarding stop and an alighting stop.
-const BUS_ROUTE=Object.freeze({number:'1',doorSeconds:.9,dwellSeconds:7,travelSeconds:26,fadeDelay:4.5,fadeSeconds:1.2});
+const BUS_ROUTE=Object.freeze({number:'1',fare:100,doorSeconds:.9,dwellSeconds:7,travelSeconds:26,fadeDelay:4.5,fadeSeconds:1.2});
 const BUS_STOPS=Object.freeze({
  college:{name:'Колледж',location:'college',line:'return',destination:'home-arrival',position:[62.7,.015,64.25],yaw:Math.PI/2},
  'college-arrival':{name:'Колледж',location:'college',line:'outbound',position:[63.2,.015,52.55],yaw:-Math.PI/2},
@@ -140,6 +140,8 @@ function createBusTransit(){
  function activeBuses(){return [current(),fleet.get(currentLocation+'-arrival')].filter(Boolean);}
  function doorsOpen(bus){return bus&&bus.root.visible&&bus.phase<stopSpan-doorTime&&bus.doors>.88}
  function canBoard(bus){return bus?.stop.destination&&doorsOpen(bus)}
+ const canPayFare=()=>(window.gameCash?.balance??0)>=BUS_ROUTE.fare;
+ const fareLabel=BUS_ROUTE.fare+' ТИККов';
  function audibleBus(){
   const buses=activeBuses().filter(bus=>bus.root.visible);
   return buses.reduce((nearest,bus)=>!nearest||C.position.distanceToSquared(bus.root.position)<C.position.distanceToSquared(nearest.root.position)?bus:nearest,null);
@@ -163,13 +165,17 @@ function createBusTransit(){
   rider.motion={kind,segments,start:now(),duration:total};resetInput();
  }
  function board(bus,door){
-  if(rider||!canBoard(bus))return false;
-  const p=toLocal(bus,C.position,new THREE.Vector3()),to=new THREE.Vector3(-.10,floorAt(BUS_DOORS[door])+1.7,BUS_DOORS[door]);
+  const doorZ=BUS_DOORS[door];
+  if(rider||!canBoard(bus)||!canPayFare()||!Number.isFinite(doorZ)||fly||Math.abs(C.position.y-1.7)>.4)return false;
+  const p=toLocal(bus,C.position,new THREE.Vector3());
+  if(p.x>-.65||p.x< -3.1||Math.hypot(p.x+1.55,p.z-doorZ)>=1.65)return false;
+  const to=new THREE.Vector3(-.10,floorAt(doorZ)+1.7,doorZ);
   rider={bus,origin:bus.id,destination:bus.stop.destination,local:p,seat:null,seated:false,arrived:false,
    departure:bus.stopStart+stopSpan,arrival:bus.stopStart+half,transferred:false,motion:null};
+  if(!window.gameCash.spend(BUS_ROUTE.fare,'bus-fare')){rider=null;return false;}
   closeDoorChoices();setPassengerUI(true);beginMotion('board',[to],[.68]);
   yaw=bus.stop.yaw+Math.PI;pitch=0;
-  showNotice('Следующая остановка: '+BUS_STOPS[rider.destination].name+'. Займите свободное сиденье.',3400);
+  showNotice('Оплачено '+fareLabel+' · Следующая остановка: '+BUS_STOPS[rider.destination].name+'.',3400);
   return true;
  }
  function sit(index,automatic=false){
@@ -277,7 +283,7 @@ function createBusTransit(){
     fadeAmount=Math.min(departureFade,arrivalFade);
     C.position.copy(worldAt(rider.bus,rider.local));feetY=floorAt(rider.local.z);
    }
-  }else if(bus&&canBoard(bus)&&!fly&&Math.abs(C.position.y-1.7)<.4){
+  }else if(!sync&&bus&&canBoard(bus)&&canPayFare()&&!fly&&Math.abs(C.position.y-1.7)<.4){
    toLocal(bus,C.position,point);
    const door=BUS_DOORS.findIndex(z=>Math.abs(point.z-z)<.48);
    if(door>=0&&point.x> -1.30&&point.x<-.65)board(bus,door);
@@ -326,7 +332,10 @@ function createBusTransit(){
   if(point.x>-.9||point.x< -3.1)return null;
   let best=-1,distance=Infinity;
   BUS_DOORS.forEach((z,i)=>{const d=Math.hypot(point.x+1.55,point.z-z);if(d<distance){distance=d;best=i}});
-  return distance<1.65?{id:'bus-board-'+best,action:'busBoard',door:best,allowed:true,caption:'Войти',hint:'До остановки «'+BUS_STOPS[bus.stop.destination].name+'» · Нажмите / E'}:null;
+  if(distance>=1.65)return null;
+  const allowed=canPayFare(),restriction=allowed?null:'Для проезда нужно '+fareLabel+' наличными.';
+  return {id:'bus-board-'+best,action:'busBoard',door:best,allowed,restriction,caption:allowed?'Войти':'Нет денег',
+   hint:restriction||'До остановки «'+BUS_STOPS[bus.stop.destination].name+'» · '+fareLabel+' · E или кнопка'};
  }
  function act(target){
   if(!target)return false;
@@ -360,7 +369,7 @@ function createBusTransit(){
    if(!bus.root.visible)return false;
    toLocal(bus,point.set(x,feet,z),local);
    if(Math.abs(local.x)>BUS_HALF_WIDTH||Math.abs(local.z)>BUS_HALF_LENGTH||local.y>2.9)return false;
-   return !(canBoard(bus)&&local.x<-.65&&BUS_DOORS.some(d=>Math.abs(local.z-d)<.48));
+   return !(canBoard(bus)&&canPayFare()&&local.x<-.65&&BUS_DOORS.some(d=>Math.abs(local.z-d)<.48));
   });
  }
  return {attach,update,move,target,act,blocks,audibleBus,get aboard(){return !!rider},

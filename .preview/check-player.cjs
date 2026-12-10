@@ -65,7 +65,7 @@ const project=path.resolve(__dirname,'..'),out=path.join(__dirname,'player-qa');
   await page.evaluate(()=>{pitch=-1.2;yaw=Math.PI/2;drawHero()});await page.screenshot({path:path.join(out,'first-person-body.png')});
   await page.setViewportSize({width:844,height:390});await page.evaluate(()=>{resize();C.position.set(-2.95,1.7,1.8755);yaw=Math.PI/2;pitch=0;for(let i=0;i<20;i++)drawHero(.05)});await page.screenshot({path:path.join(out,'mirror-mobile.png')});
   const bus=await page.evaluate(()=>{
-   switchLocation('home',{fresh:true});gameTime.set(1,7,42);
+   switchLocation('home',{fresh:true});gameCash.credit(BUS_ROUTE.fare,'test');gameTime.set(1,7,42);
    const step=seconds=>{for(let t=0;t<seconds-1e-6;){const dt=Math.min(.05,seconds-t);t+=dt;clockElapsedMs+=dt*1000;busTransit.update(dt);activeWorld.update?.(dt,{x:C.position.x,z:C.position.z,feet:feetY})}};
    step(1.1);const bus=busTransit.fleet.get('home');C.position.copy(bus.root.localToWorld(new THREE.Vector3(-2.05,1.7-bus.root.position.y,BUS_DOORS[1])));yaw=-Math.PI;pitch=0;updateInteraction(performance.now());
    busTransit.act(getInteractionTarget());step(.8);busTransit.act(getInteractionTarget());step(1.8);for(let i=0;i<25;i++)drawHero(.05);const seated=playerAvatar.state.sitting>.98;

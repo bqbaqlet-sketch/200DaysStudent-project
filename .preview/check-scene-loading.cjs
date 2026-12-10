@@ -144,6 +144,7 @@ const mobile={viewport:{width:844,height:390},isMobile:true,hasTouch:true,device
   await open('home',()=>{void exitEntrance();});
 
   await page.evaluate(()=>{
+   gameCash.credit(BUS_ROUTE.fare,'test');
    gameTime.set(1,7,42);
    const bus=busTransit.fleet.get('home');
    const step=seconds=>{for(let i=0;i<Math.ceil(seconds/.05);i++){

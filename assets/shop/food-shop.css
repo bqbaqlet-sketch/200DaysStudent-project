@@ -1,0 +1,14 @@
+#foodShop[hidden]{display:none}
+#foodShop{position:fixed;inset:0;z-index:98;box-sizing:border-box;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#091716b5;color:#213733;font:15px/1.3 system-ui,sans-serif;touch-action:pan-y}
+.foodSheet{display:flex;flex-direction:column;width:min(600px,100%);max-height:100%;overflow:hidden;border-radius:14px;background:#f7f3e8;box-shadow:0 18px 56px #0007}
+.foodHeader{display:flex;flex:none;justify-content:space-between;align-items:center;gap:12px;padding:11px 15px;background:#254940;color:#f8f3e8}
+.foodHeader h2{margin:0;font:600 clamp(18px,4vw,27px)/1.1 Georgia,serif}.foodCash{margin-top:4px;color:#d7eadf;font-size:12px}
+.foodHeader .foodClose{flex:none;min-width:44px;min-height:44px;border:1px solid #cee4d598;border-radius:9px;color:white;background:#36594e;font:24px/1 system-ui}
+.foodCatalog{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:9px 18px;min-height:0;padding:9px 15px 4px;overflow:auto;overscroll-behavior:contain}
+.foodCatalog h3{margin:0 0 2px;color:#3b6154;font:650 13px/1.3 system-ui}
+.foodRow{display:flex;align-items:center;justify-content:space-between;gap:5px;border-bottom:1px solid #e0dccc;padding:3px 0;font-size:13px}.foodRow:last-child{border-bottom:0}
+.foodRow button,.inventoryUseItem{flex:none;min-height:44px;min-width:88px;border:0;border-radius:8px;padding:0 7px;background:#dbeadf;color:#24483b;font:650 12px/1.1 system-ui;cursor:pointer;touch-action:manipulation}
+#foodShop button:focus-visible,.inventoryUseItem:focus-visible{outline:2px solid #b86a2c;outline-offset:-2px}
+.foodResult{flex:none;min-height:16px;padding:5px 15px 9px;border-top:1px solid #e0dccc;color:#345a49;font-size:12px}
+.inventoryUseItem{margin-left:8px;min-width:64px}
+@media(max-width:470px){.foodCatalog{grid-template-columns:1fr}}

@@ -32,7 +32,7 @@ const project=path.resolve(__dirname,'..'),out=path.join(__dirname,'outfits-qa')
  const transitions=await page.evaluate(()=>{const result=[];for(const id of ['college1','college2','home','entrance4','apartment']){switchLocation(id,{fresh:true});drawOutfit();result.push({id,outfit:playerAvatar.outfit,finite:playerAvatar.uniformMesh.skeleton.bones.every(bone=>bone.matrixWorld.elements.every(Number.isFinite))});}return result;});
  for(const item of transitions){assert.equal(item.outfit,'uniform');assert.equal(item.finite,true);}
  const bus=await page.evaluate(()=>{
-  switchLocation('home',{fresh:true});gameTime.set(1,7,42);
+  switchLocation('home',{fresh:true});gameCash.credit(BUS_ROUTE.fare,'test');gameTime.set(1,7,42);
   const step=seconds=>{for(let t=0;t<seconds;t+=.05){const dt=Math.min(.05,seconds-t);clockElapsedMs+=dt*1000;busTransit.update(dt);activeWorld.update?.(dt,{x:C.position.x,z:C.position.z,feet:feetY})}};
   step(1.1);const vehicle=busTransit.fleet.get('home');C.position.copy(vehicle.root.localToWorld(new THREE.Vector3(-2.05,1.7-vehicle.root.position.y,BUS_DOORS[1])));yaw=-Math.PI;pitch=0;C.rotation.set(pitch,yaw,0);
   busTransit.act(getInteractionTarget());step(.8);busTransit.act(getInteractionTarget());step(1.8);for(let i=0;i<30;i++)playerAvatar.update(.05);

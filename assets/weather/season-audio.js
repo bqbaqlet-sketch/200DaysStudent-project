@@ -14,7 +14,7 @@ function createSeasonAudio(){
    for(const event of ['pause','ended','error','emptied'])audio.addEventListener(event,clear);
   }return audio;
  }});
- function allowed(){return focused&&!document.hidden&&sw>=sh&&frontEnd?.phase==='game'&&!renderingRecovery.blocked&&!timeControls.opened&&!gameCalendar.opened&&!clothingStore.opened&&!window.inventoryUI?.opened&&!window.gamePhone?.opened&&!window.gameWeather?.ending;}
+ function allowed(){return focused&&!document.hidden&&sw>=sh&&frontEnd?.phase==='game'&&!window.playerNeeds?.stopped&&!renderingRecovery.blocked&&!timeControls.opened&&!gameCalendar.opened&&!clothingStore.opened&&!window.inventoryUI?.opened&&!window.gamePhone?.opened&&!window.gameWeather?.ending;}
  function apply(immediate=false){
   const ducked=voices.size>0||performance.now()<duckUntil,target=volume*(ducked?.12:1)*fade;
   if(current)current.volume=THREE.MathUtils.clamp(immediate?Math.min(current.volume,target):target,0,1);

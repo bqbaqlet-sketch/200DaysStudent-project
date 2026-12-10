@@ -26,7 +26,7 @@ export function synchronizePhone(original,root,nl){
   ' if(window.gamePhone?.opened)return null;\n if(window.inventoryUI?.opened)return null;');
  replace(' if(window.inventoryUI?.opened){playerSprint.update(0,false,false);clockFrame=null;R.render(activeWorld.scene,C);return;}',
   ' if(window.gamePhone?.opened){playerSprint.update(0,false,false);clockFrame=null;gamePhone.render(t);return;}\n if(window.inventoryUI?.opened){playerSprint.update(0,false,false);clockFrame=null;R.render(activeWorld.scene,C);return;}');
- replace(" clothingStore.close();\n if(currentLocation==='apartment')momFamily.leave(clockElapsedMs,activeWorld.mom);",
-  " clothingStore.close();window.gamePhone?.close();\n if(currentLocation==='apartment')momFamily.leave(clockElapsedMs,activeWorld.mom);");
+ replace("clothingStore.close();\n if(currentLocation==='apartment')momFamily.leave(clockElapsedMs,activeWorld.mom);",
+  "clothingStore.close();window.gamePhone?.close();\n if(currentLocation==='apartment')momFamily.leave(clockElapsedMs,activeWorld.mom);");
  return html;
 }

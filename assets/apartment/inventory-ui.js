@@ -1,5 +1,7 @@
 function createInventoryInterface(){
  const icons={
+  food:'<path d="M3 18h26m-24 4h22l-2 5H7zM5 14a11 8 0 0 1 22 0zM11 10h1m7-2h1"/>',
+  drink:'<path d="M6 10h20l-3 18H9zm-1 0h22M17 10l3-7h6"/>',
   inventory:'<path d="M9 10V8a7 7 0 0 1 14 0v2M8 10h16l3 5v14H5V15zM9 21h14v8M9 15h14"/>',
   phone:'<rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 6h6M14 26h4"/>',
   key:'<circle cx="11" cy="11" r="6"/><path d="m15 15 12 12m-3-3 3-3m-7-1 3-3"/>',
@@ -51,22 +53,27 @@ function createInventoryInterface(){
    const item=id?playerInventory.describe(id):null;button.setAttribute('aria-label','Ячейка '+(index+1)+': '+(item?.name||'пусто'));
    const number=document.createElement('span');number.className='inventorySlotNumber';number.textContent=String(index+1);button.append(number);
    if(item){const image=document.createElement('span');image.innerHTML=svg(item.icon);const name=document.createElement('span');name.className='inventorySlotName';name.textContent=item.name;button.append(image,name);button.title=item.name;}
-   button.draggable=!!id;
+   button.draggable=!!id&&!item.fixed;
    press(button,()=>{
     if(selected===null){if(!id)return;selected=index;refresh();}
     else if(selected===index){selected=null;refresh();}
-    else{const from=selected;selected=null;playerInventory.move(from,index);}
+    else{const from=selected;selected=null;if(!playerInventory.move(from,index))refresh();}
     slots.querySelector('[data-inventory-slot="'+index+'"]')?.focus({preventScroll:true});
    });
-   button.addEventListener('dragstart',event=>{if(!id)return;selected=index;button.setAttribute('aria-pressed','true');event.dataTransfer.setData('application/x-student-inventory',String(index));event.dataTransfer.effectAllowed='move';event.stopPropagation();});
+   button.addEventListener('dragstart',event=>{if(!button.draggable){event.preventDefault();return;}selected=index;button.setAttribute('aria-pressed','true');event.dataTransfer.setData('application/x-student-inventory',String(index));event.dataTransfer.effectAllowed='move';event.stopPropagation();});
    button.addEventListener('dragover',event=>{if(event.dataTransfer.types.includes('application/x-student-inventory'))event.preventDefault();});
-   button.addEventListener('drop',event=>{event.preventDefault();event.stopPropagation();const from=Number(event.dataTransfer.getData('application/x-student-inventory'));selected=null;if(event.dataTransfer.types.includes('application/x-student-inventory'))playerInventory.move(from,index);});
+   button.addEventListener('drop',event=>{event.preventDefault();event.stopPropagation();const from=Number(event.dataTransfer.getData('application/x-student-inventory'));selected=null;if(event.dataTransfer.types.includes('application/x-student-inventory')&&!playerInventory.move(from,index))refresh();});
    slots.append(button);
   });
-  if(selected!==null){const item=playerInventory.describe(data[selected]);help.textContent=item.name+' · Выберите ячейку для перемещения.';
+  if(selected!==null){const item=playerInventory.describe(data[selected]);help.textContent=item.name+(item.fixed?' · Всегда при вас.':' · Выберите ячейку для перемещения.');
    if(item.id==='watch'){const toggle=document.createElement('button');toggle.id='inventoryWatchToggle';toggle.type='button';toggle.textContent=playerInventory.watchEquipped?'Снять часы':'Надеть часы';press(toggle,()=>{if(playerInventory.watchEquipped)playerInventory.unequipWatch();else playerInventory.equipWatch();slots.querySelector('[data-inventory-slot="'+selected+'"]')?.focus();});help.append(toggle);}
   }
   else help.textContent=equipped?'Последние 15 ячеек останутся в рюкзаке, если его снять.':'Нажмите на предмет, затем на ячейку, чтобы переместить его.';
+  const item=selected===null?null:playerInventory.describe(data[selected]);
+  if(item?.useLabel){
+   const use=document.createElement('button'),slot=selected;use.type='button';use.className='inventoryUseItem';use.textContent=item.useLabel;
+   press(use,()=>{if(playerInventory.use(slot))slots.querySelector('[data-inventory-slot="'+slot+'"]')?.focus({preventScroll:true});});help.append(use);
+  }
  }
  function close(collapse=false){
   if(collapse)window.gamePhone?.close();

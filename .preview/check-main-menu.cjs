@@ -71,21 +71,22 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
   assert.deepEqual(await page.evaluate(()=>({fly:!!fly,location:currentLocation,timeOpen:timeControls.opened})),{fly:false,location:'apartment',timeOpen:false});
   report.story.steps=await page.evaluate(()=>{
    const steps=[mainMenu.story.step];
-   playerClothing.equipped='uniform';playerClothing.slots[0]='casual';
+   playerInventory.collect('intercomKey');playerClothing.equipped='uniform';playerClothing.slots[0]='casual';
    playerAvatar.setOutfit('uniform');mainMenu.updateStory();steps.push(mainMenu.story.step);
    switchLocation('home',{exiting:true,fromApartment:true});mainMenu.updateStory();steps.push(mainMenu.story.step);return steps;
   });assert.deepEqual(report.story.steps,['dress','leave','bus']);
   report.story.trip=await page.evaluate(()=>{
    function step(seconds){for(let t=0;t<seconds-1e-8;){const dt=Math.min(.05,seconds-t);t+=dt;clockElapsedMs+=dt*1000;busTransit.update(dt);activeWorld.update?.(dt,{x:C.position.x,z:C.position.z,feet:feetY});mainMenu.updateStory();}publishGameClock();updateInteraction(performance.now());}
    gameTime.set(1,7,42);const home=busTransit.fleet.get('home');C.position.copy(home.root.localToWorld(new THREE.Vector3(-2.05,1.7-home.root.position.y,BUS_DOORS[1])));feetY=0;
+   const fareBefore=gameCash.balance;
    busTransit.act(getInteractionTarget());step(.8);const boarded=busTransit.aboard;mainMenu.updateStory();
    step(busTransit.rider.arrival+1.3-busTransit.timing.service);const arrived=currentLocation==='college'&&busTransit.rider.arrived;
    busTransit.act(getInteractionTarget());step(3);const exited=!busTransit.aboard,arrivalStep=mainMenu.story.step;
    switchLocation('college1',{fresh:true});mainMenu.updateStory();const enterStep=mainMenu.story.step;
    C.position.copy(activeWorld.frontStudent108.root.parent.localToWorld(new THREE.Vector3(7.8,1.7,15.0)));feetY=0;mainMenu.updateStory();
-   return {boarded,arrived,exited,arrivalStep,enterStep,completed:mainMenu.story.completed,finalStep:mainMenu.story.step};
+   return {boarded,arrived,exited,arrivalStep,enterStep,completed:mainMenu.story.completed,finalStep:mainMenu.story.step,fareBefore,cashAfter:gameCash.balance};
   });
-  assert.deepEqual(report.story.trip,{boarded:true,arrived:true,exited:true,arrivalStep:'college',enterStep:'classroom',completed:true,finalStep:'complete'});
+  assert.deepEqual(report.story.trip,{boarded:true,arrived:true,exited:true,arrivalStep:'college',enterStep:'classroom',completed:true,finalStep:'complete',fareBefore:500,cashAfter:400});
   // A fresh mode starts a new trip and restores testing tools.
   await page.evaluate(()=>mainMenu.returnToMenu());await page.locator('#testerMode').click();
   await page.waitForFunction(()=>mainMenu.phase==='game'&&!sceneLoading.active,null,{polling:50,timeout:120000});

@@ -14,8 +14,19 @@ const source=process.argv[2]||path.join(project,fs.readdirSync(project).find(f =
   const bounds=new THREE.Box3().setFromObject(bus.root),t=getInteractionTarget();renderBus();
   return {model:bounds.getSize(new THREE.Vector3()).toArray(),phase:bus.phase,doors:bus.doors,target:t?.action,panels:bus.panels.length,wheels:bus.wheels.length};
  });console.log('bus',JSON.stringify(state));assert.equal(state.target,'busBoard');assert.equal(state.panels,6);assert.equal(state.wheels,4);
+ const fare=await page.evaluate(()=>{
+  const target=getInteractionTarget(),position=C.position.clone(),bus=busTransit.fleet.get('college');
+  const denied=busTransit.act(target)===false;
+  C.position.copy(bus.root.localToWorld(new THREE.Vector3(-1.2,1.7-bus.root.position.y,BUS_DOORS[1])));
+  busTransit.update(0);const walkDenied=!busTransit.aboard;
+  C.position.copy(position);gameCash.credit(300,'test');
+  const wrongDoor=busTransit.act({...target,door:-1})===false&&gameCash.balance===300;
+  updateInteraction(performance.now());
+  return {denied,walkDenied,wrongDoor,price:getInteractionTarget().hint,bank:clothingStore.balance};
+ });assert(fare.denied&&fare.walkDenied&&fare.wrongDoor);assert.match(fare.price,/100 ТИККов/);assert.equal(fare.bank,5000);
  await page.screenshot({path:path.join(output,'college-boarding.png')});
  await page.keyboard.press('e');await page.evaluate(()=>stepBus(.8));
+ assert.equal(await page.evaluate(()=>gameCash.balance),200);
  console.log('boarded',await page.evaluate(()=>({aboard:busTransit.aboard,local:busTransit.rider?.local.toArray(),target:getInteractionTarget()?.action})));
  assert.equal(await page.evaluate(()=>getInteractionTarget()?.action),'busSeat');
  await page.keyboard.press('e');await page.evaluate(()=>{stepBus(1.8);renderBus()});await page.screenshot({path:path.join(output,'bus-seat.png')});
@@ -37,6 +48,7 @@ const source=process.argv[2]||path.join(project,fs.readdirSync(project).find(f =
   switchLocation('home',{fresh:true});gameTime.set(1,7,42);
   const home=busTransit.fleet.get('home');C.position.copy(home.root.localToWorld(new THREE.Vector3(-2.05,1.7-home.root.position.y,BUS_DOORS[1])));
   const boarding=getInteractionTarget();busTransit.act(boarding);stepBus(.8);
+  const chargedOnce=gameCash.balance===100&&busTransit.act(boarding)===false&&gameCash.balance===100;
   const standing=busTransit.aboard&&!busTransit.rider.seated;
   stepBus(busTransit.rider.departure-BUS_ROUTE.doorSeconds-busTransit.timing.service+.1);
   const auto=busTransit.rider.seated;stepBus(1.5);
@@ -75,9 +87,9 @@ const source=process.argv[2]||path.join(project,fs.readdirSync(project).find(f =
   stepBus(.8);
   const before=busTransit.rider.local.clone();busTransit.move(0,-.12,.05);
   const noSnap=busTransit.rider.local.distanceTo(before)<.12;
-  return {standing,auto,seated,arrived,flyHidden,flightBlocked,jumpBlocked,doorsBefore,held,off,noWrongSideBoarding,crossedByZebra,median,blocked,closed,opened,sevenSeconds,shut,departs,walkOn,noSnap};
+  return {chargedOnce,walkOnPaid:gameCash.balance===0,standing,auto,seated,arrived,flyHidden,flightBlocked,jumpBlocked,doorsBefore,held,off,noWrongSideBoarding,crossedByZebra,median,blocked,closed,opened,sevenSeconds,shut,departs,walkOn,noSnap};
  });console.log('return and safety',JSON.stringify(result));
- for(const key of ['standing','auto','seated','arrived','flyHidden','flightBlocked','jumpBlocked','held','off','noWrongSideBoarding','crossedByZebra','median','blocked','closed','opened','sevenSeconds','shut','departs','walkOn','noSnap'])assert.equal(result[key],true,key);
+ for(const key of ['chargedOnce','walkOnPaid','standing','auto','seated','arrived','flyHidden','flightBlocked','jumpBlocked','held','off','noWrongSideBoarding','crossedByZebra','median','blocked','closed','opened','sevenSeconds','shut','departs','walkOn','noSnap'])assert.equal(result[key],true,key);
  assert.ok(result.doorsBefore>.99);assert.deepEqual(errors,[]);
  const traffic=await page.evaluate(()=>{
   mainMenu.start('tester');

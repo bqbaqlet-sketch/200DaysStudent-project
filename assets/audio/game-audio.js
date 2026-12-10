@@ -77,7 +77,7 @@ function createGameAudio(){
   let panner=null;if(context.createStereoPanner){panner=context.createStereoPanner();panner.pan.value=pan;gain.connect(panner);panner.connect(bus);}else gain.connect(bus);
   return {gain,panner,dispose(){source.disconnect();gain.disconnect();panner?.disconnect();}};
  }
- function isPlaying(){return focused&&!document.hidden&&sw>=sh&&frontEnd?.phase==='game'&&!timeControls.opened&&!sceneLoading.active&&!busTransit?.fade;}
+ function isPlaying(){return focused&&!document.hidden&&sw>=sh&&frontEnd?.phase==='game'&&!window.playerNeeds?.stopped&&!timeControls.opened&&!sceneLoading.active&&!busTransit?.fade;}
  function play(name,{volume=.5,position=null,range=12,rate=1,ui=false}={}){
   if(!context||context.state!=='running'||(!ui&&!isPlaying())||settings.sfxVolume===0)return false;
   const buffer=buffers.get(name);if(!buffer){load(name);return false;}

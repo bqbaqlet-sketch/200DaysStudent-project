@@ -23,7 +23,8 @@ const irinaAttendance=(()=>{
    if(previousClock!==null&&ms>=previousClock&&dayAt(ms)!==dayAt(previousClock)&&isCollegeInterior(currentLocation))arrive((dayAt(ms)-1)*GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE);
    previousClock=ms;
   },
-  reset(){days.clear();previousClock=null;dispatchEvent(new CustomEvent('game:irina-reset'));}
+  reset(){days.clear();previousClock=null;dispatchEvent(new CustomEvent('game:irina-reset'));},
+  restore(record){if(Number.isSafeInteger(record?.day)&&record.day>=1)days.set(record.day,{...record});}
  };
 })();
 window.irinaAttendance=irinaAttendance;

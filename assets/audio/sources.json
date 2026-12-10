@@ -159,6 +159,26 @@
           "duration": 0.34
         }
       ]
+    },
+    {
+      "author": "Slap Alert",
+      "license": "CC0-1.0",
+      "source": "https://slapalert.com/sounds/alarm-clock",
+      "download": "https://slapalert.com/assets/sounds/alarm-clock.7b9f440a.mp3",
+      "files": [
+        "phone-alarm-classic.mp3"
+      ],
+      "changes": "Original MP3 unchanged."
+    },
+    {
+      "author": "Slap Alert",
+      "license": "CC0-1.0",
+      "source": "https://slapalert.com/sounds/gentle-alarm",
+      "download": "https://slapalert.com/assets/sounds/gentle-alarm.744726c1.mp3",
+      "files": [
+        "phone-alarm-gentle.mp3"
+      ],
+      "changes": "Original MP3 unchanged."
     }
   ],
   "files": [
@@ -326,6 +346,16 @@
       "file": "water.mp3",
       "bytes": 24702,
       "sha256": "89cda7fcf8920494fd12ebeac96944b0cefe6446d7008bc814958e9a4082a931"
+    },
+    {
+      "file": "phone-alarm-classic.mp3",
+      "bytes": 25553,
+      "sha256": "7b9f440ac8d0b78614fe0ebfd7a4694bdd6e4167e116ec1d6d9815acdb4de2b6"
+    },
+    {
+      "file": "phone-alarm-gentle.mp3",
+      "bytes": 32483,
+      "sha256": "744726c1bbf4aefbc0a127f52ddbba234faeb413dc8ba1d6fdde5bbdf2829523"
     }
   ]
 }

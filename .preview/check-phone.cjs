@@ -15,18 +15,46 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
   await page.evaluate(()=>mainMenu.start('story'));await page.locator('#beginChapter').click();
   await page.evaluate(()=>{applyGameLighting(activeWorld);R.render(activeWorld.scene,C);});
   await page.locator('#utilityHandle').click();await page.locator('#phoneLauncher').click();
-  assert.equal(await page.locator('.phoneAppButton').count(),7);assert(await page.locator('#phoneClose').isVisible());
+  assert.equal(await page.locator('.phoneAppButton').count(),8);assert(await page.locator('#phoneClose').isVisible());
   const frozen=await page.evaluate(()=>({position:C.position.toArray(),yaw,pitch,clock:clockElapsedMs}));
   await page.keyboard.down('w');await page.evaluate(()=>loop(last+3000));await page.keyboard.up('w');
   assert.deepEqual(await page.evaluate(()=>({position:C.position.toArray(),yaw,pitch,clock:clockElapsedMs})),frozen);
   assert.equal(await page.evaluate(()=>getInteractionTarget()),null);
   await page.screenshot({path:path.join(out,'phone-home.png')});
-  for(const app of ['whatsapp','tiktok','bank','calls','weather','smartclass']){
+  for(const app of ['whatsapp','tiktok','bank','calls','weather','smartclass','alarm']){
    await page.locator('[data-app="'+app+'"]').click();assert.equal(await page.evaluate(()=>gamePhone.app),app);
    assert(await page.locator('#phoneClose').isVisible());
+   if(app==='tiktok'){
+    const video=page.locator('#phoneClipFeed video');
+    await page.waitForFunction(()=>document.querySelector('#phoneClipFeed video')?.currentTime>.25,null,{polling:50});
+    assert.equal(await video.evaluate(clip=>clip.videoWidth<clip.videoHeight&&clip.muted&&clip.playsInline),true);
+    await page.screenshot({path:path.join(out,'phone-tiktok.png')});
+    await page.locator('#phoneClipPlay').click();assert(await video.evaluate(clip=>clip.paused));
+    await page.locator('#phoneClipPlay').click();assert(await video.evaluate(clip=>!clip.paused));
+    await page.locator('[data-clip-step="1"]').click();assert.match(await video.getAttribute('src'),/courtyard\.mp4$/);
+    await page.waitForFunction(()=>document.querySelector('#phoneClipFeed video')?.currentTime>.25,null,{polling:50});
+    const previous=await video.elementHandle();
+    await page.getByRole('button',{name:'Чат',exact:true}).click();
+    assert.equal(await page.locator('#phoneClipChat').innerText(),'У вас нет чатов');assert.equal(await video.count(),0);
+    assert(await previous.evaluate(clip=>clip.paused&&!clip.hasAttribute('src')));await previous.dispose();
+    await page.screenshot({path:path.join(out,'phone-tiktok-chat.png')});
+    await page.getByRole('button',{name:'Лента',exact:true}).click();assert.match(await video.getAttribute('src'),/courtyard\.mp4$/);
+    await page.locator('[data-clip-step="-1"]').click();assert.match(await video.getAttribute('src'),/college-bus\.mp4$/);
+    report.tiktok=true;
+   }
+   if(app==='alarm'){
+    assert.deepEqual(await page.locator('[data-alarm-minute]').allTextContents(),['06:00','06:30','07:00','07:30','08:00','08:30','09:00','09:30']);
+    const toggle=page.getByRole('switch',{name:'Будильник'});
+    assert.equal(await toggle.getAttribute('aria-checked'),'false');
+    await page.getByRole('button',{name:'09:30'}).click();
+    await page.getByRole('button',{name:'Мягкий'}).click();
+    await toggle.focus();await page.keyboard.press('Space');
+    assert.equal(await toggle.getAttribute('aria-checked'),'true');
+    assert.equal(await page.locator('#phoneAlarmStatus').innerText(),'Сработает в 09:30');
+   }
    if(app==='bank'){assert.equal(await page.locator('.phoneBankBalance').innerText(),'0');await page.screenshot({path:path.join(out,'phone-bank.png')});}
    if(app==='calls'){for(const key of ['7','0','1'])await page.locator('[data-key="'+key+'"]').click();assert.equal(await page.locator('.phoneDialNumber').innerText(),'701');await page.locator('#phoneErase').click();assert.equal(await page.locator('.phoneDialNumber').innerText(),'70');assert(await page.getByRole('button',{name:'Позвонить',exact:true}).isDisabled());}
-   if(app==='weather'){assert.equal(await page.locator('.phoneWeatherTemp').innerText(),'—°');await page.evaluate(()=>gamePhone.setWeather({place:'Тестовый прогноз',temperature:17,description:'Ясно',days:[{label:'Завтра',temperature:18}]}));assert.equal(await page.locator('.phoneWeatherTemp').innerText(),'17°');assert.equal(await page.locator('.phoneForecastDay').textContent(),'Завтра18°');await page.evaluate(()=>gamePhone.setWeather(null));}
+   if(app==='weather'){await page.evaluate(()=>gamePhone.setWeather(null));assert.equal(await page.locator('.phoneWeatherTemp').innerText(),'—°');await page.evaluate(()=>gamePhone.setWeather({place:'Тестовый прогноз',temperature:17,description:'Ясно',days:[{label:'Завтра',temperature:18}]}));assert.equal(await page.locator('.phoneWeatherTemp').innerText(),'17°');assert.equal(await page.locator('.phoneForecastDay').textContent(),'Завтра18°');await page.evaluate(()=>gamePhone.setWeather(null));}
    if(app==='smartclass'){await page.locator('[data-school-tab="grades"]').click();assert.equal(await page.locator('.phoneSchoolEmpty').innerText(),'Оценок пока нет.');await page.locator('[data-school-tab="tasks"]').click();assert.equal(await page.locator('.phoneSchoolEmpty').innerText(),'Задания пока не добавлены.');}
    await page.locator('#phoneClose').click();assert.equal(await page.evaluate(()=>gamePhone.opened),false);assert.equal(await page.evaluate(()=>mainMenu.phase),'game');
    await page.locator('#phoneLauncher').click();
@@ -74,7 +102,21 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
    await page.locator('#phoneLauncher').tap();assert.equal(await page.evaluate(()=>gamePhone.opened),true);
    const bounds=await page.locator('#gamePhonePanel').boundingBox(),close=await page.locator('#phoneClose').boundingBox(),menu=await page.locator('#gameMenu').boundingBox();assert(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width&&bounds.y+bounds.height<=height);assert(close.x>=0&&close.y>=0&&close.x+close.width<=width&&close.y+close.height<=height);assert(close.y>=menu.y+menu.height,'Phone close button must not overlap the game menu');
    const appBounds=await page.locator('.phoneAppButton').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};}));assert(appBounds.every(b=>b.y>=bounds.y&&b.y+b.h<=bounds.y+bounds.height));
-   await page.screenshot({path:path.join(out,'phone-mobile-'+width+'.png')});await page.locator('[data-app="camera"]').tap();await page.locator('#phoneFlip').tap();await page.locator('#phoneShutter').tap();assert.equal(await page.evaluate(()=>gamePhone.photos.length),1);assert.equal(await page.evaluate(()=>gamePhone.photos[0].selfie),true);
+   await page.screenshot({path:path.join(out,'phone-mobile-'+width+'.png')});
+   await page.locator('[data-app="tiktok"]').tap();
+   const stage=await page.locator('.phoneClipStage').boundingBox(),clipX=stage.x+stage.width/2,clipY=stage.y+stage.height/2;
+   await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:clipX,y:clipY,id:1}]});
+   await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:clipX,y:clipY-42,id:1}]});
+   await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   assert.match(await page.locator('#phoneClipFeed video').getAttribute('src'),/courtyard\.mp4$/);
+   await page.getByRole('button',{name:'Чат',exact:true}).tap();assert(await page.getByText('У вас нет чатов',{exact:true}).isVisible());
+   await page.locator('#phoneHomeButton').tap();assert.equal(await page.locator('#phoneClipFeed video').count(),0);
+   await page.locator('[data-app="alarm"]').tap();
+   await page.getByRole('button',{name:'08:30'}).tap();
+   await page.getByRole('switch',{name:'Будильник'}).tap();
+   assert.equal(await page.locator('#phoneAlarmStatus').innerText(),'Сработает в 08:30');
+   await page.locator('#phoneHomeButton').tap();
+   await page.locator('[data-app="camera"]').tap();await page.locator('#phoneFlip').tap();await page.locator('#phoneShutter').tap();assert.equal(await page.evaluate(()=>gamePhone.photos.length),1);assert.equal(await page.evaluate(()=>gamePhone.photos[0].selfie),true);
    await page.locator('#phoneClose').tap();assert.equal(await page.evaluate(()=>gamePhone.opened),false);assert.deepEqual(await page.evaluate(()=>[yaw,pitch]),before);assert.equal(await page.evaluate(()=>inventoryUI.opened),false);
    await touch.detach();report.mobile.push({width,height,bounds,close,touchClose:true,touchCamera:true});
   }

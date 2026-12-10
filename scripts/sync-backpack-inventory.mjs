@@ -35,7 +35,11 @@ embed('// BEGIN BACKPACK_INVENTORY','// END BACKPACK_INVENTORY',[
  'const inventoryUI=createInventoryInterface();window.inventoryUI=inventoryUI;'
 ].join('\n'),'// BEGIN MAIN_MENU_RUNTIME');
 replace(" if(clothingStore.opened)return null;"," if(window.inventoryUI?.opened)return null;\n if(clothingStore.opened)return null;");
-replace(" if(['livingCabinet','pickupItem','readCalendar'].includes(target.action))"," if(['livingCabinet','pickupItem','readCalendar','equipBackpack'].includes(target.action))");
+const livingActions=" if(['livingCabinet','pickupItem','readCalendar','equipBackpack','sleepOnSofa'].includes(target.action))";
+if(!html.includes(livingActions)){
+ const backpackActions=" if(['livingCabinet','pickupItem','readCalendar','equipBackpack'].includes(target.action))";
+ replace(html.includes(backpackActions)?backpackActions:" if(['livingCabinet','pickupItem','readCalendar'].includes(target.action))",livingActions);
+}
 const inventoryIcon="const iconType=target.action==='equipBackpack'?'backpack':['pickupItem','pickupMoney'].includes(target.action)?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);";
 html=html.replace("const iconType=target.action==='equipBackpack'?'backpack':target.action==='pickupItem'?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);",inventoryIcon);
 replace("const iconType=target.action==='pickupItem'?'pickup':target.action==='readCalendar'?'calendar':String(seatIcon);",inventoryIcon);

@@ -6,6 +6,7 @@
   <header class="menuBrand"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 10h32v45H19zM13 17h12m-12 9h12m-12 9h12m-12 9h12m5-24h14m-14 9h14m-14 9h14"/></svg><h1>200Days<span>Student</span></h1><div class="brandRule"></div></header>
   <nav class="menuActions" aria-label="Режимы и разделы">
    <button id="play" class="menuAction primary"><span class="menuLabel">Играть</span><small>Начать историю</small></button>
+   <button id="continueStory" class="menuAction" type="button" hidden><span class="menuLabel">Загрузить сохранение</span></button>
    <button id="testerMode" class="menuAction"><span class="menuLabel">Режим тестера</span><small>Полёт · время · локации</small></button>
    <button id="menuSupport" class="menuAction"><span class="menuLabel">Поддержка</span></button>
    <button id="menuSettings" class="menuAction"><span class="menuLabel">Настройки</span></button>
@@ -33,7 +34,7 @@
   <div data-menu-panel="support" hidden><p>Нашёл ошибку или хочешь поделиться идеей?</p><a class="dialogAction" href="https://github.com/bqbaqlet-sketch/200DaysStudent-project/issues/new" target="_blank" rel="noopener noreferrer">Сообщить команде</a><p class="menuHelp">В игре: WASD — движение, мышь — обзор, E — взаимодействие. На телефоне двигайся слева, осматривайся справа.</p></div>
   <div data-menu-panel="advertising" hidden><p>Рекламные предложения появятся здесь позже.</p></div>
   <div data-menu-panel="donation" hidden><p>Спасибо, что хочешь поддержать 200DaysStudent.</p><p class="menuHelp">Способы пожертвования появятся здесь позже.</p></div>
-  <div data-menu-panel="pause" hidden><button id="resumeGame" class="dialogAction">Продолжить</button><button id="pauseSettings" class="dialogAction">Настройки</button><button id="returnMainMenu" class="dialogAction">В главное меню</button><p class="menuHelp">Прогресс текущего прохождения пока не сохраняется.</p></div>
+  <div data-menu-panel="pause" hidden><button id="resumeGame" class="dialogAction">Продолжить</button><button id="saveStory" class="dialogAction" type="button" hidden>Сохранить игру</button><p id="saveStoryStatus" class="menuHelp" role="status" hidden></p><button id="pauseSettings" class="dialogAction">Настройки</button><button id="returnMainMenu" class="dialogAction">В главное меню</button></div>
   <div data-menu-panel="chapter" hidden><p class="chapterNumber">ГЛАВА 1</p><h3>Первое утро</h3><p>Новый день начинается дома. Переоденься в форму и доберись до колледжа к началу занятий.</p><button id="beginChapter" class="dialogAction">Начать день</button></div>
  </section>
 </div>

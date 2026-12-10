@@ -236,12 +236,13 @@ function createHomePlayground(ctx){
   }return false;
  }
  function resetControls(){positive=negative=0;pulseUntil=0;}
+ function resetRider(){if(rider)rider.unit.brake=false;rider=null;resetControls();updateUI();}
  function pause(){resetControls();pausedAt=typeof performance==='undefined'?0:performance.now();if(ui)ui.root.style.display='none';}
  function resume(){
   if(pausedAt===null)return;const elapsed=clamp(((typeof performance==='undefined'?pausedAt:performance.now())-pausedAt)/1000,0,90);pausedAt=null;
   for(const unit of units){if(unit.kind==='carousel'){const decay=Math.exp(-.16*elapsed);unit.theta+=unit.speed/.16*(1-decay);unit.speed*=decay;}else if(unit.kind==='swing'||unit.kind==='swingBench'){const decay=Math.exp(-.38*elapsed);unit.theta*=decay;unit.speed*=decay;}else if(unit.kind==='spring'){unit.theta*=Math.exp(-elapsed*1.5);unit.speed*=Math.exp(-elapsed*1.5);}unit.render?.();refreshProxies(unit);}
  }
- return {units,scenery,moving,local,pendulum,carousel,seesaw,exercise,bench,spring,slide,sandbox,register,target,tapTarget,act,update,blocks,pause,resume,resetControls,
+ return {units,scenery,moving,local,pendulum,carousel,seesaw,exercise,bench,spring,slide,sandbox,register,target,tapTarget,act,update,blocks,pause,resume,resetControls,resetRider,
   reserve(id,owner){if(rider?.unit.id===id||reservations.has(id)&&reservations.get(id)!==owner)return false;reservations.set(id,owner);return true;},
   release(id,owner){if(reservations.get(id)===owner){reservations.delete(id);const unit=units.find(u=>u.id===id);if(unit)unit.brake=false;}},
   drive(id,owner,theta,speed=0){if(reservations.get(id)!==owner)return false;const unit=units.find(u=>u.id===id);if(!unit)return false;unit.theta=theta;unit.speed=speed;unit.render?.();refreshProxies(unit);return true;},

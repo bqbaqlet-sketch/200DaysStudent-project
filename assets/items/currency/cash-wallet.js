@@ -7,6 +7,10 @@ function createCashWallet(){
    if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(balance+amount))return false;
    balance+=amount;publish(amount,reason);return true;
   },
+  spend(amount,reason='spend'){
+   if(!Number.isSafeInteger(amount)||amount<=0||amount>balance)return false;
+   balance-=amount;publish(-amount,reason);return true;
+  },
   reset(){const previous=balance;balance=0;publish(-previous,'reset');}
  };
 }

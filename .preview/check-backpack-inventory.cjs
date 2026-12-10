@@ -49,7 +49,8 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
   assert.equal(await page.evaluate(()=>playerInventory.capacity),20);assert.equal(await page.evaluate(()=>activeWorld.livingRoom.backpack.root.visible),false);assert.equal(await page.evaluate(()=>playerBackpack.visible),true);
   await page.locator('#inventoryLauncher').click();assert.equal(await page.locator('.inventorySlot').count(),20);
   for(const [from,to]of [[0,5],[1,7]]){await page.locator('[data-inventory-slot="'+from+'"]').click();await page.locator('[data-inventory-slot="'+to+'"]').click();}
-  assert.equal(await page.evaluate(()=>playerInventory.slots[5]),'intercomKey');assert.equal(await page.evaluate(()=>playerInventory.slots[7]),'watch');
+  assert.equal(await page.evaluate(()=>playerInventory.slots[0]),'intercomKey');assert.equal(await page.evaluate(()=>playerInventory.slots[7]),'watch');
+  assert.equal(await page.evaluate(()=>playerInventory.move(7,0)),false,'A swap cannot store the key in the backpack');
   report.full=await page.evaluate(()=>{
    const added=[];for(let i=4;i<=19;i++){playerInventory.registerItem('test-notebook-'+i,{name:'Тетрадь '+i,icon:'item'});added.push(playerInventory.collect('test-notebook-'+i));}
    return {added,items:playerInventory.items,slots:playerInventory.slots,contents:playerInventory.backpackContents};
@@ -60,7 +61,7 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
   await page.evaluate(()=>switchLocation('apartment',{fresh:true}));await page.locator('#inventoryLauncher').click();assert(await page.locator('#removeBackpack').isEnabled());await page.locator('#removeBackpack').click();
   report.stored=await page.evaluate(()=>({capacity:playerInventory.capacity,items:playerInventory.items,stored:playerInventory.storedItems,contents:playerInventory.backpackContents,homeVisible:activeWorld.livingRoom.backpack.root.visible,wornVisible:playerBackpack.visible,watch:playerInventory.has('watch'),key:playerInventory.has('intercomKey'),duplicates:activeWorld.livingRoom.items.map(i=>i.root.visible)}));
   assert.equal(report.stored.capacity,5);assert.equal(report.stored.items.length,5);assert.equal(report.stored.stored.length,15);assert.deepEqual(report.stored.contents,report.full.contents);
-  assert(report.stored.homeVisible&&!report.stored.wornVisible&&!report.stored.watch&&!report.stored.key);assert.deepEqual(report.stored.duplicates,[false,false]);
+  assert(report.stored.homeVisible&&!report.stored.wornVisible&&!report.stored.watch&&report.stored.key);assert.deepEqual(report.stored.duplicates,[false,false]);
   assert.equal(await page.evaluate(()=>playerInventory.collect('watch')),false);assert(await page.locator('#gameClock').isHidden());
   await page.keyboard.press('Escape');
   await page.evaluate(()=>{gameTime.set(2,10,0);switchLocation('college');switchLocation('apartment',{fresh:true});});
@@ -83,7 +84,8 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
    assert.equal(await page.evaluate(()=>inventoryUI.expanded),true);assert.deepEqual(await page.evaluate(()=>[yaw,pitch]),before);
    await page.locator('#inventoryLauncher').tap();assert.equal(await page.evaluate(()=>inventoryUI.opened),true,'Touch must open the inventory');assert.equal(await page.locator('.inventorySlot').count(),5);
    await page.evaluate(()=>{playerInventory.collect('intercomKey');playerInventory.collect('watch');});
-   await page.locator('[data-inventory-slot="0"]').tap();await page.locator('[data-inventory-slot="4"]').tap();assert.equal(await page.evaluate(()=>playerInventory.slots[4]),'intercomKey');
+   await page.locator('[data-inventory-slot="0"]').tap();assert.match(await page.locator('#inventoryHelp').innerText(),/Всегда при вас/);
+   await page.locator('[data-inventory-slot="4"]').tap();assert.equal(await page.evaluate(()=>playerInventory.slots[0]),'intercomKey');
    await page.screenshot({path:path.join(out,'mobile-five-'+width+'.png')});await page.locator('#inventoryClose').tap();
    await page.evaluate(()=>lookAtBackpack());await page.touchscreen.tap(width/2,height/2);assert.equal(await page.evaluate(()=>playerInventory.capacity),20);
    await page.locator('#inventoryLauncher').tap();assert.equal(await page.locator('.inventorySlot').count(),20);

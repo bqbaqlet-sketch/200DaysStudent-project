@@ -35,6 +35,11 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
   assert(await page.locator('#gameClock').isHidden());assert.equal(await page.locator('#clockTime').textContent(),'');
   report.initial=await page.evaluate(()=>({date:gameDate(),calendar:activeWorld.livingRoom.calendarState,items:playerInventory.items,cabinets:activeWorld.livingRoom.cabinets.length}));
   assert.equal(report.initial.date.label,'1 сентября 2025');assert.equal(report.initial.date.weekday,1);assert.equal(report.initial.cabinets,3);assert.deepEqual(report.initial.items,[]);
+  await page.evaluate(()=>{const door=activeWorld.exitDoor;C.position.set(door.x,1.7,door.z-.5);feetY=0;updateInteraction(performance.now());});
+  assert.equal(await page.evaluate(()=>getInteractionTarget()?.allowed),false);
+  await page.keyboard.press('e');assert.match(await page.locator('#notice').innerText(),/ключ в тумбочке/);
+  assert.equal(await page.evaluate(()=>switchLocation('entrance4',{fromApartment:true})),false);
+  assert.equal(await page.evaluate(()=>currentLocation),'apartment');
   await page.evaluate(()=>drawLiving());await page.screenshot({path:path.join(out,'living-room-calendar.png')});
   const calendarTarget=await page.evaluate(()=>lookAtCalendar());assert.equal(calendarTarget?.action,'readCalendar');
   await page.keyboard.press('e');assert(await page.locator('#calendarPanel').isVisible());
@@ -60,9 +65,34 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
   }
   report.pickup=await page.evaluate(()=>({items:playerInventory.items,time:document.getElementById('clockTime').textContent,cabinets:activeWorld.livingRoom.cabinets.map(c=>c.open)}));
   assert.equal(report.pickup.time,'06:55');
+  report.sleep=await page.evaluate(()=>{
+   window.lookAtSofa=()=>{C.position.set(-3.05,1.7,-4.04);feetY=0;C.lookAt(-4.48,.5,-4.04);yaw=C.rotation.y;pitch=C.rotation.x;updateInteraction(performance.now());return getInteractionTarget();};
+   gameTime.set(1,21,59);const early=lookAtSofa()?.action;
+   gameTime.set(1,22,0);const ready=lookAtSofa()?.action;
+   return {early:early??null,ready};
+  });assert.equal(report.sleep.early,null);assert.equal(report.sleep.ready,'sleepOnSofa');
+  await page.keyboard.press('e');
+  assert.deepEqual(await page.evaluate(()=>{const {day,hour,minute}=gameTime.get();return {day,hour,minute,key:playerInventory.has('intercomKey'),cash:gameCash.balance};}),{day:2,hour:6,minute:0,key:true,cash:500});
+  await page.evaluate(()=>{gameTime.set(2,23,10);gamePhone.open();gamePhone.show("alarm");});
+  await page.getByRole('button',{name:'07:30'}).click();
+  await page.getByRole('button',{name:'Мягкий'}).click();
+  await page.getByRole('switch',{name:'Будильник'}).click();
+  await page.locator('#phoneClose').click();
+  assert.match(await page.evaluate(()=>lookAtSofa()?.hint),/Спать до 07:30/);
+  await page.keyboard.press('e');
+  assert.deepEqual(await page.evaluate(()=>{const {day,hour,minute}=gameTime.get();return {day,hour,minute,alarm:gamePhone.alarm.snapshot()};}),
+   {day:3,hour:7,minute:30,alarm:{enabled:false,minute:450,tone:'gentle'}});
+  await page.waitForFunction(()=>gameAudio.debug.stats.played['phone-alarm-gentle']===1,null,{polling:50,timeout:10000});
+  const afterMidnight=await page.evaluate(()=>{
+   const time=gameTime.set(3,1,15);
+   gamePhone.alarm.restore({enabled:true,minute:360,tone:'classic'});
+   return gamePhone.alarm.wakeTime(time);
+  });
+  assert.deepEqual(afterMidnight,{day:3,hour:6,minute:0,label:'06:00',tone:'classic'});
   console.log('Cabinets: three animated doors; key and watch collected through keyboard/action button.');
   // A middle-animation toggle reverses smoothly rather than snapping.
   report.reversal=await page.evaluate(()=>{
+   lookAtCabinet(2);
    const c=activeWorld.livingRoom.cabinets[2];activeWorld.livingRoom.act({action:'livingCabinet',cabinet:2});activeWorld.livingRoom.update(.1);const mid=c.open;
    activeWorld.livingRoom.act({action:'livingCabinet',cabinet:2});activeWorld.livingRoom.update(.02);return {mid,reversed:c.open};
   });assert(report.reversal.mid>0&&report.reversal.mid<1);assert(report.reversal.reversed>report.reversal.mid);
@@ -81,11 +111,14 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
   await page.evaluate(()=>{gameTime.set(2,9,0);lookAtCalendar();});await page.keyboard.press('e');
   assert.equal(await page.locator('#calendarGrid .today').textContent(),'2');assert.equal(await page.locator('#calendarGrid .past').count(),1);
   await page.screenshot({path:path.join(out,'calendar-september-second.png')});await page.keyboard.press('Escape');
+  await page.evaluate(()=>{
+   window.visitedLivingRoom=activeWorld.livingRoom;switchLocation('entrance4',{fromApartment:true});switchLocation('home',{exiting:true});
+   C.position.set(14.8,1.7,2.5);feetY=0;completeInteraction(getInteractionTarget());
+  });
+  await page.waitForFunction(()=>currentLocation==='entrance4'&&!sceneLoading.active,null,{polling:50,timeout:60000});
   report.returnHome=await page.evaluate(()=>{
-   const living=activeWorld.livingRoom;switchLocation('entrance4',{fromApartment:true});switchLocation('home',{exiting:true});
-   C.position.set(14.8,1.7,2.5);feetY=0;const target=getInteractionTarget();completeInteraction(target);const entered=currentLocation==='entrance4';
-   switchLocation('apartment',{fresh:true});return {entered,same:activeWorld.livingRoom===living,items:playerInventory.items,watch:document.getElementById('gameClock').style.display!=='none'};
-  });assert(report.returnHome.entered&&report.returnHome.same&&report.returnHome.watch);
+   switchLocation('apartment',{fresh:true});return {same:activeWorld.livingRoom===visitedLivingRoom,items:playerInventory.items,watch:document.getElementById('gameClock').style.display!=='none'};
+  });assert(report.returnHome.same&&report.returnHome.watch);
   await page.evaluate(()=>{window.beforeRecovery={living:activeWorld.livingRoom,items:playerInventory.items,date:activeWorld.livingRoom.calendarState.label,position:C.position.toArray()};R.forceContextLoss();});
   await page.waitForFunction(()=>renderingRecovery.blocked,null,{polling:20});
   await page.waitForFunction(()=>!renderingRecovery.blocked,null,{polling:50,timeout:15000});
