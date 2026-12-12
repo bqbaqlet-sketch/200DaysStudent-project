@@ -22,29 +22,49 @@ function buildElenaModel(){
  model.root.userData={characterId:ELENA.id,characterName:ELENA.characterName,height:ELENA.height,role:ELENA.role,subject:ELENA.subject,room:ELENA.room,reference:'elena/source/original.glb',locomotion:model.motion.style};return model;
 }
 function buildElena110Routine(anchor,chair,crossing){
- const model=buildElenaModel(),{standingHeight,cycleLength}=model;
+ return buildStaff110Routine(anchor,chair,crossing,ELENA,buildElenaModel());
+}
+function buildStaff110Routine(anchor,chair,crossing,teacher,model){
+ const {standingHeight,cycleLength}=model;
  anchor.updateMatrix();const fromPlan=anchor.matrix.clone().invert();
+ const narrowRow=teacher.aisleOffset<0;
  const entrance=[[.55,.68],[.55,3.48],[.85,4.28],[.85,8.975]].map(([x,z])=>new THREE.Vector3(-x,0,z).applyMatrix4(fromPlan));
  const first=entrance[0],second=entrance[1],seatX=chair.position.x,chairHome=chair.position.z,restZ=chairHome-.058;
  const sequence=buildClassroomSequence({x:first.x,z:first.z,yaw:Math.atan2(second.x-first.x,second.z-first.z),chairPosition:chairHome},cycleLength,standingHeight,true);
  const {clip,state,turn,setPosition,walkRoute}=sequence,ease=characterEase,mix=THREE.MathUtils.lerp;
- walkRoute([...entrance.slice(1).map(p=>[p.x,p.z]),[-.82,-1.10]],ELENA.walkSpeed,.22);
- const directorGateAt=sequence.duration;sequence.walk(0,-.94,ELENA.walkSpeed);turn(0);
+ walkRoute([...entrance.slice(1).map(p=>[p.x,p.z]),[-.82,-1.10]],teacher.walkSpeed,.22);
+ const directorGateAt=sequence.duration;sequence.walk(0,-.94,teacher.walkSpeed);turn(0);
  const queueAt=sequence.duration-.45,handle=state();
  clip(.34,t=>({...handle,grip:ease(t),lean:.08*ease(t)}));const openAt=sequence.duration;
  clip(classroomDoorSwingSeconds+.05,t=>({...handle,grip:1-ease(t),lean:.08*(1-ease(t))}));
- const enterAt=sequence.duration;sequence.walk(0,1.14,ELENA.walkSpeed);const clearAt=sequence.duration;
+ const enterAt=sequence.duration;sequence.walk(0,1.14,teacher.walkSpeed);const clearAt=sequence.duration;
  // Approach along the front aisle, clear of both end chairs and seated colleagues.
- const aisleX=seatX+.535,pulledZ=chairHome-.43;
- walkRoute([[.25,1.39],[aisleX,1.39]],ELENA.walkSpeed,.18);turn(-Math.PI/2);
- const pull=state();clip(.92,t=>({...pull,chairPosition:mix(chairHome,pulledZ,ease(Math.max(0,(t-.17)/.83))),reach:.62*Math.sin(Math.PI*t),lean:.20*Math.sin(Math.PI*t)}));
- setPosition({chairPosition:pulledZ});sequence.walk(aisleX,2.05,.96);sequence.walk(seatX,2.05,.88);turn(0);
+ const aisleX=seatX+(teacher.aisleOffset??.535),pulledZ=chairHome-(narrowRow?.57:.43);
+ walkRoute(aisleX<.25?[[aisleX,1.39]]:[[.25,1.39],[aisleX,1.39]],teacher.walkSpeed,.18);
+ if(narrowRow){
+  // Between two adjacent chairs, take a short step back with the backrest,
+  // then turn into the gap between the seat and the table.
+  turn(0);sequence.walk(aisleX,1.61,.78);
+  const pull=state();
+  clip(1.32,t=>{
+   const k=ease(THREE.MathUtils.clamp((t-.18)/.62,0,1)),reach=ease(Math.min(1,t/.18,(1-t)/.20));
+   const z=pull.z-.35*k,chairPosition=mix(chairHome,pulledZ,k);
+   return {...pull,z,chairPosition,reach,lean:.21*reach,look:-.16*reach,headPitch:.23*reach,
+    handTargets:[{x:aisleX-seatX+.135,y:.916,z:chairPosition-z-.26,weight:reach,flex:.17},null]};
+  });
+  setPosition({chairPosition:pulledZ,z:pull.z-.35});
+  walkRoute([[aisleX,1.68],[seatX,2.05]],.78,.12);turn(0);
+ }else{
+  turn(-Math.PI/2);
+  const pull=state();clip(.92,t=>({...pull,chairPosition:mix(chairHome,pulledZ,ease(Math.max(0,(t-.17)/.83))),reach:.62*Math.sin(Math.PI*t),lean:.20*Math.sin(Math.PI*t)}));
+  setPosition({chairPosition:pulledZ});sequence.walk(aisleX,2.05,.96);sequence.walk(seatX,2.05,.88);turn(0);
+ }
  const sitAt=sequence.duration,sit=state(),sitZ=pulledZ+.018;
  clip(1.16,t=>{const k=ease(t);return {...sit,z:mix(sit.z,sitZ,k),height:mix(standingHeight,.54,k),sitting:k,lean:.25*Math.sin(Math.PI*t)+.045*k}});
  const seated={...sit,z:restZ,chairPosition:restZ-.018,height:.54,sitting:1,lean:.045};
  clip(.78,t=>({...seated,z:mix(sitZ,restZ,ease(t)),chairPosition:mix(pulledZ,seated.chairPosition,ease(t))}));
  model.setSeatedAt(sequence.duration);
- const routine=buildScheduledClassroomRoutine({anchor,model,chair,chairAxis:'z',crossing,arrivalMinute:ELENA.arrivalMinute,sequence,seated,openAt,enterAt,clearAt,sitAt,queueAt,gripDoor:true});
+ const routine=buildScheduledClassroomRoutine({anchor,model,chair,chairAxis:'z',crossing,arrivalMinute:teacher.arrivalMinute,sequence,seated,openAt,enterAt,clearAt,sitAt,queueAt,gripDoor:true});
  const update=routine.update;let lastClock=null,attention=0,waitOffsetMs=0,routineDay=-1;
  routine.update=(clockMs,player,sync=false)=>{
   const day=Math.floor(clockMs/(GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE));
@@ -66,9 +86,9 @@ function buildElena110Routine(anchor,chair,crossing){
   attention=seek?target:mix(attention,target,1-Math.exp(-dt*3.5));model.setAttention(attention);update(clockMs-waitOffsetMs,player,sync);
   if(yielding){
    routine.state.waitingFor='director-110';routine.root.userData.waitingFor='director-110';
-   model.pose({...sequence.sample(routine.state.elapsed,seated),walking:0,look:-.12,time:(minute-ELENA.arrivalMinute)*REAL_MS_PER_GAME_MINUTE/1000});
+   model.pose({...sequence.sample(routine.state.elapsed,seated),walking:0,look:-.12,time:(minute-teacher.arrivalMinute)*REAL_MS_PER_GAME_MINUTE/1000});
   }
  };
  routine.schedule.directorGateAt=directorGateAt;
- return {...routine,name:ELENA.characterName,role:ELENA.role,subject:ELENA.subject,room:ELENA.room,eyes:model.eyes,animation:model.animation};
+ return {...routine,name:teacher.characterName,role:teacher.role,subject:teacher.subject,room:teacher.room,eyes:model.eyes,animation:model.animation};
 }

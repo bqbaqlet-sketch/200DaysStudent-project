@@ -95,6 +95,18 @@ function buildDirector110Routine(anchor,chair,crossing,door){
   }else if(seconds<returnStarts){
    crossing.release(root,sync);
    next=patrol.sample(seconds-depart.duration,patrol.state());
+   // Pass late arrivals on the free side of the corridor. They share a
+   // single queue, so stopping opposite them would block access to 110.
+   if(Math.abs(next.z-patrolStart.z)<.01){
+    let offset=0;
+    for(const other of anchor.children){
+     if(!other.visible||other.userData.routinePhase!=='arriving')continue;
+     const dx=Math.abs(other.position.x-next.x),dz=Math.abs(other.position.z-next.z);
+     const approach=1-THREE.MathUtils.smoothstep(dx,.54,2.1);
+     offset=Math.max(offset,(.65-dz)*approach);
+    }
+    next.z-=offset;
+   }
   }else{
    const time=atDoor(seconds-returnStarts,returnOpen,returnThrough,returnClear,sync);
    next=back.sample(time,seated);

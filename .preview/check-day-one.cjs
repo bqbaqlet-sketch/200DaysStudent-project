@@ -75,6 +75,15 @@ busTransit.act(getInteractionTarget());ride(3);
 advance();verify('college');run('gameTime.set(1,9,42)');
 assert(run("firstDay.handle({action:'enterCollege2'})"));
 go('college1');
+function checkStaffRoom(){
+ for(const [id,name,subject] of [['lyubov110','Любовь','Математика'],['polina110','Полина','Английский язык']]){
+  const teacher=run('activeWorld.'+id);
+  assert.equal(teacher.name,name);assert.equal(teacher.subject,subject);
+  assert.equal(teacher.room,'110');assert(teacher.root.visible);
+  assert.equal(teacher.state.phase,'seated');
+ }
+}
+checkStaffRoom();
 // Cross the left corridor from the entrance and follow the upper hallway.
 for(const [floor,x1,x2,z] of [[0,.85,16.3,8.975],[3.74,-15.5,15,10.7]]) {
  run('feetY='+floor);
@@ -90,6 +99,7 @@ assert.equal(run('firstDay.step'),'seat');
 position(16.08,-7.91);act('daySeat');finish();advance();act('meetBogdan');finish();advance();
 
 assert.equal(run('firstDay.step'),'restroom');
+checkStaffRoom();
 assert(!run('hit(C.position.x,C.position.z)'));
 assert.equal(run('playerNeeds.readings.toilet'),0);
 const effects=[];
