@@ -15,13 +15,17 @@ function createDayActors() {
     model.names.head.getWorldPosition(headPoint);
     lookAt(headPoint.x,headPoint.y+.095,headPoint.z);
   }
-  function face(model,x,z,tx,tz,time,walking=0,gait=0,headPitch=0) {
+  function face(model,x,z,tx,tz,time,walking=0,gait=0,headPitch=0,speaking=false) {
     const root=model.root;
     root.visible=true;
     root.parent.worldToLocal(root.position.set(x,0,z));
     const target=root.parent.worldToLocal(new THREE.Vector3(tx,0,tz));
     root.rotation.set(0,Math.atan2(target.x-root.position.x,target.z-root.position.z),0);
-    model.pose({time,walking,gait,headPitch:headPitch+.024*Math.sin(time*4),look:.035*Math.sin(time*1.6)});
+    const gesture=speaking?Math.sin(time*1.13)**4:0;
+    const handTargets=speaking?[null,{x:.21+.06*gesture,y:model.standingHeight+.25,
+      z:.29+.07*gesture,weight:.82*gesture,flex:.1}]:undefined;
+    model.pose({time,walking,gait,handTargets,torsoTurn:.058*gesture,
+      headPitch:headPitch+.021*Math.sin(time*3.4),look:.046*Math.sin(time*1.6)-gesture*.05});
     root.updateWorldMatrix(true,true);
   }
   function walk(model,path,t,seconds,focus) {
@@ -45,17 +49,17 @@ function createDayActors() {
     const model=activeWorld.mom.model;
     if(wake) {
       C.position.set(-4.42,.93,-4.61);
-      face(model,-3.72,-4.93,C.position.x,C.position.z,time,0,0,.51);
+      face(model,-3.72,-4.93,C.position.x,C.position.z,time,0,0,.51,true);
       lookAtHead(model);
       pitch+=.012*Math.sin(time*2);
     } else {
-      face(model,-.12,1.05,C.position.x,C.position.z,time);
+      face(model,-.12,1.05,C.position.x,C.position.z,time,0,0,0,true);
       lookAtHead(model);
     }
   }
   function teacher(intro,time) {
     const model=intro?activeWorld.teacher110.model:activeWorld.visitor110.model;
-    face(model,...teacherSpot,16.7,-7.1,time);
+    face(model,...teacherSpot,16.7,-7.1,time,0,0,0,true);
     return model;
   }
   function teacherWalk(intro,entering,t,seconds) {
@@ -110,27 +114,82 @@ function createDayActors() {
       misha:create(misha108Asset,'misha-108',.984)};
     return queue;
   }
-  function showQueue(time,progress=0) {
+  // The last metre of each path is a turn and sit beside a real cafeteria table.
+  const lineX=8.52, lineZ=-7.96, spacing=1.02;
+  const routes=[
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-9.459],[6.415,-9.459]],
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-8.841],[7.735,-8.841]],
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-10.31],[8.85,-10.31],[8.85,-11.171],[9.485,-11.171]],
+    [[11.58,-8.95],[11.58,-9.459],[12.235,-9.459]]
+  ];
+  const progress=(t,d)=>THREE.MathUtils.clamp(t/d,0,1);
+  function dine(model,index,elapsed,time){
+    const path=routes[index], [x,z]=path.at(-1);
+    const side=index===0?-1:1;
+    const travel=[2.7,2.33,5.2,1.28][index];
+    const ascent=characterEase(progress(elapsed-travel,.85));
+    if(elapsed<travel){
+      walk(model,path,progress(elapsed,travel),time,[x+side,z]);
+      return;
+    }
+    const root=model.root;
+    root.visible=true;root.position.set(x,0,z);root.rotation.set(0,side*Math.PI/2,0);
+    const eating=(1+Math.sin(time*1.1+index*1.7))*.5;
+    model.pose({time,height:THREE.MathUtils.lerp(model.standingHeight,.55,ascent),
+      sitting:ascent,lean:.18*Math.sin(Math.PI*ascent)+.08*ascent,
+      headPitch:.12*ascent+.04*eating,look:.07*Math.sin(time*.52),
+      handTargets:[{x:-.14,y:.83,z:.34,weight:ascent},{x:.14,y:.84+.13*eating,z:.33-.09*eating,weight:ascent}]});
+    root.updateWorldMatrix(true,true);
+  }
+  function advanceLine(index,t){
+    let moved=0;
+    for(let i=0;i<index;i++)moved+=characterEase(progress(t-i*2.45-.78,1.12));
+    return moved;
+  }
+  function showQueue(time,elapsed=-1) {
     const {students,group,misha}=lunchCrowd();
     group.visible=true;
-    misha.root.visible=false;
+    if(elapsed<0)misha.root.visible=false;
+    else dine(misha,3,elapsed,time);
     students.forEach((model,i)=>{
-      const path=[[8.5+i*.78,-7.98],[11.5,-7.98],[11.5,-10.25],[13.8,-10.25]];
-      const step=THREE.MathUtils.clamp(progress*1.45-i*.22,0,1);
-      if(step<=0)face(model,...path[0],i?7.5:8.52,i?-7.98:-6.65,time+i);
-      else walk(model,path,step,time,[4,-10.22]);
-      if(step>=1)model.root.visible=false;
+      const t=elapsed-2.45*i;
+      if(t>=0){dine(model,i,t,time+i);return;}
+      const moved=advanceLine(i,elapsed),x=lineX+(i-moved)*spacing;
+      const moving=Math.abs(Math.sin(Math.PI*moved));
+      const turn=characterEase(progress(-t,.52));
+      face(model,x,lineZ,x-turn,lineZ+1-turn,time+i,moving,moved*spacing/model.cycleLength);
     });
   }
   function approach(t,seconds) {
     const {misha}=lunchCrowd();
-    walk(misha,[[7.07,-10.18],[7.07,-9.18],[7.16,-8.84]],t,seconds,[C.position.x,C.position.z]);
+    showQueue(seconds);
+    walk(misha,[[11.58,-10.31],[11.58,-8.95]],t,seconds,[C.position.x,C.position.z]);
     lookAtHead(misha);
   }
+  function waitInLine(t,seconds){
+    showQueue(seconds,seconds);
+    const moved=advanceLine(3,seconds);
+    C.position.set(lineX+(3-moved)*spacing,1.7+.018*Math.sin(moved*2*Math.PI),lineZ);
+    const turn=characterEase(progress(seconds-6.2,1.4));
+    lookAt(lineX-.45*(1-turn),1.48,-7.1);
+  }
+  function join(t,seconds,from){
+    showQueue(seconds);
+    C.position.lerpVectors(from,new THREE.Vector3(lineX+3*spacing,1.7,lineZ),characterEase(progress(t,.58)));
+    lookAt(lineX,1.5,lineZ+.3);
+  }
+  function seatedLunch(time){
+    if(!queue||!queue.group.visible)showQueue(time,12);
+    else if(!queue.nextPose||time>=queue.nextPose){
+      showQueue(time,12);
+      queue.nextPose=time+1/24;
+    }
+  }
+
   function reset() {
     stand();
     if(queue)queue.group.visible=false;
   }
-  return {reset,lookAt,lookAtHead,teacher,teacherWalk,bogdan,mom,sit,stand,showQueue,approach,
+  return {reset,lookAt,lookAtHead,teacher,teacherWalk,bogdan,mom,sit,stand,showQueue,approach,join,waitInLine,seatedLunch,
     get avatarPose(){return seated;},get queue(){return queue;}};
 }

@@ -30,7 +30,66 @@ function createFirstDay() {
   const lesson=()=>story&&['restroom','cafeteria','queue','counter','eat'].includes(story.step);
   const setTime=(hour,minute)=>gameTime.set(gameTime.get().day,hour,minute);
 
+  let sleepPose=null,bedtimeView=null;
+  function restoreView() {
+    if(!bedtimeView)return;
+    C.layers.mask=bedtimeView.mask;
+    C.position.copy(bedtimeView.position);
+    yaw=bedtimeView.yaw;
+    pitch=bedtimeView.pitch;
+    C.rotation.set(pitch,yaw,0);
+    sleepPose=bedtimeView=null;
+  }
+  function bedtime(wake) {
+    if(scene.busy)return;
+    guide.hide();
+    layer.hidden=false;
+    const {mom}=activeWorld, state=mom.state;
+    const start=state.action==='sleep'?state.elapsed:0;
+    const standing=playerAvatar.model.standingHeight;
+    const prep=state.action==='tv'||(state.action==='sleep'&&!state.settled)?Math.max(0,4.85-start):0;
+    const mix=THREE.MathUtils.lerp;
+    const ease=x=>characterEase(THREE.MathUtils.clamp(x,0,1));
+    bedtimeView={position:C.position.clone(),mask:C.layers.mask,yaw,pitch};
+    // Sample the regular TV → bedroom routine without advancing the simulation.
+    const moveMom=seconds=>mom.bedtime(start+seconds);
+    const shots=[];
+    if(prep>0)shots.push(wait(prep,(t,s)=>{
+      moveMom(s);
+      C.position.set(-2.63,1.49,-5.14);
+      const p=mom.model.root.position;
+      actors.lookAt(p.x,1.05+.18*t,p.z);
+      blackout(ease((s-prep+.38)/.38));
+    }));
+    shots.push(wait(5.2,(_,s)=>{
+      moveMom(prep+s);
+      C.layers.disable(2);
+      C.layers.enable(1);
+      const sit=ease(s/1.43), swivel=ease((s-1.32)/1.6), rest=ease((s-1.65)/2.05);
+      const breath=Math.sin(s*1.72);
+      const yaw=(1-swivel)*Math.PI/2, pitch=-rest*Math.PI/2;
+      const height=mix(standing,.644,sit*(1-rest));
+      // Rotate around the hips, keeping the pelvis on the sofa cushion.
+      const pelvis=new THREE.Vector3(mix(-4.17,-4.59,sit)+.11*swivel,mix(standing,.644,sit),-4.02+.045*swivel);
+      const axis=new THREE.Vector3(0,height,0).applyEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));
+      sleepPose={position:pelvis.sub(axis),yaw,pitch,height,sitting:sit*(1-rest),
+        lean:.23*Math.sin(Math.PI*sit)+.05*Math.sin(Math.PI*rest)+rest*(.012+.009*breath),
+        palmRest:rest,look:.31*swivel,headPitch:.1*sit-.07*rest,sleeping:ease((s-3.25)/.84),
+        hands:[{x:-.205,y:height+.075,z:.23-.18*rest,flex:.035,weight:sit},
+          {x:.14-.065*rest,y:height+.095+.085*rest,z:.24-.08*rest+.006*rest*breath,flex:.06,weight:sit}]};
+      C.position.set(-2.27-.18*rest,1.59+.25*rest,-4.97-.07*rest);
+      actors.lookAt(-4.47,1.14-.46*rest,-4.02-.19*rest);
+      blackout(1-ease(s/.42)+ease((s-4.22)/.98));
+    }),{...wait(15,()=>blackout(1)),sound:apartmentMomSnore});
+    sequence(shots,()=>{
+      restoreView();
+      wake();
+    });
+  }
+
+
   function reset() {
+    restoreView();
     scene.reset();
     actors.reset();
     story=drop=null;
@@ -162,20 +221,15 @@ function createFirstDay() {
   function joinQueue() {
     guide.hide();
     actors.showQueue(0);
-    C.position.set(7.09,1.7,-8.04);
-    actors.lookAt(8.55,1.45,-7.78);
-    sequence([wait(2.4,(_,s)=>actors.showQueue(s)),wait(2.5,actors.approach),
+    const from=C.position.clone();
+    sequence([wait(2.4,(t,s)=>actors.join(t,s,from)),wait(2.5,actors.approach),
       line(22,(_,s)=>actors.approach(1,s))],()=>{
       scene.ask('Мише не хватает 50 ТИККов на обед.\nУ тебя '+gameCash.balance+' ТИККов.',[
         [true,'Дать 50',gameCash.balance<50],[false,'Отказать']
       ],give=>{
         const helped=give&&gameCash.spend(50,'help-misha');
         story.misha=helped?'helped':'declined';
-        sequence([line(helped?23:24,(_,s)=>actors.approach(1,s)),wait(5,(t,s)=>{
-          actors.lookAt(8.52,1.3,-7.5);
-          actors.showQueue(s,t);
-        })],()=>{
-          actors.queue.group.visible=false;
+        sequence([line(helped?23:24,(_,s)=>actors.approach(1,s)),wait(11,actors.waitInLine)],()=>{
           go('counter');
         });
       });
@@ -244,13 +298,14 @@ function createFirstDay() {
     if(step==='stroll'&&currentLocation==='entrance4')return dayOneGoals.stairs;
     if(step==='essentials'&&playerInventory.has('intercomKey'))return 'Часы лежат в средней секции под телевизором. Возьми их, чтобы следить за временем.';
     if(step==='dinner'&&waitingForDinner)return 'Ужин окончен. Нажми «Встать» или E.';
-    if(step==='cafeteria'&&currentLocation==='college2')return 'В первом коридоре справа — столовая. Открой дверь и пройди к кассе.';
+    if(step==='cafeteria'&&currentLocation==='college2'&&distance(11.58,-7.96)>=6)return 'В первом коридоре справа — столовая. Открой дверь и иди в конец очереди.';
     if(step==='restroom'&&distance(-16.3,8.9)<4)return 'Здесь лестница на верхние этажи. Оставайся на первом этаже и иди по коридору к кабинету 116.';
     if(step==='restroom'&&distance(-22.3,-.35)<4)return 'Открой дверь мужского туалета. Зайди в свободную кабинку и нажми E.';
     if(step==='restroom'&&distance(8.1,7.87)<4)return 'Здесь учительская 110. Перед входом к директору постучи дважды. Туалет дальше по коридору.';
     if(step==='restroom'&&distance(0,8.8)<4)return 'Отсюда через турникеты можно выйти во двор. Сейчас иди прямо, к лестничному холлу.';
     if(step==='eat'&&story.ate)return 'Осталось выпить воду. Выбери её в инвентаре и нажми «Выпить».';
     if(step==='eat'&&story.drank)return 'Осталось поесть. Выбери булочку в инвентаре и нажми «Съесть».';
+    if(step==='cafeteria'&&currentLocation==='college2'&&distance(11.58,-7.96)<6)return 'Займи место за последним студентом. Вместе с очередью ты подойдёшь к кассе.';
     if(step==='counter'&&story.bun)return 'Купи воду у той же кассы. Обед появится в инвентаре.';
     if(step==='counter'&&story.water)return 'Купи булочку у той же кассы. Обед появится в инвентаре.';
     return dayOneGoals[step];
@@ -278,9 +333,10 @@ function createFirstDay() {
       playerNeeds.tutorial('lunch');
       go('cafeteria');
     }
+    if(world==='college2'&&['counter','eat','return'].includes(step))actors.seatedLunch(time);
     if(step==='cafeteria'&&world==='college2') {
       actors.showQueue(time);
-      if(distance(7.07,-8.1)<1.2)go('queue');
+      if(distance(11.58,-7.96)<.86)go('queue');
     }
     if(step==='queue'&&world==='college2')return joinQueue();
     if(step==='counter'&&story.bun&&story.water)go('eat');
@@ -290,7 +346,7 @@ function createFirstDay() {
     if(step==='stroll'&&world==='home')go('cash');
     if(step==='cash'&&world==='home'&&!drop?.parent)startWalkLesson();
     if(step==='shops'&&distance(84,-12)<5) {
-      showNotice('В магазине одежды можно купить вещи со счёта Б-Банка. Продуктовый и киоск находятся у колледжа.',6500);
+      showNotice('В магазине одежды платят со счёта Б-Банка. Напротив — круглосуточные «Продукты». За еду на кассе платят наличными.',6500);
       go('playground');
     }
     if(step==='playground'&&distance(46,31.95)<6) {
@@ -358,7 +414,7 @@ function createFirstDay() {
         if(!['stairs','stroll'].includes(step))return stop(instruction());
         break;
       case 'buyFood':
-        if(step!=='counter')return stop(instruction());
+        if(step!=='counter'&&isBefore('casual'))return stop(instruction());
         break;
       case 'busBoard':
         if(!this.canBoard(currentLocation))return stop(instruction());
@@ -407,9 +463,9 @@ function createFirstDay() {
     const limit=isBefore('dinner')?1124:story.step==='dinner'?1152:1439;
     return ((gameTime.get().day-1)*1440+limit)*REAL_MS_PER_GAME_MINUTE;
   }
-  return {reset,start,update,frame,target,handle,knock,tutorialPrice,purchase,clockLimit,
+  return {reset,start,update,frame,bedtime,target,handle,knock,tutorialPrice,purchase,clockLimit,
     get busy(){return scene.busy;}, get seated(){return !!actors.avatarPose;},
-    get avatarPose(){return actors.avatarPose;}, get lesson(){return !!lesson();},
+    get avatarPose(){return sleepPose||actors.avatarPose;}, get lesson(){return !!lesson();},
     get step(){return story?.step;}, get active(){return !!story&&!story.completed;},
     get needsKnock(){return story?.step==='knock';},
     canBoard(origin) {

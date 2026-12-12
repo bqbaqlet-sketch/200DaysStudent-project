@@ -29,7 +29,8 @@
 #firstDay .shade { position:absolute; inset:0; pointer-events:auto; overflow:hidden }
 #firstDay .shade::before, #firstDay .shade::after { content:''; position:absolute; inset:-23% -15% 50%; background:#030409; border-radius:45%; box-shadow:0 0 22px 20px #030409; transform:translateY(calc(-88% * var(--eyes,0))) }
 #firstDay .shade::after { inset:50% -15% -23%; transform:translateY(calc(88% * var(--eyes,0))) }
-#firstDay .shade.solid { background:#030409 }
+#firstDay .shade.solid { background:#000 }
+#firstDay .shade.solid::before,#firstDay .shade.solid::after { display:none }
 #firstDay .subtitle { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); width:max-content; max-width:min(84vw,760px); padding:.6em 1.1em; border-radius:5px; background:#09111fe6; font-size:clamp(15px,2.15vw,21px); text-align:center; text-wrap:balance }
 .subtitle strong { color:#f7cb80; display:block; font-size:.82em; margin-bottom:.1em }
 #firstDay .question { position:absolute; inset:0; display:grid; place-content:center; background:#050b17aa; pointer-events:auto; padding:12px }
@@ -43,7 +44,7 @@
 #firstDay .beacon i { display:block; margin:0 auto 6px; width:19px; height:22px; background:#ffd377; clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%) }
 #firstDay .beacon span { display:block; padding:3px 8px; border-radius:5px; background:#101927dc; white-space:nowrap }
 #firstDay .soundRetry { position:absolute; top:10%; left:50%; transform:translateX(-50%); border:0; padding:0 20px; background:#19293f; border-radius:7px; pointer-events:auto }
-html.storyScene #storyObjective,html.storyScene #interaction,html.storyScene #hudPanel,html.storyScene #notice,html.storyScene #runBtn,html.storyScene #utilityHandle,html.storyScene #gameMenu,html.storyScene #utilityPanel { visibility:hidden!important }
+html.storyScene #location,html.storyScene #storyObjective,html.storyScene #interaction,html.storyScene #hudPanel,html.storyScene #notice,html.storyScene #runBtn,html.storyScene #utilityHandle,html.storyScene #gameMenu,html.storyScene #utilityPanel { visibility:hidden!important }
 html.storySeated #runBtn,html.storySeated #utilityHandle { visibility:hidden!important }
 html.storySeated .interactionCaption { width:max-content; max-width:150px }
 html[data-mode="story"] #storyObjective { max-width:min(325px,46vw); text-wrap:pretty }
@@ -61,14 +62,11 @@ html.storyScene #firstDay .shade:not(.solid)::before,html.storyScene #firstDay .
 html.storyScene #firstDay .shade:not(.solid)::after { border-radius:48% 48% 0 0 / 10% 10% 0 0 }
 
 html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(151px + var(--st)) }
-html[data-mode="story"][data-screen="game"] #busStatus { top:calc(265px + var(--st)) }
 @media(max-height:540px) {
  html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(136px + var(--st)) }
- html[data-mode="story"][data-screen="game"] #busStatus { top:calc(229px + var(--st)) }
 }
 @media(max-height:390px) {
  html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(121px + var(--st)); max-width:42vw }
- html[data-mode="story"][data-screen="game"] #busStatus { top:calc(204px + var(--st)) }
 }
 
 /* Keep Misha's face visible while the player considers the two replies. */

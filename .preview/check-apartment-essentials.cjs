@@ -66,6 +66,10 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
   }
   report.pickup=await page.evaluate(()=>({items:playerInventory.items,time:document.getElementById('clockTime').textContent,cabinets:activeWorld.livingRoom.cabinets.map(c=>c.open)}));
   assert.equal(report.pickup.time,'06:55');
+  const finishSleep=()=>page.evaluate(()=>{
+   let now=performance.now();
+   for(let i=0;i<9&&firstDay.busy;i++)firstDay.frame(now+=5000);
+  });
   report.sleep=await page.evaluate(()=>{
    window.lookAtSofa=()=>{C.position.set(-3.05,1.7,-4.04);feetY=0;C.lookAt(-4.48,.5,-4.04);yaw=C.rotation.y;pitch=C.rotation.x;updateInteraction(performance.now());return getInteractionTarget();};
    gameTime.set(1,21,59);const early=lookAtSofa()?.action;
@@ -73,6 +77,7 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
    return {early:early??null,ready};
   });assert.equal(report.sleep.early,null);assert.equal(report.sleep.ready,'sleepOnSofa');
   await page.keyboard.press('e');
+  await finishSleep();
   assert.deepEqual(await page.evaluate(()=>{const {day,hour,minute}=gameTime.get();return {day,hour,minute,key:playerInventory.has('intercomKey'),cash:gameCash.balance};}),{day:2,hour:6,minute:0,key:true,cash:500});
   await page.evaluate(()=>{gameTime.set(2,23,10);gamePhone.open();gamePhone.show("alarm");});
   await page.getByRole('button',{name:'07:30'}).click();
@@ -81,6 +86,7 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
   await page.locator('#phoneClose').click();
   assert.match(await page.evaluate(()=>lookAtSofa()?.hint),/Спать до 07:30/);
   await page.keyboard.press('e');
+  await finishSleep();
   assert.deepEqual(await page.evaluate(()=>{const {day,hour,minute}=gameTime.get();return {day,hour,minute,alarm:gamePhone.alarm.snapshot()};}),
    {day:3,hour:7,minute:30,alarm:{enabled:false,minute:450,tone:'gentle'}});
   await page.waitForFunction(()=>gameAudio.debug.stats.played['phone-alarm-gentle']===1,null,{polling:50,timeout:10000});

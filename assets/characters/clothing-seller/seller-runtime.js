@@ -21,12 +21,15 @@ function buildClothingSeller(scene,shop,world){
   lastClock=clockMs;lastDay=day;Object.assign(state,{day,minute,waitingFor:null,working:minute>=CLOTHING_SELLER.opens&&minute<CLOTHING_SELLER.closes});
   if(minute<CLOTHING_SELLER.opens){elapsed=0;attention=0;root.visible=shadow.visible=false;opacity(1);Object.assign(state,{phase:'off-duty',elapsed:0});return;}
   if(state.working){
-   elapsed=0;root.visible=shadow.visible=true;root.position.copy(stand);root.rotation.y=shop.facing;opacity(1);
+   elapsed=0;root.visible=shadow.visible=true;root.position.copy(stand);root.rotation.set(0,shop.facing,0);opacity(1);
    let target=0;root.updateWorldMatrix(true,false);
    if(player&&Math.abs(player.feet-stand.y)<.55){point.set(player.x,stand.y+1.6,player.z);root.worldToLocal(point);if(point.z>0&&Math.hypot(point.x,point.z)<3.4)target=THREE.MathUtils.clamp(Math.atan2(point.x,point.z),-.48,.48);}
    attention=seek?target:THREE.MathUtils.lerp(attention,target,1-Math.exp(-Math.min(dt,.1)*4));
-   const hands=[-.16,.16].map((x,i)=>({x,y:shop.counter.height-stand.y+.08+.003*Math.sin(seconds*1.7+i),z:.41,flex:.09}));
-   const look=attention+.035*Math.sin(seconds*.19);model.pose({height:model.standingHeight,time:seconds,lean:.024,leanSide:.006*Math.sin(seconds*.31),look,handTargets:hands});eyes.sample(seconds,look*1.3);
+   const hands=[-.17,.17].map(x=>({x,y:shop.counter.height-stand.y+.028,z:.422,flex:.07}));
+   const look=attention*.82+.019*Math.sin(seconds*.37);
+   model.pose({height:model.standingHeight,time:seconds,steady:true,lean:0,leanSide:0,
+    torsoTurn:.18*attention,look,headPitch:.028,handTargets:hands});
+   eyes.sample(seconds,look);
    shadow.position.set(stand.x,stand.y+.008,stand.z);Object.assign(state,{phase:'working',elapsed:0,closed:eyes.closed});return;
   }
   attention=0;const sinceClose=(within-CLOTHING_SELLER.closes*REAL_MS_PER_GAME_MINUTE)/1000;

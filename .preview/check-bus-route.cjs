@@ -129,6 +129,33 @@ const source=process.argv[2]||path.join(project,fs.readdirSync(project).find(f =
   assert(!bus.touched&&bus.held>1&&bus.stoppedBeforeZebra&&bus.doorsClosed,JSON.stringify(bus));
   assert(bus.restartJump>=0&&bus.restartJump<.04&&bus.moved>.8,JSON.stringify(bus));
  }
+ const signs=await page.evaluate(()=>[...busTransit.fleet.values()].map(({display})=>{
+  const {time,seconds}=display.group.userData;
+  return display.group.visible&&/^\d\d:\d\d$/.test(time)&&seconds>=0;
+ }));
+ assert.deepEqual(signs,[true,true,true,true]);
+ const seats=await page.evaluate(()=>{
+  switchLocation('home',{fresh:true});gameTime.set(1,8,52);
+  gameCash.credit(100,'test');
+  const bus=busTransit.fleet.get('home');
+  C.position.copy(bus.root.localToWorld(new THREE.Vector3(-2.05,1.7-bus.root.position.y,BUS_DOORS[1])));
+  busTransit.act(getInteractionTarget());stepBus(.8);
+  return BUS_SEATS.map(([x,y,z,angle],index)=>{
+   const r=busTransit.rider;
+   r.seat=null;r.seated=false;r.sitAmount=0;
+   r.local.set(0,2.25,THREE.MathUtils.clamp(z,-4.73,4.73));
+   yaw=bus.stop.yaw+Math.atan2(-x,r.local.z-z);
+   pitch=Math.atan2(y+.10-r.local.y,Math.hypot(x,z-r.local.z));
+   const pick=busTransit.target();
+   if(pick?.seat!==index)return false;
+   busTransit.act(pick);
+   r.motion.start-=2;busTransit.update(.05);
+   C.rotation.set(pitch,yaw,0);playerAvatar.update(.05);
+   return Math.cos(yaw-angle-bus.stop.yaw)<-.999&&
+    Math.cos(playerAvatar.state.bodyYaw-angle-bus.stop.yaw)>.999&&playerAvatar.state.sitting===1;
+  });
+ });
+ assert.equal(seats.length,24);assert(seats.every(Boolean),JSON.stringify(seats));
  assert.deepEqual(errors,[]);
 
  }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

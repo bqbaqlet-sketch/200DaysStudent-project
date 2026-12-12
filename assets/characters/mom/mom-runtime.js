@@ -288,7 +288,12 @@ function buildApartmentMom(scene,floorScale,door,television){
     torsoTurn=THREE.MathUtils.clamp(angle*.28,-.34,.34);look=THREE.MathUtils.clamp(angle-torsoTurn,-.90,.90);headPitch=-.045+.008*Math.sin(time*.31);leanSide=.006*Math.sin(time*.23);
    }
    else if(activity==='rest'){look=-.16+.13*Math.sin(time*.23);headPitch=.045;leanSide=.009*Math.sin(time*.29)}
-  else if(activity==='sleep'){root.position.y+=.003*Math.sin(time*1.7);look=0}
+  else if(activity==='sleep'){
+   const breath=Math.sin(time*1.48);
+   sample.lean=.01+.009*breath;
+   look=-.21+.022*Math.sin(time*.21);
+   headPitch=.043+.009*breath;
+  }
   const handBlend=settled?ease((scheduled-track.sequence.duration)/.42):1;
   if(spoonGrip){
    const wrist=spoonGrip.center.clone().sub(spoonFrame.center.clone().applyQuaternion(spoonGrip.orientation));
@@ -312,7 +317,9 @@ function buildApartmentMom(scene,floorScale,door,television){
    root.updateWorldMatrix(true,false);const brace=root.worldToLocal(new THREE.Vector3(3.31,.78,-5.46));
    handTargets=[{x:brace.x,y:brace.y,z:brace.z,flex:.08,weight:sample.bedSupport},{x:.12,y:sample.height+.12,z:.17,flex:.06,weight:sample.bedSupport}];
   }else if((sample.bedRest>.01||activity==='sleep')&&!handTargets){
-   handTargets=[-1,1].map(sign=>({x:sign*.11,y:standingHeight+.03,z:.065,flex:.04,weight:activity==='sleep'?1:sample.bedRest}));
+   const weight=activity==='sleep'?1:sample.bedRest;
+   handTargets=[{x:-.16,y:standingHeight+.04,z:.074,flex:.04,weight},
+    {x:.061,y:standingHeight+.16,z:.168+.006*Math.sin(time*1.48),flex:.075,weight}];
   }
    pose({...sample,time,look,headPitch,torsoTurn,leanSide,handTargets,sleeping});
    if(sample.footLock){const k=ease(sample.sitting??0),feet=sofaFeet.map((point,i)=>point.map((v,j)=>mix(v,seatedFeet[i][j],k)));applyApartmentMomFeet(model,anchor,feet,stations.sofa.yaw)}
@@ -333,8 +340,12 @@ function buildApartmentMom(scene,floorScale,door,television){
   const contentSeconds=(local-apartmentMomSchedule[tvIndex].minute*REAL_MS_PER_GAME_MINUTE)/1000-onAt;
   props.tv.update(watching,Math.max(0,contentSeconds),day,seek);
    snapshot={action:slot.action,activity,elapsed:next,duration:track.sequence.duration,settled,held,aiming,pressing,sitting:sample.sitting??0,height:sample.height,footLock:!!sample.footLock,position:root.position.toArray(),events:{...events},gripError:props.remote.state.gripError,walking:sample.walking??0,gait:sample.gait??0,sleeping,walkStyle:locomotion.style};
-   momFamily.updateHome(clockMs,{model,state:snapshot});
+   if(!window.firstDay?.busy)momFamily.updateHome(clockMs,{model,state:snapshot});
  }
   return {name:'Мама',model,eyes,props,stations,schedule:apartmentMomSchedule,get activity(){return activity},get state(){return snapshot},
+   bedtime(seconds){
+    const day=Math.floor(lastClock/(GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE));
+    update((day*GAME_DAY_MINUTES+apartmentMomSchedule.at(-1).minute)*REAL_MS_PER_GAME_MINUTE+seconds*1000,null,true);
+   },
    get television(){return props.tv},get remote(){return props.remote.mesh},locomotion,update};
 }

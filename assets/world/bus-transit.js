@@ -8,13 +8,68 @@ const BUS_STOPS=Object.freeze({
 });
 const BUS_HALF_LENGTH=6.4,BUS_HALF_WIDTH=1.65;
 const BUS_DOORS=[-4.32,-.367,4.915];
-// Координаты подушек взяты из салона модели, Y — верх сиденья.
+// Cushion centre (x, height, z) and the direction away from the backrest,
+// measured in the bus mesh's local coordinate system.
 const BUS_SEATS=[
- [-.95,.766,.73],[-.95,.765,1.43],[-.95,.765,2.14],[.77,.768,2.14],
- [.48,1.095,3.04],[.95,1.094,3.04],[.48,1.095,3.73],[.95,1.094,3.73],
- [.48,1.095,-1.63],[.95,1.094,-1.63],[.48,1.095,-2.34],[.95,1.094,-2.34],
- [-.72,1.095,-2.34],[-1.0,1.094,-2.34],[.48,1.095,-3.04],[-.72,1.095,-3.04]
+ [-.90,.766,.674,Math.PI/2],[-.992,.765,1.24,0],[-.992,.765,2.125,Math.PI],
+ ...[.561,1.001].map(x=>[x,.768,2.125,Math.PI]),
+ ...[-.992,.561,1.001].map(x=>[x,1.095,2.92,Math.PI]),
+ ...[.561,1.001].map(x=>[x,1.095,3.675,0]),
+ ...[-.992,.561,1.001].map(x=>[x,1.095,-1.59,0]),
+ ...[-.996,-.556,.561,1.001].flatMap(x=>[[x,1.095,-2.295,0],[x,1.095,-3.05,Math.PI]]),
+ ...[-.909,-.469,-.029].map(x=>[x,1.095,-5.62,0])
 ];
+// Each shelter gets a separate timetable, including the alighting side.
+function createStopDisplay(world,stop){
+ const college=stop.location==='college',boarding=!!stop.destination;
+ const group=new THREE.Group();
+ group.name='timetable-'+(boarding?'departure':'arrival');
+ if(college){
+  group.position.set(63.95,2.79,boarding?streetStops.farFront-.43:streetStops.nearFront+.43);
+  group.rotation.y=boarding?Math.PI:0;
+ }else{
+  const market=world.scene.userData.market,shelter=market.stops[boarding?0:1];
+  group.position.set(shelter.front+shelter.facing*.42,2.79,(market.stopZ1+market.stopZ2)/2);
+  group.rotation.y=shelter.facing*Math.PI/2;
+ }
+ world.scene.add(group);
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+ const g=canvas.getContext('2d'),map=new THREE.CanvasTexture(canvas);
+ map.anisotropy=4;map.minFilter=THREE.LinearFilter;map.generateMipmaps=false;
+ const casing=new THREE.Mesh(new THREE.BoxGeometry(3.36,.88,.16),new THREE.MeshLambertMaterial({color:0x24393c}));
+ group.add(casing);
+ const panel=new THREE.MeshBasicMaterial({map,toneMapped:false});
+ for(const side of [-1,1]){
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.24,.81),panel);
+  sign.position.z=side*.082;sign.rotation.y=side<0?Math.PI:0;group.add(sign);
+ }
+ let last='';
+ const destination=boarding?BUS_STOPS[stop.destination].name:'Высадка';
+ function update(bus,cycle,span){
+  if(bus.stop.location!==currentLocation)return;
+  const seconds=bus.phase<span?0:Math.max(0,Math.ceil(cycle-bus.phase));
+  const pad=n=>String(n).padStart(2,'0');
+  const eta=Math.floor((clockElapsedMs+seconds*1000)/REAL_MS_PER_GAME_MINUTE)%1440;
+  const time=pad(Math.floor(eta/60))+':'+pad(eta%60);
+  const waiting=seconds>0;
+  const value=waiting?pad(Math.floor(seconds/60))+':'+pad(seconds%60):'ЗДЕСЬ';
+  const detail=waiting?(bus.yielding?'УСТУПАЕТ ДОРОГУ':'ПРИБЫТИЕ В '+time):boarding?'ПОСАДКА':'ТОЛЬКО ВЫХОД';
+  const key=value+detail;if(key===last)return;last=key;
+  group.userData={seconds,time,detail,destination};
+  g.fillStyle='#081619';g.fillRect(0,0,1024,256);
+  g.fillStyle='#13343b';g.fillRect(0,0,1024,70);
+  g.textBaseline='middle';g.textAlign='left';g.fillStyle='#c8e7e0';g.font='bold 39px Arial';
+  g.fillText('ОСТ. '+stop.name.toUpperCase(),28,37,462);
+  g.textAlign='right';g.fillStyle='#f9d28b';g.fillText(detail,998,37,484);
+  g.fillStyle='#f7c65a';g.fillRect(26,96,129,133);
+  g.fillStyle='#12272a';g.font='bold 101px Arial';g.textAlign='center';g.fillText(BUS_ROUTE.number,91,168);
+  g.textAlign='left';g.fillStyle='#f5fcfc';g.font='bold 84px Arial';g.fillText(destination,190,166,422);
+  g.textAlign='right';g.fillStyle=waiting?'#ffca6c':'#71f5ba';g.font='bold 109px monospace';g.fillText(value,998,165,352);
+  map.needsUpdate=true;
+ }
+ return {group,update};
+}
+
 function decorateTransportBus(root){
  const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=112;
  const g=boardCanvas.getContext('2d');g.fillStyle='#101715';g.fillRect(0,0,768,112);
@@ -39,7 +94,7 @@ function createBusTransit(){
  const half=stopSpan+BUS_ROUTE.travelSeconds,cycle=2*half,epoch=(7*60+30)*REAL_MS_PER_GAME_MINUTE/1000;
  const template=decorateTransportBus(buildTransportBus(maz203Asset)),fleet=new Map();
  const point=new THREE.Vector3(),local=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
- const fade=document.getElementById('busFade'),status=document.getElementById('busStatus');
+ const fade=document.getElementById('busFade');
  const delays={outbound:0,return:0};
  let rider=null,lastClock=null,fadeAmount=0;
  const ease=characterEase,now=()=>clockElapsedMs/1000;
@@ -61,6 +116,7 @@ function createBusTransit(){
   const origin=stop.position[axis==='x'?0:2];
   const vehicle={root,stop,id,crossing,sign,origin,stopLine:(start-origin)*sign-BUS_HALF_LENGTH-.65,
    crossEnd:(lineEnd-origin)*sign+BUS_HALF_LENGTH,phase:0,doors:0,speed:0,stopStart:0,travel:0,yielding:false};
+  vehicle.display=createStopDisplay(world,stop);
   vehicle.driver=buildBusDriver();root.getObjectByName('bus-driver-seat').add(vehicle.driver.root);
   vehicle.steering=root.getObjectByName('bus-steering-wheel');
   vehicle.panels=[];vehicle.wheels=[];
@@ -150,9 +206,17 @@ function createBusTransit(){
  function worldAt(bus,p){return bus.root.localToWorld(p.clone())}
  function floorAt(z){return z< -1.42?.725:z>2.65&&z<4.15?.725:.285}
  function nearestSeat(position){
-  let best=0,distance=Infinity;
-  BUS_SEATS.forEach((s,i)=>{const d=Math.hypot(s[0]-position.x,s[2]-position.z)+Math.max(0,s[1]-.77)*.35;if(d<distance){distance=d;best=i}});
-  return {index:best,distance};
+  let index=0,distance=Infinity,score=Infinity;
+  const view=yaw-rider.bus.stop.yaw;
+  BUS_SEATS.forEach(([x,y,z],i)=>{
+   const dx=x-position.x,dz=z-position.z,d=Math.hypot(dx,dz);
+   // Looking down at a cushion can select a window seat behind the aisle seat.
+   const dy=y+.10-position.y,forward=-Math.sin(view)*dx-Math.cos(view)*dz;
+   const aim=(Math.cos(pitch)*forward+Math.sin(pitch)*dy)/Math.hypot(d,dy);
+   const cost=(d>=1.65?5:0)+(aim>.965?1-aim+d*.003:1+d+(1-forward/(d||1))*.55);
+   if(cost<score){score=cost;index=i;distance=d;}
+  });
+  return {index,distance};
  }
  function setPassengerUI(aboard){
   locationButton.style.display=aboard?'none':'';
@@ -182,12 +246,18 @@ function createBusTransit(){
  function sit(index,automatic=false){
   if(!rider||rider.motion?.kind==='exit'||rider.seated)return false;
   index??=nearestSeat(rider.local).index;const seat=BUS_SEATS[index];
-  rider.seat=index;rider.seated=true;
+  if(!seat)return false;
+  rider.seat=index;rider.seated=true;rider.seatYaw=seat[3];rider.sitAmount=0;
   // Сначала шаг в проход у ряда, затем плавное опускание на подушку.
   const aisle=new THREE.Vector3(.03,floorAt(seat[2])+1.7,seat[2]);
-  const eye=new THREE.Vector3(seat[0],seat[1]+.70,seat[2]);
+  const offset=PLAYER_CHARACTER.eyeForward-.035;
+  const eye=new THREE.Vector3(seat[0]+Math.sin(seat[3])*offset,seat[1]+.79,seat[2]+Math.cos(seat[3])*offset);
   const walk=Math.max(.20,Math.min(.75,Math.abs(rider.local.z-seat[2])/2.2));
-  beginMotion('sit',[aisle,eye],[walk,.64]);
+  beginMotion('sit',[aisle,eye],[walk,.72]);
+  rider.motion.startYaw=yaw;
+  const angle=rider.bus.stop.yaw+seat[3]+Math.PI-yaw;
+  rider.motion.turn=Math.atan2(Math.sin(angle),Math.cos(angle));
+  rider.motion.startPitch=pitch;
   showNotice(automatic?'Автобус отправляется. Вы заняли свободное место.':'Вы заняли место. Следующая остановка: '+BUS_STOPS[rider.destination].name+'.',2600);
   return true;
  }
@@ -210,6 +280,11 @@ function createBusTransit(){
  function sampleMotion(){
   const motion=rider?.motion;if(!motion)return;
   const elapsed=now()-motion.start;
+  if(motion.kind==='sit'){
+   const t=ease(THREE.MathUtils.clamp(elapsed/motion.duration,0,1));
+   rider.sitAmount=ease(THREE.MathUtils.clamp((elapsed-motion.segments[0].end)/.72,0,1));
+   yaw=motion.startYaw+motion.turn*t;pitch=THREE.MathUtils.lerp(motion.startPitch,-.09,t);
+  }else if(motion.kind==='exit'&&rider.seated)rider.sitAmount=1-ease(Math.min(1,elapsed/.4));
   const segment=motion.segments.find(s=>elapsed<s.end);
   if(segment){
    const t=ease((elapsed-segment.start)/(segment.end-segment.start));
@@ -297,26 +372,7 @@ function createBusTransit(){
    const nearest=nearestSeat(rider.local),s=BUS_SEATS[nearest.index];
    rider.bus.marker.visible=nearest.distance<1.65;rider.bus.marker.position.set(s[0],s[1]+.02,s[2]);
   }
-  updateStatus();
- }
- function updateStatus(){
-  const bus=current(),stop=BUS_STOPS[currentLocation];
-  const drop=fleet.get(currentLocation+'-arrival');
-  const near=stop&&Math.hypot(C.position.x-stop.position[0],C.position.z-stop.position[2])<26;
-  status.hidden=(!near&&!rider)||document.getElementById('start').style.display!=='none';
-  if(status.hidden)return;
-  let line;
-  if(rider){
-   line=rider.arrived?'Остановка «'+rider.bus.stop.name+'» · Выход / E':
-    serviceNow(rider.bus.stop.line)<rider.departure?'До остановки «'+BUS_STOPS[rider.destination].name+'» · Отправление через '+Math.max(0,Math.ceil(rider.departure-serviceNow(rider.bus.stop.line)))+' с':
-    'Следующая остановка: '+BUS_STOPS[rider.destination].name;
-  }else if(currentLocation==='college'&&C.position.z<(streetNear+streetFar)/2)line='Домой · остановка через дорогу → по зебре';
-  else if(currentLocation==='home'&&C.position.x>(drop.stop.position[0]+stop.position[0])/2)line='До колледжа · остановка через дорогу → по зебре';
-  else if(bus.yielding)line='Автобус уступает на переходе';
-  else if(canBoard(bus))line='До остановки «'+BUS_STOPS[stop.destination].name+'» · Посадка ещё '+Math.max(0,Math.ceil(stopSpan-doorTime-bus.phase))+' с';
-  else if(bus.phase<stopSpan)line=bus.phase<doorTime?'Открываются двери':'Двери закрываются';
-  else line='До остановки «'+BUS_STOPS[stop.destination].name+'» · Прибытие через '+Math.max(0,Math.ceil(cycle-bus.phase))+' с';
-  const text='Автобус №'+BUS_ROUTE.number+' · '+line;if(status.textContent!==text)status.textContent=text;
+  for(const vehicle of activeBuses())vehicle.display.update(vehicle,cycle,stopSpan);
  }
  function target(){
   if(rider){

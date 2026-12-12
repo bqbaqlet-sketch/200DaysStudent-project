@@ -75,6 +75,12 @@ busTransit.act(getInteractionTarget());ride(3);
 advance();verify('college');run('gameTime.set(1,9,42)');
 assert(run("firstDay.handle({action:'enterCollege2'})"));
 go('college1');
+// Cross the left corridor from the entrance and follow the upper hallway.
+for(const [floor,x1,x2,z] of [[0,.85,16.3,8.975],[3.74,-15.5,15,10.7]]) {
+ run('feetY='+floor);
+ const walk=run('walkInterior');
+ for(let x=x1;x<=x2;x+=.08)assert(walk(x,z),'Blocked corridor at '+[x,z,floor]);
+}
 position(21.6,-3.45);advance();
 
 run("openDoorChoices();knockAtDoor()");finish();
@@ -86,16 +92,28 @@ position(16.08,-7.91);act('daySeat');finish();advance();act('meetBogdan');finish
 assert.equal(run('firstDay.step'),'restroom');
 assert(!run('hit(C.position.x,C.position.z)'));
 assert.equal(run('playerNeeds.readings.toilet'),0);
+const effects=[];
+run('gameAudio.unlock()');
+const audio=run('gameAudio.context'),source=audio.createBufferSource.bind(audio);
+audio.createBufferSource=()=>{
+ const node=source();
+ node.start=()=>{if(node.buffer)effects.push(node.buffer)};
+ return node;
+};
 position(-22.61,1.81);act('useNeedsStation');advance();
+assert(effects.some(b=>Math.abs(b.duration-3.9)<.01&&b.getChannelData(0).some(x=>Math.abs(x)>.03)));
+effects.length=0;
 assert.equal(run('firstDay.step'),'cafeteria');
 assert.equal(run('playerNeeds.readings.thirst+playerNeeds.readings.hunger'),0);
 go('college');go('college2');
-position(7.07,-8.10);advance();advance();finish();pick(0);finish();
+position(11.58,-7.96);advance();advance();finish();pick(0);finish();
+assert(run("Math.hypot(C.position.x-8.52,C.position.z+7.96)<.05"));
+assert(run("activeWorld.scene.getObjectByName('day-one-cafeteria').children.every(c=>c.visible)"));
 
 assert.equal(run('firstDay.step'),'counter');
 assert.equal(run('mainMenu.story.misha'),'helped');
 assert.equal(run('gameCash.balance'),350);
-position(8.52,-7.99,Math.PI);act('buyFood');
+act('buyFood');
 for(const id of ['bun','water'])d.querySelector('[data-food-item="'+id+'"]').click();
 run('foodShop.close()');advance();
 
@@ -103,6 +121,7 @@ assert.equal(run('firstDay.step'),'eat');
 run("for(const item of ['food-bun','food-water'])playerInventory.use(playerInventory.slots.indexOf(item))");advance();
 
 verify('return');assert(run('playerNeeds.save()'));
+assert(effects.some(b=>Math.abs(b.duration-1.34)<.01&&b.getChannelData(0).some(x=>Math.abs(x)>.03)));
 go('college');
 run(`
 gameTime.set(1,11,23);
@@ -143,9 +162,22 @@ run('gamePhone.open()');tick();pick(0);pick(0);
 run("gamePhone.show('alarm')");d.querySelector('#phoneAlarmToggle').click();run('gamePhone.close()');advance();
 
 position(-3.64,-4.97,.76,-.63);
-act('sleepOnSofa');advance();
+const mask=run('C.layers.mask');
+act('sleepOnSofa');
+assert(run('firstDay.busy'));
+for(let i=0;i<40&&!run('firstDay.avatarPose?.sleeping');i++)tick();
+assert(run('firstDay.avatarPose?.sleeping>0'));
+assert.equal(run('activeWorld.mom.state.sitting'),0);
+for(let i=0;i<44;i++)tick();
+assert(run('firstDay.busy'));
+assert.equal(d.querySelector('#firstDay .shade').style.opacity,'1');
+assert.equal(run('gameTime.get().day'),1);
+finish();advance();
+assert.equal(run('C.layers.mask'),mask);
+assert.equal(run('firstDay.avatarPose'),null);
 assert.equal(run('firstDay.step'),'complete');
 assert.equal(run('gameTime.get().day'),2);
 assert.equal(run('gameTime.get().minuteOfDay'),420);
-w.close();
+// Let the alarm promise finish before detaching the simulated document.
+setImmediate(()=>w.close());
 console.log('PASS day one through the alarm on day two');

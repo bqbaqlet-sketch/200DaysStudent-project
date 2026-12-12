@@ -12,19 +12,29 @@ function installGroceryStoreRuntime(world,store){
  let lastTime=null;
  const previousUpdate=world.updateCharacters,previousHit=world.dynamicHit;
  world.updateCharacters=function(player=null,sync=false){
-  const result=previousUpdate?.call(this,player,sync),now=clockElapsedMs/1000;
+  const result=previousUpdate?.call(this,player,sync);
+  updateStore(player,sync);
+  return result;
+ };
+ function updateStore(player,sync){
+  const now=clockElapsedMs/1000;
   const p=player??{x:C.position.x,z:C.position.z,feet:feetY};
-  const dx=p.x-(64+2.65),dz=p.z-(34.75+2.72),near=Math.hypot(dx,dz)<4.5&&dz>-.15;
+  const dx=store.localX(p.x)-2.65,dz=store.localZ(p.z)-2.72,near=Math.hypot(dx,dz)<4.5&&dz>-.15;
   const look=near?THREE.MathUtils.clamp(-Math.atan2(dx,dz),-.42,.42):.06*Math.sin(now*.26);
   model.pose({height:grocerySellerAsset.joints[0][2][1],time:now,walking:0,sitting:0,look,headPitch:near?-.025:0,
    handTargets:[{x:-.17,y:.945,z:.32,flex:0},{x:.17,y:.945,z:.32,flex:0}]});
   model.root.updateMatrixWorld(true);
   const dt=lastTime===null||sync?null:Math.max(0,Math.min(.1,now-lastTime));lastTime=now;
   store.updateDoors(p,dt);
-  return result;
- };
+ }
  world.dynamicHit=(x,z,feet)=>!!previousHit?.(x,z,feet)||store.doorHit(x,z,feet)||
-  (Math.abs(feet-store.floor)<.35&&Math.hypot(x-66.65,z-37.47)<.57);
- world.collisionMapping.surfaces.push({x1:64.15,z1:34.9,x2:77.10,z2:40.16,height:store.floor,name:'grocery-floor'});
+  (Math.abs(feet-store.floor)<.35&&Math.hypot(store.localX(x)-2.65,store.localZ(z)-2.72)<.57);
+ if(world.collisionMapping){
+  const [x1,z1,x2,z2]=store.bounds;
+  world.collisionMapping.surfaces.push({x1,z1,x2,z2,height:store.floor,name:'grocery-floor'});
+ }else{
+  const before=world.update;
+  world.update=function(dt,player){before.call(this,dt,player);updateStore(player,false);};
+ }
  world.updateCharacters(null,true);
 }

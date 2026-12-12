@@ -27,7 +27,7 @@ function createDayScenes(layer) {
     retry.hidden=true;
     Promise.resolve(clip.play()).catch(error=>{
       if(audio!==clip || paused)return;
-      if(error.name==='NotAllowedError')retry.hidden=false;
+      if(!current.sound&&error.name==='NotAllowedError')retry.hidden=false;
       else unavailable=true;
     });
   }
@@ -64,7 +64,12 @@ function createDayScenes(layer) {
       done?.();
       return;
     }
-    if(current.id) {
+    if(current.sound) {
+      audio=new Audio(current.sound);
+      audio.loop=true;
+      audio.volume=.62*(window.gameAudio?.debug?.volumes?.sfx??1);
+      play();
+    } else if(current.id) {
       const [name,duration,captions]=firstDayLines[current.id];
       current.duration=duration;
       subtitle.querySelector('strong').textContent=name;
@@ -172,7 +177,7 @@ function createDayScenes(layer) {
     elapsed+=delta;
     if(!retry.hidden){elapsed=0;return true;}
     if(audio&&!unavailable&&elapsed>current.duration+6)unavailable=true;
-    const clock=audio&&!unavailable?audio.currentTime:elapsed;
+    const clock=!current.sound&&audio&&!unavailable?audio.currentTime:elapsed;
     if(current.captions) {
       const text=current.captions.findLast(([at])=>at<=clock)?.[1]||'';
       const body=subtitle.querySelector('span');
@@ -180,7 +185,7 @@ function createDayScenes(layer) {
       subtitle.hidden=!text;
     }
     current.animate?.(Math.min(1,clock/current.duration),clock);
-    const done=audio&&!unavailable?audio.ended:elapsed>=current.duration;
+    const done=!current.sound&&audio&&!unavailable?audio.ended:elapsed>=current.duration;
     if((done || (current.cutAt && clock>=current.cutAt)) && retry.hidden) {
       current.animate?.(1,current.cutAt??current.duration);
       next();

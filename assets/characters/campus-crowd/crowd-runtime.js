@@ -18,9 +18,10 @@ const CAMPUS_CROWD_LAYOUT={
    ['Фойе',[4.6,9.6,0],['smiling','hoodie']],
    ['Коридор',[11.5,8.42,0],['focused']],
    ['Коридор',[-11.2,8.45,0],['suit']],
-   ['Верхний холл',[-4.8,11.25,3.74],['cheerful','happy']],
+   // Keep both students along the window wall, opposite room 214.
+   ['Верхний холл',[-4.7,11.46,3.74],['cheerful','happy'],0],
   ],
-  corridors:[[0,[[0,1.8],[0,8.98]]],[0,[[-15,8.98],[15,8.98]]]]
+  corridors:[[0,[[0,1.8],[0,8.98]]],[0,[[-15,8.98],[15,8.98]]],[3.74,[[-15.5,10.7],[15,10.7]]]]
  },
  college2:{
   groups:[
@@ -213,7 +214,11 @@ function buildCampusExtra(asset){
 function installCampusCrowd(world,id){
  const layout=CAMPUS_CROWD_LAYOUT[id];
  if(!layout||world.campusCrowd)return;
- const container=new THREE.Group();container.name='campus-crowd-'+id;world.scene.add(container);
+ const container=new THREE.Group();container.name='campus-crowd-'+id;
+ // The first building reflects its architectural plan along X. Crowd positions,
+ // gaze targets and collision circles are already in world coordinates.
+ container.scale.x=world.scene.scale.x<0?-1:1;
+ world.scene.add(container);
  const actors=[],assets=new Map(campusCrowdAssets.map(asset=>[asset.id,asset]));
  const shadow=createClassroomCharacterShadow(container);
  shadow.position.y=.009;
@@ -260,10 +265,10 @@ function installCampusCrowd(world,id){
   return actors.every(({floor:otherFloor,root:{position}})=>
    Math.abs(otherFloor-floor)>.5||Math.hypot(position.x-x,position.z-z)>.86);
  }
- for(const [name,[x,z,floor],models]of layout.groups){
+ for(const [name,[x,z,floor],models,axis]of layout.groups){
   const first=actors.length;
   for(const [i,model] of models.entries()){
-   const angle=(actors.length%5)*.72+i*Math.PI,radius=models.length===1?0:.66;
+   const angle=(axis??(actors.length%5)*.72)+i*Math.PI,radius=models.length===1?0:.66;
    const position=discover(x+Math.cos(angle)*radius,z+Math.sin(angle)*radius,floor,1.5,
     (x,z)=>keepsDistance(x,z,floor));
    if(position)add(model,name,...position,floor,Math.atan2(x-position[0],z-position[1])+.27);

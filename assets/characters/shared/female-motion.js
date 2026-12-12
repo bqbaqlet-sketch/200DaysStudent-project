@@ -70,8 +70,12 @@ function createFemaleMotion(model,asset,profileId='student'){
    names.head.rotation.z-=hips.rotation.z*.3;
   }else if(!sample.turning){
    const quiet=1-clamp(Math.max(sample.reach||0,sample.grip||0,sample.carrying||0),0,1);
-   hips.position.x+=profile.idle*Math.sin(t*.55)*quiet*(1-sitting*.7);
-   names.body.rotation.z+=.005*Math.sin(t*.47)*quiet*(1-sitting*.6);
+   const shift=sample.steady?0:quiet*(1-sitting)*(.74*Math.sin(t*.63)+.26*Math.sin(t*1.12));
+   hips.position.x+=profile.idle*shift;
+   names.body.rotation.z+=.014*shift;
+   names.head.rotation.z-=.009*shift;
+   names.body.rotation.x+=.007*quiet*Math.sin(t*1.57);
+   names.head.rotation.x-=.004*quiet*Math.sin(t*1.57);
   }
   hips.updateMatrix();const inverse=hips.matrix.clone().invert();root.updateWorldMatrix(true,true);
   if(walking>.01){
@@ -147,6 +151,14 @@ function createFemaleMotion(model,asset,profileId='student'){
      const target=root.worldToLocal(l.foot.getWorldPosition(new THREE.Vector3()));target.x=mix(target.x,l.ankle.x*.82,sitting);
      const goal=target.applyMatrix4(inverse).sub(l.thigh.position),{a,b}=solve(l.shin.position,l.foot.position,goal,new THREE.Vector3(l.sign*.015,0,1));
      const turn=hips.quaternion.clone().multiply(a).multiply(b).invert();l.thigh.quaternion.copy(a);l.shin.quaternion.copy(b);l.foot.quaternion.copy(turn);
+    }
+   }else if(!sample.turning&&sitting===0&&Math.abs(hips.position.y-model.standingHeight)<.02){
+    // Transfer weight above planted feet. Leave intentional bends and reaches alone.
+    for(const l of limbs){
+     const goal=l.ankle.clone().applyMatrix4(inverse).sub(l.thigh.position);
+     const {a,b}=solve(l.shin.position,l.foot.position,goal,new THREE.Vector3(l.sign*.025,0,1));
+     l.thigh.quaternion.copy(a);l.shin.quaternion.copy(b);
+     l.foot.quaternion.copy(hips.quaternion).multiply(a).multiply(b).invert();
     }
    }
   }

@@ -17,14 +17,59 @@ function createPlayerNeeds(){
  }
  let defeated=false,pending=null,notices=[],noticeTimer=null,lastSavedLocation=null,memory=null;
 
+ // Cache the two water effects at the device's actual sample rate.
+ const effects=new Map();
+ function waterSound(context,cue,volume){
+  const flush=cue==='toilet',rate=context.sampleRate;
+  if(!effects.has(cue)){
+   const buffer=context.createBuffer(1,Math.ceil(rate*(flush?3.9:1.34)),rate),data=buffer.getChannelData(0);
+   let low=0,mid=0,seed=37;
+   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   const peak=(x,width)=>Math.exp(-((x/width)**2));
+   // Water surges, drains into the trap, then trails off into a thin hiss.
+   for(let i=0;i<data.length;i++){
+    const t=i/rate,n=random()*2-1;
+    low+=(n-low)*Math.min(1,1600/rate);
+    mid+=(n-mid)*Math.min(1,9900/rate);
+    if(flush){
+     const flow=(1-Math.exp(-t*6))*(.62+.12*Math.sin(10*t)+.18*Math.sin(5*t))/(1+Math.exp((t-2.53)*4.6));
+     data[i]=flow*(low*1.55+(mid-low)*.5)+mid*(.14*peak(t-3,.42)+.32*peak(t-.075,.03));
+    }else data[i]=(.33*low+.09*mid)*(peak(t-.14,.1)+peak(t-.56,.12)+peak(t-.98,.11));
+   }
+   function bubble(start,hz,life,gain){
+    const index=Math.floor(start*rate);
+    for(let i=0;i<life*rate&&index+i<data.length;i++){
+     const t=i/rate,k=t/life,phase=2*Math.PI*t*hz*(.73+.5*k);
+     data[index+i]+=gain*Math.sin(Math.PI*k)*Math.exp(-2*k)*(Math.sin(phase)+.25*Math.sin(phase*2.01));
+    }
+   }
+   if(flush){
+    for(let i=0;i<170;i++){
+     const t=.14+random()*2.82;
+     bubble(t,68+random()*280,.036+random()*.095,.04+.17*peak(t-2.44,.44));
+    }
+   }else for(const [t,f]of [[.09,195],[.5,164],[.92,185]]){
+    bubble(t,f,.155,.37);bubble(t+.104,f*.66,.186,.48);bubble(t+.156,f*2.38,.055,.11);
+   }
+   effects.set(cue,buffer);
+  }
+  const sound=context.createBufferSource(),gain=context.createGain();
+  sound.buffer=effects.get(cue);
+  gain.gain.value=volume*.76;
+  sound.connect(gain);gain.connect(context.destination);
+  sound.onended=()=>{sound.disconnect();gain.disconnect();};
+  sound.start();
+ }
+
  function playSound(cue,level=20){
   const audio=window.gameAudio,context=audio?.context;
   if(context?.state!=='running')return;
   const volume=audio.debug.volumes.sfx;
   if(!(volume>0))return;
+  if(cue==='toilet'||cue==='drink')return waterSound(context,cue,volume);
   const notes=cue==='defeat'?[[146.83,0,1.4,.13],[220,.08,1.25,.07],[174.61,.14,1.16,.07],[130.81,.52,1.2,.1],[98,.74,.9,.07]]:
    cue==='alert'?[[level<=10?550:440,0,.2,.09],[level<=10?370:330,.16,.26,.062]]:
-   [[420,0,.16,.06],[cue==='toilet'?280:620,.10,.24,.05]];
+   [[420,0,.16,.06],[620,.10,.24,.05]];
   const now=context.currentTime+.023;
   for(const [frequency,offset,length,gain] of notes){
    const voice=context.createOscillator(),envelope=context.createGain(),start=now+offset;
@@ -53,7 +98,7 @@ function createPlayerNeeds(){
  }
  function consume(name){
   if(gameMode!=='story'||defeated||pending)return;
-  state.consume(name);refresh();playSound('use');
+  state.consume(name);refresh();playSound(Object.hasOwn(NEEDS_DRINKS,name)?'drink':'use');
  }
  function stationTarget(){
   if(gameMode!=='story'||defeated||pending)return null;
@@ -72,7 +117,7 @@ function createPlayerNeeds(){
  }
  function useStation(target){
   if(stationTarget()?.id!==target.id)return false;
-  if(target.id==='needs-water'){state.consume('water');showNotice('Вы попили воды.',2000);playSound('use');}
+  if(target.id==='needs-water'){state.consume('water');showNotice('Вы попили воды.',2000);playSound('drink');}
   else{state.useToilet();showNotice('Туалет · 100%',2000);playSound('toilet');}
   refresh();return true;
  }

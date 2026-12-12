@@ -29,8 +29,13 @@ function createFoodShop(){
  const closeButton=panel.querySelector('.foodClose'),result=panel.querySelector('.foodResult');
  let opened=null,previousFocus=null,purchasing=false;
 
+ function counter(){
+  const store=activeWorld.groceryStore;
+  if(store?.inside(C.position.x,C.position.z))return store.checkout;
+  return activeWorld.foodSeller?FOOD_COUNTERS[currentLocation]:null;
+ }
  function target(){
-  const shop=FOOD_COUNTERS[currentLocation];if(!shop||!activeWorld.foodSeller)return null;
+  const shop=counter();if(!shop)return null;
   const [x,y,z]=shop.counter,dx=x-C.position.x,dz=z-C.position.z;
   const side=shop.yaw===0?1:-1;
   if(Math.abs(feetY)>.28||dz*side>-.08||Math.hypot(dx,dz)>1.7)return null;
@@ -39,8 +44,8 @@ function createFoodShop(){
  }
  function refreshCash(){cash.textContent='Наличные: '+TIKK_FORMAT.format(gameCash.balance)+' ТИККов';}
  function buy(item){
-  if(!opened||purchasing||document.hidden||renderingRecovery.blocked||opened!==FOOD_COUNTERS[currentLocation])return;
-  const lesson=window.firstDay?.active;
+  if(!opened||purchasing||document.hidden||renderingRecovery.blocked||opened!==counter())return;
+  const lesson=window.firstDay?.step==='counter';
   const price=lesson?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
   if(price===null)return;
   if(gameCash.balance<price){result.textContent='Недостаточно наличных.';return;}
@@ -64,14 +69,14 @@ function createFoodShop(){
  }
  function open(){
   if(opened||frontEnd?.phase!=='game'||!target())return false;
-  opened=FOOD_COUNTERS[currentLocation];previousFocus=document.activeElement;
-  title.textContent=opened.title+(window.firstDay?.active?' · Обед первокурсника':'');result.textContent='';refreshCash();catalog.replaceChildren();catalog.scrollTop=0;
+  opened=counter();previousFocus=document.activeElement;
+  title.textContent=opened.title+(window.firstDay?.step==='counter'?' · Обед первокурсника':'');result.textContent='';refreshCash();catalog.replaceChildren();catalog.scrollTop=0;
   for(const [label,drink] of [['Еда',false],['Напитки',true]]){
    const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label;section.append(heading);
    for(const item of FOOD_MENU.filter(item=>!!item.drink===drink)){
     const row=document.createElement('div'),name=document.createElement('span'),button=document.createElement('button');
     row.className='foodRow';name.textContent=item.name;button.type='button';button.dataset.foodItem=item.id;
-    const amount=window.firstDay?.active?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
+    const amount=window.firstDay?.step==='counter'?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
     if(amount===null)continue;
     const price=TIKK_FORMAT.format(amount)+' ТИККов';
     button.textContent=price;button.setAttribute('aria-label','Купить: '+item.name+' · '+price);

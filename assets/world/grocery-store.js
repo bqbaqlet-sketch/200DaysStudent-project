@@ -1,5 +1,11 @@
-function buildGroceryStore(){
- const root=new THREE.Group();root.name='college-grocery-store';root.position.set(64,0,34.75);S.add(root);
+function buildGroceryStore(home=null){
+ const root=new THREE.Group(),direction=home?-1:1;
+ const [originX,originZ]=home?[95.25,3.61]:[64,34.75];
+ const X=x=>originX+direction*x,Z=z=>originZ+direction*z;
+ const localX=x=>direction*(x-originX),localZ=z=>direction*(z-originZ);
+ root.name=home?'home-grocery-store':'college-grocery-store';
+ root.position.set(originX,0,originZ);root.rotation.y=home?Math.PI:0;
+ (home?.scene??S).add(root);
  const floor=.14,width=13.25,depth=5.33,doorX=6.625,doorZ=5.36;
  const colliders=[],fixtures=[],batches=new Map(),dummy=new THREE.Object3D(),cube=new THREE.BoxGeometry(1,1,1);
  let seed=291126;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -19,7 +25,8 @@ function buildGroceryStore(){
  }
  function box(x1,y1,z1,x2,y2,z2,mt){batch(cube,mt,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,x2-x1,y2-y1,z2-z1);}
  function solid(x1,z1,x2,z2,y1=floor,y2=2.5,label='grocery-fixture'){
-  const bounds=[64+x1,34.75+z1,64+x2,34.75+z2,y1,y2];bounds.label=label;cols.push(bounds);colliders.push(bounds);
+  const bounds=[Math.min(X(x1),X(x2)),Math.min(Z(z1),Z(z2)),Math.max(X(x1),X(x2)),Math.max(Z(z1),Z(z2)),y1,y2];
+  bounds.label=label;(home?.colliders??cols).push(bounds);colliders.push(bounds);
  }
  function sign(x,y,z,w,h,title,subtitle='',ry=0){
   const map=texture(canvas(1024,192,(g,cw,ch)=>{
@@ -52,14 +59,16 @@ function buildGroceryStore(){
  for(const x of [.18,width-.34])box(x,.35,depth+.04,x+.15,3.69,depth+.12,p.frame);
  sign(doorX,3.84,depth+.245,4.25,.52,'ПРОДУКТЫ','ОТКРЫТО КРУГЛОСУТОЧНО · 24/7');
  sign(8.65,1.85,depth+.11,1.0,.42,'24/7','БЕЗ ВЫХОДНЫХ');
- collegeFlightObstacles.push([64,34.75,77.25,40.08,4.25]);
+ if(!home)collegeFlightObstacles.push([64,34.75,77.25,40.08,4.25]);
  const tileMap=texture(canvas(256,256,(g,w,h)=>{
   g.fillStyle='#f0ede5';g.fillRect(0,0,w,h);g.fillStyle='#e7e4dd';g.fillRect(1,1,126,126);g.fillRect(129,129,126,126);
   g.strokeStyle='#bdbdb6';g.lineWidth=1.3;for(const v of [0,128,256]){g.beginPath();g.moveTo(v,0);g.lineTo(v,h);g.moveTo(0,v);g.lineTo(w,v);g.stroke();}
  }));tileMap.wrapS=tileMap.wrapT=THREE.RepeatWrapping;tileMap.repeat.set(width/1.2,depth/1.2);
  const floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(width-.32,depth-.16),new THREE.MeshBasicMaterial({map:tileMap,color:0xece9e1}));
  floorMesh.name='grocery-tile-floor';floorMesh.rotation.x=-Math.PI/2;floorMesh.position.set(width/2,floor+.001,depth/2);root.add(floorMesh);
- collegeStepSurfaces.push([64.16,34.91,77.09,40.16,floor,'tile']);
+ const footprint=[X(.16),Z(.16),X(width-.16),Z(depth+.08)];
+ const bounds=home?[X(width-.16),Z(depth+.08),X(.16),Z(.16)]:footprint;
+ (home?.stepSurfaces??collegeStepSurfaces).push([...bounds,floor,'tile']);
  box(.16,3.42,.16,width-.16,3.48,depth,p.white);
  // Ceiling tiles and warm-white LED tracks reproduce the bright reference.
  for(let x=.6;x<width;x+=.6)box(x-.006,3.411,.16,x+.006,3.422,depth,p.trim);
@@ -191,20 +200,21 @@ function buildGroceryStore(){
   const mesh=new THREE.InstancedMesh(geometry,material,matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.frustumCulled=false;root.add(mesh);
  }
  let openness=0;
- const store={root,floor,colliders,fixtures,leaves,alwaysOpen:true,openingHours:'24/7',
+ const store={root,floor,colliders,fixtures,leaves,alwaysOpen:true,bounds,localX,localZ,
+  checkout:{id:'grocery',title:'Продукты · 24/7',slot:1,counter:[X(2.65),1.08,Z(3.92)],yaw:root.rotation.y},openingHours:'24/7',
   get openness(){return openness;},
-  inside:(x,z)=>x>64.16&&x<77.09&&z>34.91&&z<40.13,
+  inside:(x,z)=>x>bounds[0]&&x<bounds[2]&&z>bounds[1]&&z<bounds[3],
   updateDoors(player,dt){
-   const closeToDoor=Math.abs(player.x-(64+doorX))<2.65&&Math.abs(player.z-(34.75+doorZ))<3.05&&Math.abs((player.feet||0)-floor)<.4;
+   const closeToDoor=Math.abs(player.x-X(doorX))<2.65&&Math.abs(player.z-Z(doorZ))<3.05&&Math.abs((player.feet||0)-floor)<.4;
    const target=closeToDoor?1:0;
    openness=dt===null?target:THREE.MathUtils.clamp(openness+Math.sign(target-openness)*dt/.60,0,1);
    for(const leaf of leaves)leaf.root.position.x=leaf.center+leaf.side*1.27*openness;
   },
   doorHit(x,z,feet){
-   if(feet>2.65||feet+1.65<floor||Math.abs(z-(34.75+doorZ))>.385)return false;
-   return leaves.some(leaf=>Math.abs(x-(64+leaf.root.position.x))<.965);
+   if(feet>2.65||feet+1.65<floor||Math.abs(z-Z(doorZ))>.385)return false;
+   return leaves.some(leaf=>Math.abs(x-X(leaf.root.position.x))<.965);
   }
  };
- root.userData={kind:'grocery-store',openingHours:'24/7',purchases:false,reference:'интерьер.webp',floor,fixtures};
+ root.userData={kind:'grocery-store',openingHours:'24/7',purchases:true,reference:'интерьер.webp',floor,fixtures};
  return store;
 }

@@ -538,7 +538,8 @@ html[data-mode="story"] #busStatus{top:calc(205px + var(--st))}
 #firstDay .shade { position:absolute; inset:0; pointer-events:auto; overflow:hidden }
 #firstDay .shade::before, #firstDay .shade::after { content:''; position:absolute; inset:-23% -15% 50%; background:#030409; border-radius:45%; box-shadow:0 0 22px 20px #030409; transform:translateY(calc(-88% * var(--eyes,0))) }
 #firstDay .shade::after { inset:50% -15% -23%; transform:translateY(calc(88% * var(--eyes,0))) }
-#firstDay .shade.solid { background:#030409 }
+#firstDay .shade.solid { background:#000 }
+#firstDay .shade.solid::before,#firstDay .shade.solid::after { display:none }
 #firstDay .subtitle { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); width:max-content; max-width:min(84vw,760px); padding:.6em 1.1em; border-radius:5px; background:#09111fe6; font-size:clamp(15px,2.15vw,21px); text-align:center; text-wrap:balance }
 .subtitle strong { color:#f7cb80; display:block; font-size:.82em; margin-bottom:.1em }
 #firstDay .question { position:absolute; inset:0; display:grid; place-content:center; background:#050b17aa; pointer-events:auto; padding:12px }
@@ -552,7 +553,7 @@ html[data-mode="story"] #busStatus{top:calc(205px + var(--st))}
 #firstDay .beacon i { display:block; margin:0 auto 6px; width:19px; height:22px; background:#ffd377; clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%) }
 #firstDay .beacon span { display:block; padding:3px 8px; border-radius:5px; background:#101927dc; white-space:nowrap }
 #firstDay .soundRetry { position:absolute; top:10%; left:50%; transform:translateX(-50%); border:0; padding:0 20px; background:#19293f; border-radius:7px; pointer-events:auto }
-html.storyScene #storyObjective,html.storyScene #interaction,html.storyScene #hudPanel,html.storyScene #notice,html.storyScene #runBtn,html.storyScene #utilityHandle,html.storyScene #gameMenu,html.storyScene #utilityPanel { visibility:hidden!important }
+html.storyScene #location,html.storyScene #storyObjective,html.storyScene #interaction,html.storyScene #hudPanel,html.storyScene #notice,html.storyScene #runBtn,html.storyScene #utilityHandle,html.storyScene #gameMenu,html.storyScene #utilityPanel { visibility:hidden!important }
 html.storySeated #runBtn,html.storySeated #utilityHandle { visibility:hidden!important }
 html.storySeated .interactionCaption { width:max-content; max-width:150px }
 html[data-mode="story"] #storyObjective { max-width:min(325px,46vw); text-wrap:pretty }
@@ -570,14 +571,11 @@ html.storyScene #firstDay .shade:not(.solid)::before,html.storyScene #firstDay .
 html.storyScene #firstDay .shade:not(.solid)::after { border-radius:48% 48% 0 0 / 10% 10% 0 0 }
 
 html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(151px + var(--st)) }
-html[data-mode="story"][data-screen="game"] #busStatus { top:calc(265px + var(--st)) }
 @media(max-height:540px) {
  html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(136px + var(--st)) }
- html[data-mode="story"][data-screen="game"] #busStatus { top:calc(229px + var(--st)) }
 }
 @media(max-height:390px) {
  html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(121px + var(--st)); max-width:42vw }
- html[data-mode="story"][data-screen="game"] #busStatus { top:calc(204px + var(--st)) }
 }
 
 /* Keep Misha's face visible while the player considers the two replies. */
@@ -3240,8 +3238,14 @@ lawn(-38.6,8,-35.9,34);[10.5,15,19.5,24,28.5,33].forEach((z,i)=>tree2(-37.3,z,.8
  [-50,2,40].forEach(x=>bin(x,streetWalkEnd-1.4,.1));
 }
 // BEGIN GROCERY_STORE_GEOMETRY
-function buildGroceryStore(){
- const root=new THREE.Group();root.name='college-grocery-store';root.position.set(64,0,34.75);S.add(root);
+function buildGroceryStore(home=null){
+ const root=new THREE.Group(),direction=home?-1:1;
+ const [originX,originZ]=home?[95.25,3.61]:[64,34.75];
+ const X=x=>originX+direction*x,Z=z=>originZ+direction*z;
+ const localX=x=>direction*(x-originX),localZ=z=>direction*(z-originZ);
+ root.name=home?'home-grocery-store':'college-grocery-store';
+ root.position.set(originX,0,originZ);root.rotation.y=home?Math.PI:0;
+ (home?.scene??S).add(root);
  const floor=.14,width=13.25,depth=5.33,doorX=6.625,doorZ=5.36;
  const colliders=[],fixtures=[],batches=new Map(),dummy=new THREE.Object3D(),cube=new THREE.BoxGeometry(1,1,1);
  let seed=291126;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -3261,7 +3265,8 @@ function buildGroceryStore(){
  }
  function box(x1,y1,z1,x2,y2,z2,mt){batch(cube,mt,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,x2-x1,y2-y1,z2-z1);}
  function solid(x1,z1,x2,z2,y1=floor,y2=2.5,label='grocery-fixture'){
-  const bounds=[64+x1,34.75+z1,64+x2,34.75+z2,y1,y2];bounds.label=label;cols.push(bounds);colliders.push(bounds);
+  const bounds=[Math.min(X(x1),X(x2)),Math.min(Z(z1),Z(z2)),Math.max(X(x1),X(x2)),Math.max(Z(z1),Z(z2)),y1,y2];
+  bounds.label=label;(home?.colliders??cols).push(bounds);colliders.push(bounds);
  }
  function sign(x,y,z,w,h,title,subtitle='',ry=0){
   const map=texture(canvas(1024,192,(g,cw,ch)=>{
@@ -3294,14 +3299,16 @@ function buildGroceryStore(){
  for(const x of [.18,width-.34])box(x,.35,depth+.04,x+.15,3.69,depth+.12,p.frame);
  sign(doorX,3.84,depth+.245,4.25,.52,'ПРОДУКТЫ','ОТКРЫТО КРУГЛОСУТОЧНО · 24/7');
  sign(8.65,1.85,depth+.11,1.0,.42,'24/7','БЕЗ ВЫХОДНЫХ');
- collegeFlightObstacles.push([64,34.75,77.25,40.08,4.25]);
+ if(!home)collegeFlightObstacles.push([64,34.75,77.25,40.08,4.25]);
  const tileMap=texture(canvas(256,256,(g,w,h)=>{
   g.fillStyle='#f0ede5';g.fillRect(0,0,w,h);g.fillStyle='#e7e4dd';g.fillRect(1,1,126,126);g.fillRect(129,129,126,126);
   g.strokeStyle='#bdbdb6';g.lineWidth=1.3;for(const v of [0,128,256]){g.beginPath();g.moveTo(v,0);g.lineTo(v,h);g.moveTo(0,v);g.lineTo(w,v);g.stroke();}
  }));tileMap.wrapS=tileMap.wrapT=THREE.RepeatWrapping;tileMap.repeat.set(width/1.2,depth/1.2);
  const floorMesh=new THREE.Mesh(new THREE.PlaneGeometry(width-.32,depth-.16),new THREE.MeshBasicMaterial({map:tileMap,color:0xece9e1}));
  floorMesh.name='grocery-tile-floor';floorMesh.rotation.x=-Math.PI/2;floorMesh.position.set(width/2,floor+.001,depth/2);root.add(floorMesh);
- collegeStepSurfaces.push([64.16,34.91,77.09,40.16,floor,'tile']);
+ const footprint=[X(.16),Z(.16),X(width-.16),Z(depth+.08)];
+ const bounds=home?[X(width-.16),Z(depth+.08),X(.16),Z(.16)]:footprint;
+ (home?.stepSurfaces??collegeStepSurfaces).push([...bounds,floor,'tile']);
  box(.16,3.42,.16,width-.16,3.48,depth,p.white);
  // Ceiling tiles and warm-white LED tracks reproduce the bright reference.
  for(let x=.6;x<width;x+=.6)box(x-.006,3.411,.16,x+.006,3.422,depth,p.trim);
@@ -3433,21 +3440,22 @@ function buildGroceryStore(){
   const mesh=new THREE.InstancedMesh(geometry,material,matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.frustumCulled=false;root.add(mesh);
  }
  let openness=0;
- const store={root,floor,colliders,fixtures,leaves,alwaysOpen:true,openingHours:'24/7',
+ const store={root,floor,colliders,fixtures,leaves,alwaysOpen:true,bounds,localX,localZ,
+  checkout:{id:'grocery',title:'Продукты · 24/7',slot:1,counter:[X(2.65),1.08,Z(3.92)],yaw:root.rotation.y},openingHours:'24/7',
   get openness(){return openness;},
-  inside:(x,z)=>x>64.16&&x<77.09&&z>34.91&&z<40.13,
+  inside:(x,z)=>x>bounds[0]&&x<bounds[2]&&z>bounds[1]&&z<bounds[3],
   updateDoors(player,dt){
-   const closeToDoor=Math.abs(player.x-(64+doorX))<2.65&&Math.abs(player.z-(34.75+doorZ))<3.05&&Math.abs((player.feet||0)-floor)<.4;
+   const closeToDoor=Math.abs(player.x-X(doorX))<2.65&&Math.abs(player.z-Z(doorZ))<3.05&&Math.abs((player.feet||0)-floor)<.4;
    const target=closeToDoor?1:0;
    openness=dt===null?target:THREE.MathUtils.clamp(openness+Math.sign(target-openness)*dt/.60,0,1);
    for(const leaf of leaves)leaf.root.position.x=leaf.center+leaf.side*1.27*openness;
   },
   doorHit(x,z,feet){
-   if(feet>2.65||feet+1.65<floor||Math.abs(z-(34.75+doorZ))>.385)return false;
-   return leaves.some(leaf=>Math.abs(x-(64+leaf.root.position.x))<.965);
+   if(feet>2.65||feet+1.65<floor||Math.abs(z-Z(doorZ))>.385)return false;
+   return leaves.some(leaf=>Math.abs(x-X(leaf.root.position.x))<.965);
   }
  };
- root.userData={kind:'grocery-store',openingHours:'24/7',purchases:false,reference:'интерьер.webp',floor,fixtures};
+ root.userData={kind:'grocery-store',openingHours:'24/7',purchases:true,reference:'интерьер.webp',floor,fixtures};
  return store;
 }
 // END GROCERY_STORE_GEOMETRY
@@ -3782,12 +3790,15 @@ function buildClothingSeller(scene,shop,world){
   lastClock=clockMs;lastDay=day;Object.assign(state,{day,minute,waitingFor:null,working:minute>=CLOTHING_SELLER.opens&&minute<CLOTHING_SELLER.closes});
   if(minute<CLOTHING_SELLER.opens){elapsed=0;attention=0;root.visible=shadow.visible=false;opacity(1);Object.assign(state,{phase:'off-duty',elapsed:0});return;}
   if(state.working){
-   elapsed=0;root.visible=shadow.visible=true;root.position.copy(stand);root.rotation.y=shop.facing;opacity(1);
+   elapsed=0;root.visible=shadow.visible=true;root.position.copy(stand);root.rotation.set(0,shop.facing,0);opacity(1);
    let target=0;root.updateWorldMatrix(true,false);
    if(player&&Math.abs(player.feet-stand.y)<.55){point.set(player.x,stand.y+1.6,player.z);root.worldToLocal(point);if(point.z>0&&Math.hypot(point.x,point.z)<3.4)target=THREE.MathUtils.clamp(Math.atan2(point.x,point.z),-.48,.48);}
    attention=seek?target:THREE.MathUtils.lerp(attention,target,1-Math.exp(-Math.min(dt,.1)*4));
-   const hands=[-.16,.16].map((x,i)=>({x,y:shop.counter.height-stand.y+.08+.003*Math.sin(seconds*1.7+i),z:.41,flex:.09}));
-   const look=attention+.035*Math.sin(seconds*.19);model.pose({height:model.standingHeight,time:seconds,lean:.024,leanSide:.006*Math.sin(seconds*.31),look,handTargets:hands});eyes.sample(seconds,look*1.3);
+   const hands=[-.17,.17].map(x=>({x,y:shop.counter.height-stand.y+.028,z:.422,flex:.07}));
+   const look=attention*.82+.019*Math.sin(seconds*.37);
+   model.pose({height:model.standingHeight,time:seconds,steady:true,lean:0,leanSide:0,
+    torsoTurn:.18*attention,look,headPitch:.028,handTargets:hands});
+   eyes.sample(seconds,look);
    shadow.position.set(stand.x,stand.y+.008,stand.z);Object.assign(state,{phase:'working',elapsed:0,closed:eyes.closed});return;
   }
   attention=0;const sinceClose=(within-CLOTHING_SELLER.closes*REAL_MS_PER_GAME_MINUTE)/1000;
@@ -5264,7 +5275,7 @@ function buildHomeLocation(){
   part(-2.25,1.34,1.89,-1.70,1.68,1.94,steel);
   projection(.49,.27,-1.975,1.51,1.885,new THREE.MeshBasicMaterial({color:0x253b43}));
   part(-1.83,1.15,2.08,-1.62,1.22,2.25,steel);
-  const stand=[mid-2.55,.12,shopFront-1.085];
+  const stand=[mid-2.55,.12,shopFront-1.355];
   clothingShop={mid,front:shopFront,counter:{x:mid-2.55,z:shopFront-2.035,height:1.15},
    stand,facing:Math.PI,checkout:[mid-2.55,.50,shopFront-2.93],
    doorway:[mid,shopFront],leaveRoute:[[stand[0],stand[2]],[stand[0],shopFront-1.40],[mid-.63,shopFront-1.40],[mid,shopFront-.95],[mid,shopFront+1.30],
@@ -5568,7 +5579,7 @@ function buildHomeLocation(){
   bushAt(x,-12.65,.34);
  }
  for(const x of [68.65,78.04,88.68,101.96])parkBench(x,-12.22,0,1.92);
- for(const [x,z,h] of [[62.4,-3.18,6],[74,-3.25,6.8],[87.7,-3.25,7],[101,-3.25,6.7],[107.8,-27.8,7],
+ for(const [x,z,h] of [[62.4,-3.18,6],[74,-3.25,6.8],[81.1,-3.25,7],[101,-3.25,6.7],[107.8,-27.8,7],
   [farWalk+1.62,-28.5,7],[farWalk+2.17,-1.9,6.6],[farWalk+2.02,13.9,7.6],[farWalk+2.3,24.7,6.9]]){
   box(x-.85,.019,z-.66,x+.85,.121,z+.66,darkTile);
   box(x-.73,.121,z-.55,x+.73,.141,z+.55,p.soil);
@@ -5655,7 +5666,11 @@ function buildHomeLocation(){
  marketFence(37.56,-16.04,37.56,-11.98,1.8);
  marketFence(37.56,-11.98,37,-11.98,1.8);
  // Закрываем дворовые полосы за магазинами, сохраняя доступ к витринам и остановкам.
- marketFence(57.11,marketSouth,112.25,marketSouth);
+ marketFence(57.11,marketSouth,82,marketSouth);
+ marketFence(95.25,marketSouth,112.25,marketSouth);
+ const grocery=buildGroceryStore({scene,colliders,stepSurfaces});
+ const [gx1,gz1,gx2,gz2]=grocery.bounds;
+ walkSurfaces.push([gx1,gz1,gx2,gz2,grocery.floor]);
  marketFence(yardFence.startX,yardFence.startZ,63.61,yardFence.startZ);
  marketFence(62.4,-27.37,112.25,-27.37);
  marketFence(112.25,-27.37,112.25,shopFront);
@@ -5704,13 +5719,14 @@ function buildHomeLocation(){
   const yardEdge=z<yardFence.turnZ?yardFence.startX:z<yardFence.wallZ?yardFence.outerX:yardFence.wallX;
   return (x>=-63.65&&x<=yardEdge&&z>=-30.65&&z<=82.65)||
    (x>=marketGate.x&&x<=112.25&&z>=shopFront&&z<=marketSouth)||
-   !!interiorShopAt(x,z)||
+   grocery.inside(x,z)||!!interiorShopAt(x,z)||
    (x>=binCourt.x1&&x<=binCourt.x2&&z>=binCourt.z1&&z<=binCourt.z2)||
    (x>=112.25&&x<=farWalk&&z>=-43&&z<=27);
  }
  function streetZone(x,z){
   const shop=interiorShopAt(x,z);
   if(shop)return shop.interior;
+  if(grocery.inside(x,z))return 'Продуктовый магазин · 24/7';
   if(z>=crossZ1&&z<=crossZ2&&x>=roadNear-.7&&x<=roadFar+.7)return 'Пешеходный переход';
   if(z>=stopZ1-.25&&z<=stopZ2+.82&&((x>=112.25&&x<roadNear)||(x>roadFar&&x<=farWalk)))
    return 'Автобусная остановка';
@@ -5752,6 +5768,7 @@ function buildHomeLocation(){
   dynamicHit:(x,z,feet=0)=>Math.hypot(x-merryX,z-merryZ)<wheelRadius+.376||playground.blocks(x,z,feet)||Boolean(clothingSeller?.blocks(x,z,feet)),
   flyHit:(x,_y,z)=>!contains(x,z)&&!(x>=marketGate.x&&x<=farWalk+1.8&&z>=-32&&z<=marketSouth),
   spawn:[29.6,1.7,7.8],yaw:Math.PI,pitch:-.025,state:null};
+ installGroceryStoreRuntime(world,grocery);
  world.entranceDoors=entranceDoors;playground.setWorld(world);scene.userData.interactivePlayground=playground.units.map(({id,kind})=>({id,kind}));return world;
 }
 // END HOME_LOCATION
@@ -6630,7 +6647,12 @@ function buildApartmentMom(scene,floorScale,door,television){
     torsoTurn=THREE.MathUtils.clamp(angle*.28,-.34,.34);look=THREE.MathUtils.clamp(angle-torsoTurn,-.90,.90);headPitch=-.045+.008*Math.sin(time*.31);leanSide=.006*Math.sin(time*.23);
    }
    else if(activity==='rest'){look=-.16+.13*Math.sin(time*.23);headPitch=.045;leanSide=.009*Math.sin(time*.29)}
-  else if(activity==='sleep'){root.position.y+=.003*Math.sin(time*1.7);look=0}
+  else if(activity==='sleep'){
+   const breath=Math.sin(time*1.48);
+   sample.lean=.01+.009*breath;
+   look=-.21+.022*Math.sin(time*.21);
+   headPitch=.043+.009*breath;
+  }
   const handBlend=settled?ease((scheduled-track.sequence.duration)/.42):1;
   if(spoonGrip){
    const wrist=spoonGrip.center.clone().sub(spoonFrame.center.clone().applyQuaternion(spoonGrip.orientation));
@@ -6654,7 +6676,9 @@ function buildApartmentMom(scene,floorScale,door,television){
    root.updateWorldMatrix(true,false);const brace=root.worldToLocal(new THREE.Vector3(3.31,.78,-5.46));
    handTargets=[{x:brace.x,y:brace.y,z:brace.z,flex:.08,weight:sample.bedSupport},{x:.12,y:sample.height+.12,z:.17,flex:.06,weight:sample.bedSupport}];
   }else if((sample.bedRest>.01||activity==='sleep')&&!handTargets){
-   handTargets=[-1,1].map(sign=>({x:sign*.11,y:standingHeight+.03,z:.065,flex:.04,weight:activity==='sleep'?1:sample.bedRest}));
+   const weight=activity==='sleep'?1:sample.bedRest;
+   handTargets=[{x:-.16,y:standingHeight+.04,z:.074,flex:.04,weight},
+    {x:.061,y:standingHeight+.16,z:.168+.006*Math.sin(time*1.48),flex:.075,weight}];
   }
    pose({...sample,time,look,headPitch,torsoTurn,leanSide,handTargets,sleeping});
    if(sample.footLock){const k=ease(sample.sitting??0),feet=sofaFeet.map((point,i)=>point.map((v,j)=>mix(v,seatedFeet[i][j],k)));applyApartmentMomFeet(model,anchor,feet,stations.sofa.yaw)}
@@ -6675,9 +6699,13 @@ function buildApartmentMom(scene,floorScale,door,television){
   const contentSeconds=(local-apartmentMomSchedule[tvIndex].minute*REAL_MS_PER_GAME_MINUTE)/1000-onAt;
   props.tv.update(watching,Math.max(0,contentSeconds),day,seek);
    snapshot={action:slot.action,activity,elapsed:next,duration:track.sequence.duration,settled,held,aiming,pressing,sitting:sample.sitting??0,height:sample.height,footLock:!!sample.footLock,position:root.position.toArray(),events:{...events},gripError:props.remote.state.gripError,walking:sample.walking??0,gait:sample.gait??0,sleeping,walkStyle:locomotion.style};
-   momFamily.updateHome(clockMs,{model,state:snapshot});
+   if(!window.firstDay?.busy)momFamily.updateHome(clockMs,{model,state:snapshot});
  }
   return {name:'Мама',model,eyes,props,stations,schedule:apartmentMomSchedule,get activity(){return activity},get state(){return snapshot},
+   bedtime(seconds){
+    const day=Math.floor(lastClock/(GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE));
+    update((day*GAME_DAY_MINUTES+apartmentMomSchedule.at(-1).minute)*REAL_MS_PER_GAME_MINUTE+seconds*1000,null,true);
+   },
    get television(){return props.tv},get remote(){return props.remote.mesh},locomotion,update};
 }
 // END APARTMENT_MOM
@@ -7060,16 +7088,19 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
    if(currentLocation!=='apartment'||!canSleep(time)||!near(sofa))return;
    resetInput();closeDoorChoices();gameAudio?.pause();activeWorld.pauseMedia?.();
    const wake=gamePhone.alarm.wakeTime(time);
-   gameTime.set(wake.day,wake.hour,wake.minute,{survival:true});
-   if(window.playerNeeds?.stopped)return;
-   if(wake.tone)gamePhone.alarm.ring(wake.tone);
-   window.firstDay?.slept();
-   window.playerNeeds?.save();
-   const fade=document.createElement('div');fade.setAttribute('aria-hidden','true');
-   fade.style.cssText='position:fixed;inset:0;z-index:80;background:#080c13;pointer-events:none';document.body.append(fade);
-   const animation=fade.animate?.([{opacity:1},{opacity:1,offset:.36},{opacity:0}],700);
-   if(animation)void animation.finished.finally(()=>fade.remove()).catch(()=>{});else fade.remove();
-   showNotice((window.firstDay?.step==='complete'&&time.day===1?'Первый день завершён. ':'')+(wake.tone?'Будильник · ':'')+'Вы проснулись в '+wake.label+'. День '+wake.day+'.',2500);return;
+   window.firstDay.bedtime(()=>{
+    gameTime.set(wake.day,wake.hour,wake.minute,{survival:true});
+    if(window.playerNeeds?.stopped)return;
+    if(wake.tone)gamePhone.alarm.ring(wake.tone);
+    window.firstDay?.slept();
+    window.playerNeeds?.save();
+    const fade=document.createElement('div');fade.setAttribute('aria-hidden','true');
+    fade.style.cssText='position:fixed;inset:0;z-index:80;background:#080c13;pointer-events:none';document.body.append(fade);
+    const animation=fade.animate?.([{opacity:1},{opacity:1,offset:.36},{opacity:0}],700);
+    if(animation)void animation.finished.finally(()=>fade.remove()).catch(()=>{});else fade.remove();
+    showNotice((window.firstDay?.step==='complete'&&time.day===1?'Первый день завершён. ':'')+(wake.tone?'Будильник · ':'')+'Вы проснулись в '+wake.label+'. День '+wake.day+'.',2500);
+   });
+   return;
   }
   if(action.action==='equipBackpack'){
    if(backpack.root.visible&&near(backpack.root)&&playerInventory.equipBackpack())showNotice('Рюкзак надет. Теперь в инвентаре 20 ячеек.',2600);
@@ -8100,8 +8131,12 @@ function createFemaleMotion(model,asset,profileId='student'){
    names.head.rotation.z-=hips.rotation.z*.3;
   }else if(!sample.turning){
    const quiet=1-clamp(Math.max(sample.reach||0,sample.grip||0,sample.carrying||0),0,1);
-   hips.position.x+=profile.idle*Math.sin(t*.55)*quiet*(1-sitting*.7);
-   names.body.rotation.z+=.005*Math.sin(t*.47)*quiet*(1-sitting*.6);
+   const shift=sample.steady?0:quiet*(1-sitting)*(.74*Math.sin(t*.63)+.26*Math.sin(t*1.12));
+   hips.position.x+=profile.idle*shift;
+   names.body.rotation.z+=.014*shift;
+   names.head.rotation.z-=.009*shift;
+   names.body.rotation.x+=.007*quiet*Math.sin(t*1.57);
+   names.head.rotation.x-=.004*quiet*Math.sin(t*1.57);
   }
   hips.updateMatrix();const inverse=hips.matrix.clone().invert();root.updateWorldMatrix(true,true);
   if(walking>.01){
@@ -8177,6 +8212,14 @@ function createFemaleMotion(model,asset,profileId='student'){
      const target=root.worldToLocal(l.foot.getWorldPosition(new THREE.Vector3()));target.x=mix(target.x,l.ankle.x*.82,sitting);
      const goal=target.applyMatrix4(inverse).sub(l.thigh.position),{a,b}=solve(l.shin.position,l.foot.position,goal,new THREE.Vector3(l.sign*.015,0,1));
      const turn=hips.quaternion.clone().multiply(a).multiply(b).invert();l.thigh.quaternion.copy(a);l.shin.quaternion.copy(b);l.foot.quaternion.copy(turn);
+    }
+   }else if(!sample.turning&&sitting===0&&Math.abs(hips.position.y-model.standingHeight)<.02){
+    // Transfer weight above planted feet. Leave intentional bends and reaches alone.
+    for(const l of limbs){
+     const goal=l.ankle.clone().applyMatrix4(inverse).sub(l.thigh.position);
+     const {a,b}=solve(l.shin.position,l.foot.position,goal,new THREE.Vector3(l.sign*.025,0,1));
+     l.thigh.quaternion.copy(a);l.shin.quaternion.copy(b);
+     l.foot.quaternion.copy(hips.quaternion).multiply(a).multiply(b).invert();
     }
    }
   }
@@ -9274,9 +9317,9 @@ function applyPlaygroundGrips(model,grips){
   shareWristTwist(elbow,hand);
  }
 }
-function applyPlayerHandRotations(model,rotations){
+function applyPlayerHandRotations(model,rotations,weight=1){
  if(!rotations)return;model.root.updateWorldMatrix(true,false);const rootTurn=model.root.getWorldQuaternion(new THREE.Quaternion());
- for(const [i,side]of ['L','R'].entries())if(rotations[i]){const hand=model.names['hand'+side];hand.parent.updateWorldMatrix(true,false);hand.quaternion.copy(hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rootTurn).multiply(rotations[i]));shareWristTwist(hand.parent,hand);}
+ for(const [i,side]of ['L','R'].entries())if(rotations[i]){const hand=model.names['hand'+side];hand.parent.updateWorldMatrix(true,false);hand.quaternion.slerp(hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(rootTurn).multiply(rotations[i]),weight);shareWristTwist(hand.parent,hand);}
 }
 function buildWinterEars(){
  const accessory=new THREE.Group();accessory.name='winter-2021-bunny-ears';
@@ -9361,7 +9404,7 @@ function buildPlayerEyes(head,profile){
   const eye=new THREE.Mesh(geometry,material);eye.name='player-eye-'+(side?'left':'right');
   eye.position.copy(head.worldToLocal(new THREE.Vector3(...center)));eye.quaternion.copy(head.getWorldQuaternion(new THREE.Quaternion()).invert());eye.layers.set(1);root.add(eye);return eye;
  });
- return {root,eyes,sample(seconds){const t=((seconds+2.2)%5.7+5.7)%5.7,blink=t<.15?Math.sin(Math.PI*t/.15)**2:0;for(const eye of eyes)eye.scale.y=1-.96*blink;}};
+ return {root,eyes,sample(seconds,sleeping=0){const t=((seconds+2.2)%5.7+5.7)%5.7,blink=t<.15?Math.sin(Math.PI*t/.15)**2:0;for(const eye of eyes)eye.scale.y=1-.96*Math.max(blink,sleeping);}};
 }
 function playerRunStride(speed) {
  const fraction=THREE.MathUtils.clamp((speed-4.6)/2.4,0,1);
@@ -9527,6 +9570,15 @@ function createPlayerAvatar(){
   }
   if(neckMesh)neckMesh.visible=next!=='casual';
  }
+ const restingHands=[-1,1].map(side=>{
+  const along=new THREE.Vector3(side<0?.1:-.82,side<0?-.995:-.57,-.05).normalize();
+  const {forward,normal}=playerGripFrame(side);
+  const aim=new THREE.Quaternion().setFromUnitVectors(forward,along);
+  const back=normal.applyQuaternion(aim);
+  const up=new THREE.Vector3(0,0,1);
+  up.addScaledVector(along,-up.dot(along)).normalize();
+  return new THREE.Quaternion().setFromUnitVectors(back,up).multiply(aim);
+ });
  const anchor=new THREE.Group();anchor.name='player-avatar-anchor';anchor.matrixAutoUpdate=false;anchor.add(model.root);
  const shadow=createClassroomCharacterShadow(anchor);shadow.name='player-contact-shadow';shadow.visible=true;shadow.position.y=.012;
  const applyRunningPose=createPlayerRunningPose(model,asset.joints);
@@ -9543,8 +9595,8 @@ function createPlayerAvatar(){
   const changed=world!==activeWorld;
   if(changed){anchor.parent?.remove(anchor);activeWorld.scene.add(anchor);world=activeWorld;previous.copy(C.position);walking=0;lastSpeed=0;}
   C.updateMatrixWorld();C.getWorldDirection(direction);const desiredYaw=Math.atan2(direction.x,direction.z);
-  const activity=window.firstDay?.avatarPose||window.gameWeather?.fallPose||activeWorld.dining?.avatarPose||activeWorld.playground?.avatarPose,activityChanged=!!activity!==wasPlayground,rider=busTransit?.rider,seatTarget=rider?.seated?1:0;
-  sitting=activity?(activity.sitting||0):changed||activityChanged?seatTarget:THREE.MathUtils.lerp(sitting,seatTarget,1-Math.exp(-dt*10));
+  const activity=window.firstDay?.avatarPose||window.gameWeather?.fallPose||activeWorld.dining?.avatarPose||activeWorld.playground?.avatarPose,activityChanged=!!activity!==wasPlayground,rider=busTransit?.rider,seatTarget=rider?.seated?rider.sitAmount:0;
+  sitting=activity?(activity.sitting||0):rider||changed||activityChanged?seatTarget:THREE.MathUtils.lerp(sitting,seatTarget,1-Math.exp(-dt*10));
   const dx=C.position.x-previous.x,dz=C.position.z-previous.z;
   const distance=Math.hypot(dx,dz),teleported=distance>1.2;
   const moving=!activity&&!activityChanged&&!fly&&!rider?.motion&&distance>.00002&&!teleported&&!changed&&sitting<.1;
@@ -9572,22 +9624,23 @@ function createPlayerAvatar(){
    gait+=distance/model.cycleLength;
    if(runBlend>0)runGait=(runGait+distance/runStride)%1;
   }
-  const yawTarget=activity?activity.yaw:rider&&sitting>.5?rider.bus.stop.yaw:desiredYaw+runYawOffset*runBlend;
+  const yawTarget=activity?activity.yaw:rider&&sitting>.01?rider.bus.stop.yaw+rider.seatYaw:desiredYaw+runYawOffset*runBlend;
   const turn=Math.atan2(Math.sin(yawTarget-bodyYaw),Math.cos(yawTarget-bodyYaw));
-  bodyYaw=activity||changed||teleported||activityChanged?yawTarget:bodyYaw+turn*(1-Math.exp(-Math.max(dt,.008)*15));
+  bodyYaw=activity||changed||teleported||activityChanged||rider&&sitting>.98?yawTarget:bodyYaw+turn*(1-Math.exp(-Math.max(dt,.008)*15));
   const headTurn=Math.atan2(Math.sin(desiredYaw-bodyYaw),Math.cos(desiredYaw-bodyYaw));
   const height=activity?.height??THREE.MathUtils.lerp(model.standingHeight,.535,sitting);
   const eyeHeight=PLAYER_CHARACTER.eyeHeight-model.standingHeight+height;
   const floor=rider||fly?C.position.y-eyeHeight:feetY;
   worldPosition.set(C.position.x-Math.sin(bodyYaw)*PLAYER_CHARACTER.eyeForward,floor,C.position.z-Math.cos(bodyYaw)*PLAYER_CHARACTER.eyeForward);
   if(activity)worldPosition.copy(activity.position);
-  rotation.setFromAxisAngle(new THREE.Vector3(0,1,0),bodyYaw);matrix.compose(worldPosition,rotation,unit);
+  rotation.setFromEuler(new THREE.Euler(activity?.pitch??0,bodyYaw,0,'YXZ'));matrix.compose(worldPosition,rotation,unit);
   world.scene.updateWorldMatrix(true,false);anchor.matrix.copy(world.scene.matrixWorld).invert().multiply(matrix);anchor.matrixWorldNeedsUpdate=true;
-  const look=THREE.MathUtils.clamp(headTurn,-.75,.75),headPitch=THREE.MathUtils.clamp(-C.rotation.x,-.65,.60);
+  const look=activity?.look??THREE.MathUtils.clamp(headTurn,-.75,.75),headPitch=activity?.headPitch??THREE.MathUtils.clamp(-C.rotation.x,-.65,.60);
   const breathingLean=recoveryBlend*(.16+.027*Math.sin(now*7.4));
-  model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045+breathingLean,leanSide:activity?.leanSide||0,handTargets:activity?.hands,look,headPitch});
+  const lap=rider&&sitting>0?[-1,1].map(sign=>({x:.155*sign,y:height+.125,z:.263,flex:.06,weight:sitting})):null;
+  model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045+breathingLean,leanSide:activity?.leanSide||0,handTargets:activity?.hands??lap,look,headPitch});
   if(runBlend>0)applyRunningPose(runGait,runStride,runBlend,look,headPitch,runDirection);
-  setGrip(activity?.handProfile||activity?.grips?.find(grip=>grip)?.profile||(runBlend>.65?'run':null));applyPlaygroundGrips(model,activity?.grips);applyPlayerHandRotations(model,activity?.handRotations);applyPlaygroundFeet(model,activity?.feet);eyes.sample(now);shadow.visible=!activity&&!fly&&sitting<.15;wasPlayground=!!activity;
+  setGrip(activity?.handProfile||activity?.grips?.find(grip=>grip)?.profile||(runBlend>.65?'run':null));applyPlaygroundGrips(model,activity?.grips);applyPlayerHandRotations(model,activity?.palmRest?restingHands:activity?.handRotations,activity?.palmRest);applyPlaygroundFeet(model,activity?.feet);eyes.sample(now,activity?.sleeping);shadow.visible=!activity&&!fly&&sitting<.15;wasPlayground=!!activity;
   previous.copy(C.position);anchor.updateWorldMatrix(true,true);
   activeWorld.dining?.updateSpoon(model);
  }
@@ -9595,7 +9648,7 @@ function createPlayerAvatar(){
   return {root:anchor,model,eyes,firstPersonMesh,update,setOutfit,setLocomotion,get outfit(){return outfit},
    get uniformMesh(){return outfitMeshes.get('uniform')?.mesh??null},
    get uniformFirstPerson(){return outfitMeshes.get('uniform')?.first??null},
-   get neckMesh(){return neckMesh},get state(){return {location:world===activeWorld?currentLocation:null,gait,walking,running,runBlend,runGait,exhausted,sitting,speed:lastSpeed,bodyYaw,outfit,activity:activeWorld.dining?.occupied?'kitchen-dining':activeWorld.playground?.rider?.unit.id||null};}};
+   get neckMesh(){return neckMesh},get state(){return {location:world===activeWorld?currentLocation:null,gait,walking,running,runBlend,runGait,exhausted,sitting,sleeping:!!window.firstDay?.avatarPose?.sleeping,speed:lastSpeed,bodyYaw,outfit,activity:activeWorld.dining?.occupied?'kitchen-dining':activeWorld.playground?.rider?.unit.id||null};}};
 }
 // Planar reflection adapted from Three.js r128 examples/js/objects/Reflector.js
 // (Three.js contributors, MIT). One extra scene pass, only when facing the mirror.
@@ -16879,13 +16932,68 @@ const BUS_STOPS=Object.freeze({
 });
 const BUS_HALF_LENGTH=6.4,BUS_HALF_WIDTH=1.65;
 const BUS_DOORS=[-4.32,-.367,4.915];
-// Координаты подушек взяты из салона модели, Y — верх сиденья.
+// Cushion centre (x, height, z) and the direction away from the backrest,
+// measured in the bus mesh's local coordinate system.
 const BUS_SEATS=[
- [-.95,.766,.73],[-.95,.765,1.43],[-.95,.765,2.14],[.77,.768,2.14],
- [.48,1.095,3.04],[.95,1.094,3.04],[.48,1.095,3.73],[.95,1.094,3.73],
- [.48,1.095,-1.63],[.95,1.094,-1.63],[.48,1.095,-2.34],[.95,1.094,-2.34],
- [-.72,1.095,-2.34],[-1.0,1.094,-2.34],[.48,1.095,-3.04],[-.72,1.095,-3.04]
+ [-.90,.766,.674,Math.PI/2],[-.992,.765,1.24,0],[-.992,.765,2.125,Math.PI],
+ ...[.561,1.001].map(x=>[x,.768,2.125,Math.PI]),
+ ...[-.992,.561,1.001].map(x=>[x,1.095,2.92,Math.PI]),
+ ...[.561,1.001].map(x=>[x,1.095,3.675,0]),
+ ...[-.992,.561,1.001].map(x=>[x,1.095,-1.59,0]),
+ ...[-.996,-.556,.561,1.001].flatMap(x=>[[x,1.095,-2.295,0],[x,1.095,-3.05,Math.PI]]),
+ ...[-.909,-.469,-.029].map(x=>[x,1.095,-5.62,0])
 ];
+// Each shelter gets a separate timetable, including the alighting side.
+function createStopDisplay(world,stop){
+ const college=stop.location==='college',boarding=!!stop.destination;
+ const group=new THREE.Group();
+ group.name='timetable-'+(boarding?'departure':'arrival');
+ if(college){
+  group.position.set(63.95,2.79,boarding?streetStops.farFront-.43:streetStops.nearFront+.43);
+  group.rotation.y=boarding?Math.PI:0;
+ }else{
+  const market=world.scene.userData.market,shelter=market.stops[boarding?0:1];
+  group.position.set(shelter.front+shelter.facing*.42,2.79,(market.stopZ1+market.stopZ2)/2);
+  group.rotation.y=shelter.facing*Math.PI/2;
+ }
+ world.scene.add(group);
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+ const g=canvas.getContext('2d'),map=new THREE.CanvasTexture(canvas);
+ map.anisotropy=4;map.minFilter=THREE.LinearFilter;map.generateMipmaps=false;
+ const casing=new THREE.Mesh(new THREE.BoxGeometry(3.36,.88,.16),new THREE.MeshLambertMaterial({color:0x24393c}));
+ group.add(casing);
+ const panel=new THREE.MeshBasicMaterial({map,toneMapped:false});
+ for(const side of [-1,1]){
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.24,.81),panel);
+  sign.position.z=side*.082;sign.rotation.y=side<0?Math.PI:0;group.add(sign);
+ }
+ let last='';
+ const destination=boarding?BUS_STOPS[stop.destination].name:'Высадка';
+ function update(bus,cycle,span){
+  if(bus.stop.location!==currentLocation)return;
+  const seconds=bus.phase<span?0:Math.max(0,Math.ceil(cycle-bus.phase));
+  const pad=n=>String(n).padStart(2,'0');
+  const eta=Math.floor((clockElapsedMs+seconds*1000)/REAL_MS_PER_GAME_MINUTE)%1440;
+  const time=pad(Math.floor(eta/60))+':'+pad(eta%60);
+  const waiting=seconds>0;
+  const value=waiting?pad(Math.floor(seconds/60))+':'+pad(seconds%60):'ЗДЕСЬ';
+  const detail=waiting?(bus.yielding?'УСТУПАЕТ ДОРОГУ':'ПРИБЫТИЕ В '+time):boarding?'ПОСАДКА':'ТОЛЬКО ВЫХОД';
+  const key=value+detail;if(key===last)return;last=key;
+  group.userData={seconds,time,detail,destination};
+  g.fillStyle='#081619';g.fillRect(0,0,1024,256);
+  g.fillStyle='#13343b';g.fillRect(0,0,1024,70);
+  g.textBaseline='middle';g.textAlign='left';g.fillStyle='#c8e7e0';g.font='bold 39px Arial';
+  g.fillText('ОСТ. '+stop.name.toUpperCase(),28,37,462);
+  g.textAlign='right';g.fillStyle='#f9d28b';g.fillText(detail,998,37,484);
+  g.fillStyle='#f7c65a';g.fillRect(26,96,129,133);
+  g.fillStyle='#12272a';g.font='bold 101px Arial';g.textAlign='center';g.fillText(BUS_ROUTE.number,91,168);
+  g.textAlign='left';g.fillStyle='#f5fcfc';g.font='bold 84px Arial';g.fillText(destination,190,166,422);
+  g.textAlign='right';g.fillStyle=waiting?'#ffca6c':'#71f5ba';g.font='bold 109px monospace';g.fillText(value,998,165,352);
+  map.needsUpdate=true;
+ }
+ return {group,update};
+}
+
 function decorateTransportBus(root){
  const boardCanvas=document.createElement('canvas');boardCanvas.width=768;boardCanvas.height=112;
  const g=boardCanvas.getContext('2d');g.fillStyle='#101715';g.fillRect(0,0,768,112);
@@ -16910,7 +17018,7 @@ function createBusTransit(){
  const half=stopSpan+BUS_ROUTE.travelSeconds,cycle=2*half,epoch=(7*60+30)*REAL_MS_PER_GAME_MINUTE/1000;
  const template=decorateTransportBus(buildTransportBus(maz203Asset)),fleet=new Map();
  const point=new THREE.Vector3(),local=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
- const fade=document.getElementById('busFade'),status=document.getElementById('busStatus');
+ const fade=document.getElementById('busFade');
  const delays={outbound:0,return:0};
  let rider=null,lastClock=null,fadeAmount=0;
  const ease=characterEase,now=()=>clockElapsedMs/1000;
@@ -16932,6 +17040,7 @@ function createBusTransit(){
   const origin=stop.position[axis==='x'?0:2];
   const vehicle={root,stop,id,crossing,sign,origin,stopLine:(start-origin)*sign-BUS_HALF_LENGTH-.65,
    crossEnd:(lineEnd-origin)*sign+BUS_HALF_LENGTH,phase:0,doors:0,speed:0,stopStart:0,travel:0,yielding:false};
+  vehicle.display=createStopDisplay(world,stop);
   vehicle.driver=buildBusDriver();root.getObjectByName('bus-driver-seat').add(vehicle.driver.root);
   vehicle.steering=root.getObjectByName('bus-steering-wheel');
   vehicle.panels=[];vehicle.wheels=[];
@@ -17021,9 +17130,17 @@ function createBusTransit(){
  function worldAt(bus,p){return bus.root.localToWorld(p.clone())}
  function floorAt(z){return z< -1.42?.725:z>2.65&&z<4.15?.725:.285}
  function nearestSeat(position){
-  let best=0,distance=Infinity;
-  BUS_SEATS.forEach((s,i)=>{const d=Math.hypot(s[0]-position.x,s[2]-position.z)+Math.max(0,s[1]-.77)*.35;if(d<distance){distance=d;best=i}});
-  return {index:best,distance};
+  let index=0,distance=Infinity,score=Infinity;
+  const view=yaw-rider.bus.stop.yaw;
+  BUS_SEATS.forEach(([x,y,z],i)=>{
+   const dx=x-position.x,dz=z-position.z,d=Math.hypot(dx,dz);
+   // Looking down at a cushion can select a window seat behind the aisle seat.
+   const dy=y+.10-position.y,forward=-Math.sin(view)*dx-Math.cos(view)*dz;
+   const aim=(Math.cos(pitch)*forward+Math.sin(pitch)*dy)/Math.hypot(d,dy);
+   const cost=(d>=1.65?5:0)+(aim>.965?1-aim+d*.003:1+d+(1-forward/(d||1))*.55);
+   if(cost<score){score=cost;index=i;distance=d;}
+  });
+  return {index,distance};
  }
  function setPassengerUI(aboard){
   locationButton.style.display=aboard?'none':'';
@@ -17053,12 +17170,18 @@ function createBusTransit(){
  function sit(index,automatic=false){
   if(!rider||rider.motion?.kind==='exit'||rider.seated)return false;
   index??=nearestSeat(rider.local).index;const seat=BUS_SEATS[index];
-  rider.seat=index;rider.seated=true;
+  if(!seat)return false;
+  rider.seat=index;rider.seated=true;rider.seatYaw=seat[3];rider.sitAmount=0;
   // Сначала шаг в проход у ряда, затем плавное опускание на подушку.
   const aisle=new THREE.Vector3(.03,floorAt(seat[2])+1.7,seat[2]);
-  const eye=new THREE.Vector3(seat[0],seat[1]+.70,seat[2]);
+  const offset=PLAYER_CHARACTER.eyeForward-.035;
+  const eye=new THREE.Vector3(seat[0]+Math.sin(seat[3])*offset,seat[1]+.79,seat[2]+Math.cos(seat[3])*offset);
   const walk=Math.max(.20,Math.min(.75,Math.abs(rider.local.z-seat[2])/2.2));
-  beginMotion('sit',[aisle,eye],[walk,.64]);
+  beginMotion('sit',[aisle,eye],[walk,.72]);
+  rider.motion.startYaw=yaw;
+  const angle=rider.bus.stop.yaw+seat[3]+Math.PI-yaw;
+  rider.motion.turn=Math.atan2(Math.sin(angle),Math.cos(angle));
+  rider.motion.startPitch=pitch;
   showNotice(automatic?'Автобус отправляется. Вы заняли свободное место.':'Вы заняли место. Следующая остановка: '+BUS_STOPS[rider.destination].name+'.',2600);
   return true;
  }
@@ -17081,6 +17204,11 @@ function createBusTransit(){
  function sampleMotion(){
   const motion=rider?.motion;if(!motion)return;
   const elapsed=now()-motion.start;
+  if(motion.kind==='sit'){
+   const t=ease(THREE.MathUtils.clamp(elapsed/motion.duration,0,1));
+   rider.sitAmount=ease(THREE.MathUtils.clamp((elapsed-motion.segments[0].end)/.72,0,1));
+   yaw=motion.startYaw+motion.turn*t;pitch=THREE.MathUtils.lerp(motion.startPitch,-.09,t);
+  }else if(motion.kind==='exit'&&rider.seated)rider.sitAmount=1-ease(Math.min(1,elapsed/.4));
   const segment=motion.segments.find(s=>elapsed<s.end);
   if(segment){
    const t=ease((elapsed-segment.start)/(segment.end-segment.start));
@@ -17168,26 +17296,7 @@ function createBusTransit(){
    const nearest=nearestSeat(rider.local),s=BUS_SEATS[nearest.index];
    rider.bus.marker.visible=nearest.distance<1.65;rider.bus.marker.position.set(s[0],s[1]+.02,s[2]);
   }
-  updateStatus();
- }
- function updateStatus(){
-  const bus=current(),stop=BUS_STOPS[currentLocation];
-  const drop=fleet.get(currentLocation+'-arrival');
-  const near=stop&&Math.hypot(C.position.x-stop.position[0],C.position.z-stop.position[2])<26;
-  status.hidden=(!near&&!rider)||document.getElementById('start').style.display!=='none';
-  if(status.hidden)return;
-  let line;
-  if(rider){
-   line=rider.arrived?'Остановка «'+rider.bus.stop.name+'» · Выход / E':
-    serviceNow(rider.bus.stop.line)<rider.departure?'До остановки «'+BUS_STOPS[rider.destination].name+'» · Отправление через '+Math.max(0,Math.ceil(rider.departure-serviceNow(rider.bus.stop.line)))+' с':
-    'Следующая остановка: '+BUS_STOPS[rider.destination].name;
-  }else if(currentLocation==='college'&&C.position.z<(streetNear+streetFar)/2)line='Домой · остановка через дорогу → по зебре';
-  else if(currentLocation==='home'&&C.position.x>(drop.stop.position[0]+stop.position[0])/2)line='До колледжа · остановка через дорогу → по зебре';
-  else if(bus.yielding)line='Автобус уступает на переходе';
-  else if(canBoard(bus))line='До остановки «'+BUS_STOPS[stop.destination].name+'» · Посадка ещё '+Math.max(0,Math.ceil(stopSpan-doorTime-bus.phase))+' с';
-  else if(bus.phase<stopSpan)line=bus.phase<doorTime?'Открываются двери':'Двери закрываются';
-  else line='До остановки «'+BUS_STOPS[stop.destination].name+'» · Прибытие через '+Math.max(0,Math.ceil(cycle-bus.phase))+' с';
-  const text='Автобус №'+BUS_ROUTE.number+' · '+line;if(status.textContent!==text)status.textContent=text;
+  for(const vehicle of activeBuses())vehicle.display.update(vehicle,cycle,stopSpan);
  }
  function target(){
   if(rider){
@@ -17513,9 +17622,10 @@ const CAMPUS_CROWD_LAYOUT={
    ['Фойе',[4.6,9.6,0],['smiling','hoodie']],
    ['Коридор',[11.5,8.42,0],['focused']],
    ['Коридор',[-11.2,8.45,0],['suit']],
-   ['Верхний холл',[-4.8,11.25,3.74],['cheerful','happy']],
+   // Keep both students along the window wall, opposite room 214.
+   ['Верхний холл',[-4.7,11.46,3.74],['cheerful','happy'],0],
   ],
-  corridors:[[0,[[0,1.8],[0,8.98]]],[0,[[-15,8.98],[15,8.98]]]]
+  corridors:[[0,[[0,1.8],[0,8.98]]],[0,[[-15,8.98],[15,8.98]]],[3.74,[[-15.5,10.7],[15,10.7]]]]
  },
  college2:{
   groups:[
@@ -17708,7 +17818,11 @@ function buildCampusExtra(asset){
 function installCampusCrowd(world,id){
  const layout=CAMPUS_CROWD_LAYOUT[id];
  if(!layout||world.campusCrowd)return;
- const container=new THREE.Group();container.name='campus-crowd-'+id;world.scene.add(container);
+ const container=new THREE.Group();container.name='campus-crowd-'+id;
+ // The first building reflects its architectural plan along X. Crowd positions,
+ // gaze targets and collision circles are already in world coordinates.
+ container.scale.x=world.scene.scale.x<0?-1:1;
+ world.scene.add(container);
  const actors=[],assets=new Map(campusCrowdAssets.map(asset=>[asset.id,asset]));
  const shadow=createClassroomCharacterShadow(container);
  shadow.position.y=.009;
@@ -17755,10 +17869,10 @@ function installCampusCrowd(world,id){
   return actors.every(({floor:otherFloor,root:{position}})=>
    Math.abs(otherFloor-floor)>.5||Math.hypot(position.x-x,position.z-z)>.86);
  }
- for(const [name,[x,z,floor],models]of layout.groups){
+ for(const [name,[x,z,floor],models,axis]of layout.groups){
   const first=actors.length;
   for(const [i,model] of models.entries()){
-   const angle=(actors.length%5)*.72+i*Math.PI,radius=models.length===1?0:.66;
+   const angle=(axis??(actors.length%5)*.72)+i*Math.PI,radius=models.length===1?0:.66;
    const position=discover(x+Math.cos(angle)*radius,z+Math.sin(angle)*radius,floor,1.5,
     (x,z)=>keepsDistance(x,z,floor));
    if(position)add(model,name,...position,floor,Math.atan2(x-position[0],z-position[1])+.27);
@@ -18548,7 +18662,20 @@ document.addEventListener('visibilitychange',()=>{
  clockFrame=null;
  if(document.hidden){resetInput();closeDoorChoices()}
 });
-const hit=(x,z,feet=feetY)=>(activeWorld.contains&&!activeWorld.contains(x,z))||activeWorld.colliders.some(b=>x>b[0]-.35&&x<b[2]+.35&&z>b[1]-.35&&z<b[3]+.35&&(b.length<6||(feet+1.65>b[4]+.02&&feet<b[5]-.02)))||!!(activeWorld.dynamicHit&&activeWorld.dynamicHit(x,z,feet))||!!busTransit?.blocks(x,z,feet);
+function hit(x,z,feet=feetY){
+ if(activeWorld.contains&&!activeWorld.contains(x,z))return true;
+ const campus=currentLocation.startsWith('college'),radius=campus?(currentLocation==='college'?.275:.235):.35;
+ for(const b of activeWorld.colliders){
+  if(x<=b[0]-radius||x>=b[2]+radius||z<=b[1]-radius||z>=b[3]+radius)continue;
+  if(b.length>=6&&(feet+1.65<=b[4]+.02||feet>=b[5]-.02))continue;
+  // The shoulders follow a circle round desk edges and posts. Inflated
+  // rectangular corners used to overlap across the aisles.
+  if(!campus)return true;
+  const dx=Math.max(b[0]-x,0,x-b[2]),dz=Math.max(b[1]-z,0,z-b[3]);
+  if(dx*dx+dz*dz<radius*radius)return true;
+ }
+ return !!activeWorld.dynamicHit?.(x,z,feet)||!!busTransit?.blocks(x,z,feet);
+}
 function collegeZone(x,z){
  if(x>=streetCrossing.left&&x<=streetCrossing.right&&z>=streetNear-1&&z<=streetFar+1)return'Пешеходный переход';
  if(x>=streetStops.left&&x<=streetStops.right){
@@ -18559,7 +18686,7 @@ function collegeZone(x,z){
  if(x>38.3&&z<=42.4)return'Улица у колледжа';if(z>42.4){if(z<46)return'Тротуар';if(z<streetNear&&Math.abs(x)<=52.8)return Math.abs(x)<8?'Выезд от КПП':'Парковка';if(z<streetFar)return'Дорога';if(z<streetWalkEnd)return'Тротуар';return'Газон у дороги'}if(x>25.5&&z>5.5)return'Восточный сад';if(x>25.5&&z<-13.6)return'Площадь с фонтаном';if(x>25.5&&z<5.5)return'Сквер';if(x<-24.5&&z<-14.4)return'Сад с прудом';if(x<-24.5&&z<7)return'Яблоневый сад';if(z>32)return'Въезд и КПП';if(x<-17&&z>5)return'Спортплощадка';if(x>3&&z<10)return'Корпус 2, галерея';if(x<-3)return'Корпус 1';return'Двор'}
 function zone(x,z){
  if(busTransit?.aboard){const r=busTransit.rider;return 'Автобус №1 · '+(r.arrived?'Остановка «'+r.bus.stop.name+'»':BUS_STOPS[r.origin].name+' → '+BUS_STOPS[r.destination].name)}
- if(currentLocation==='college'&&collegeGroceryStore?.inside(x,z)&&feetY<3)return'Продуктовый магазин · 24/7';
+ if(activeWorld.groceryStore?.inside(x,z)&&feetY<3)return'Продуктовый магазин · 24/7';
  if(currentLocation==='college')return'Колледж · '+collegeZone(x,z);
  if(isCollegeInterior(currentLocation))return activeWorld.roomAt(x,z,feetY);
  if(currentLocation==='apartment')return'Дом · '+(activeWorld.roomAt?activeWorld.roomAt(x,z):'Квартира');
@@ -19424,20 +19551,30 @@ function installGroceryStoreRuntime(world,store){
  let lastTime=null;
  const previousUpdate=world.updateCharacters,previousHit=world.dynamicHit;
  world.updateCharacters=function(player=null,sync=false){
-  const result=previousUpdate?.call(this,player,sync),now=clockElapsedMs/1000;
+  const result=previousUpdate?.call(this,player,sync);
+  updateStore(player,sync);
+  return result;
+ };
+ function updateStore(player,sync){
+  const now=clockElapsedMs/1000;
   const p=player??{x:C.position.x,z:C.position.z,feet:feetY};
-  const dx=p.x-(64+2.65),dz=p.z-(34.75+2.72),near=Math.hypot(dx,dz)<4.5&&dz>-.15;
+  const dx=store.localX(p.x)-2.65,dz=store.localZ(p.z)-2.72,near=Math.hypot(dx,dz)<4.5&&dz>-.15;
   const look=near?THREE.MathUtils.clamp(-Math.atan2(dx,dz),-.42,.42):.06*Math.sin(now*.26);
   model.pose({height:grocerySellerAsset.joints[0][2][1],time:now,walking:0,sitting:0,look,headPitch:near?-.025:0,
    handTargets:[{x:-.17,y:.945,z:.32,flex:0},{x:.17,y:.945,z:.32,flex:0}]});
   model.root.updateMatrixWorld(true);
   const dt=lastTime===null||sync?null:Math.max(0,Math.min(.1,now-lastTime));lastTime=now;
   store.updateDoors(p,dt);
-  return result;
- };
+ }
  world.dynamicHit=(x,z,feet)=>!!previousHit?.(x,z,feet)||store.doorHit(x,z,feet)||
-  (Math.abs(feet-store.floor)<.35&&Math.hypot(x-66.65,z-37.47)<.57);
- world.collisionMapping.surfaces.push({x1:64.15,z1:34.9,x2:77.10,z2:40.16,height:store.floor,name:'grocery-floor'});
+  (Math.abs(feet-store.floor)<.35&&Math.hypot(store.localX(x)-2.65,store.localZ(z)-2.72)<.57);
+ if(world.collisionMapping){
+  const [x1,z1,x2,z2]=store.bounds;
+  world.collisionMapping.surfaces.push({x1,z1,x2,z2,height:store.floor,name:'grocery-floor'});
+ }else{
+  const before=world.update;
+  world.update=function(dt,player){before.call(this,dt,player);updateStore(player,false);};
+ }
  world.updateCharacters(null,true);
 }
 installGroceryStoreRuntime(locations.college,collegeGroceryStore);
@@ -20886,8 +21023,13 @@ function createFoodShop(){
  const closeButton=panel.querySelector('.foodClose'),result=panel.querySelector('.foodResult');
  let opened=null,previousFocus=null,purchasing=false;
 
+ function counter(){
+  const store=activeWorld.groceryStore;
+  if(store?.inside(C.position.x,C.position.z))return store.checkout;
+  return activeWorld.foodSeller?FOOD_COUNTERS[currentLocation]:null;
+ }
  function target(){
-  const shop=FOOD_COUNTERS[currentLocation];if(!shop||!activeWorld.foodSeller)return null;
+  const shop=counter();if(!shop)return null;
   const [x,y,z]=shop.counter,dx=x-C.position.x,dz=z-C.position.z;
   const side=shop.yaw===0?1:-1;
   if(Math.abs(feetY)>.28||dz*side>-.08||Math.hypot(dx,dz)>1.7)return null;
@@ -20896,8 +21038,8 @@ function createFoodShop(){
  }
  function refreshCash(){cash.textContent='Наличные: '+TIKK_FORMAT.format(gameCash.balance)+' ТИККов';}
  function buy(item){
-  if(!opened||purchasing||document.hidden||renderingRecovery.blocked||opened!==FOOD_COUNTERS[currentLocation])return;
-  const lesson=window.firstDay?.active;
+  if(!opened||purchasing||document.hidden||renderingRecovery.blocked||opened!==counter())return;
+  const lesson=window.firstDay?.step==='counter';
   const price=lesson?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
   if(price===null)return;
   if(gameCash.balance<price){result.textContent='Недостаточно наличных.';return;}
@@ -20921,14 +21063,14 @@ function createFoodShop(){
  }
  function open(){
   if(opened||frontEnd?.phase!=='game'||!target())return false;
-  opened=FOOD_COUNTERS[currentLocation];previousFocus=document.activeElement;
-  title.textContent=opened.title+(window.firstDay?.active?' · Обед первокурсника':'');result.textContent='';refreshCash();catalog.replaceChildren();catalog.scrollTop=0;
+  opened=counter();previousFocus=document.activeElement;
+  title.textContent=opened.title+(window.firstDay?.step==='counter'?' · Обед первокурсника':'');result.textContent='';refreshCash();catalog.replaceChildren();catalog.scrollTop=0;
   for(const [label,drink] of [['Еда',false],['Напитки',true]]){
    const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label;section.append(heading);
    for(const item of FOOD_MENU.filter(item=>!!item.drink===drink)){
     const row=document.createElement('div'),name=document.createElement('span'),button=document.createElement('button');
     row.className='foodRow';name.textContent=item.name;button.type='button';button.dataset.foodItem=item.id;
-    const amount=window.firstDay?.active?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
+    const amount=window.firstDay?.step==='counter'?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
     if(amount===null)continue;
     const price=TIKK_FORMAT.format(amount)+' ТИККов';
     button.textContent=price;button.setAttribute('aria-label','Купить: '+item.name+' · '+price);
@@ -21066,14 +21208,59 @@ function createPlayerNeeds(){
  }
  let defeated=false,pending=null,notices=[],noticeTimer=null,lastSavedLocation=null,memory=null;
 
+ // Cache the two water effects at the device's actual sample rate.
+ const effects=new Map();
+ function waterSound(context,cue,volume){
+  const flush=cue==='toilet',rate=context.sampleRate;
+  if(!effects.has(cue)){
+   const buffer=context.createBuffer(1,Math.ceil(rate*(flush?3.9:1.34)),rate),data=buffer.getChannelData(0);
+   let low=0,mid=0,seed=37;
+   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+   const peak=(x,width)=>Math.exp(-((x/width)**2));
+   // Water surges, drains into the trap, then trails off into a thin hiss.
+   for(let i=0;i<data.length;i++){
+    const t=i/rate,n=random()*2-1;
+    low+=(n-low)*Math.min(1,1600/rate);
+    mid+=(n-mid)*Math.min(1,9900/rate);
+    if(flush){
+     const flow=(1-Math.exp(-t*6))*(.62+.12*Math.sin(10*t)+.18*Math.sin(5*t))/(1+Math.exp((t-2.53)*4.6));
+     data[i]=flow*(low*1.55+(mid-low)*.5)+mid*(.14*peak(t-3,.42)+.32*peak(t-.075,.03));
+    }else data[i]=(.33*low+.09*mid)*(peak(t-.14,.1)+peak(t-.56,.12)+peak(t-.98,.11));
+   }
+   function bubble(start,hz,life,gain){
+    const index=Math.floor(start*rate);
+    for(let i=0;i<life*rate&&index+i<data.length;i++){
+     const t=i/rate,k=t/life,phase=2*Math.PI*t*hz*(.73+.5*k);
+     data[index+i]+=gain*Math.sin(Math.PI*k)*Math.exp(-2*k)*(Math.sin(phase)+.25*Math.sin(phase*2.01));
+    }
+   }
+   if(flush){
+    for(let i=0;i<170;i++){
+     const t=.14+random()*2.82;
+     bubble(t,68+random()*280,.036+random()*.095,.04+.17*peak(t-2.44,.44));
+    }
+   }else for(const [t,f]of [[.09,195],[.5,164],[.92,185]]){
+    bubble(t,f,.155,.37);bubble(t+.104,f*.66,.186,.48);bubble(t+.156,f*2.38,.055,.11);
+   }
+   effects.set(cue,buffer);
+  }
+  const sound=context.createBufferSource(),gain=context.createGain();
+  sound.buffer=effects.get(cue);
+  gain.gain.value=volume*.76;
+  sound.connect(gain);gain.connect(context.destination);
+  sound.onended=()=>{sound.disconnect();gain.disconnect();};
+  sound.start();
+ }
+
  function playSound(cue,level=20){
   const audio=window.gameAudio,context=audio?.context;
   if(context?.state!=='running')return;
   const volume=audio.debug.volumes.sfx;
   if(!(volume>0))return;
+  if(cue==='toilet'||cue==='drink')return waterSound(context,cue,volume);
   const notes=cue==='defeat'?[[146.83,0,1.4,.13],[220,.08,1.25,.07],[174.61,.14,1.16,.07],[130.81,.52,1.2,.1],[98,.74,.9,.07]]:
    cue==='alert'?[[level<=10?550:440,0,.2,.09],[level<=10?370:330,.16,.26,.062]]:
-   [[420,0,.16,.06],[cue==='toilet'?280:620,.10,.24,.05]];
+   [[420,0,.16,.06],[620,.10,.24,.05]];
   const now=context.currentTime+.023;
   for(const [frequency,offset,length,gain] of notes){
    const voice=context.createOscillator(),envelope=context.createGain(),start=now+offset;
@@ -21102,7 +21289,7 @@ function createPlayerNeeds(){
  }
  function consume(name){
   if(gameMode!=='story'||defeated||pending)return;
-  state.consume(name);refresh();playSound('use');
+  state.consume(name);refresh();playSound(Object.hasOwn(NEEDS_DRINKS,name)?'drink':'use');
  }
  function stationTarget(){
   if(gameMode!=='story'||defeated||pending)return null;
@@ -21121,7 +21308,7 @@ function createPlayerNeeds(){
  }
  function useStation(target){
   if(stationTarget()?.id!==target.id)return false;
-  if(target.id==='needs-water'){state.consume('water');showNotice('Вы попили воды.',2000);playSound('use');}
+  if(target.id==='needs-water'){state.consume('water');showNotice('Вы попили воды.',2000);playSound('drink');}
   else{state.useToilet();showNotice('Туалет · 100%',2000);playSound('toilet');}
   refresh();return true;
  }
@@ -21294,14 +21481,14 @@ const dayOneGoals = {
   meet: 'Повернись к соседу по парте и нажми «Познакомиться».',
   restroom: 'Туалет у кабинета 116. Чтобы бежать, удерживай Shift или кнопку бега во время движения.',
   cafeteria: 'За едой — во второй корпус. Выйди через главный холл и следуй указателю.',
-  queue: 'Встань в очередь к кассе и дождись своей очереди.',
-  counter: 'Подойди к кассе. Купи булочку и воду. Оставь 100 ТИККов на автобус.',
+  queue: 'Встань за последним студентом и дождись своей очереди.',
+  counter: 'У кассы нажми «Меню». Купи булочку и воду. Оставь 100 ТИККов на автобус.',
   eat: 'Открой инвентарь на правой панели. Выбери булочку и нажми «Съесть», затем выпей воду.',
   return: 'Пора домой. Выйди из корпуса, перейди дорогу по зебре и сядь в автобус № 1.',
   casual: 'Переоденься в домашнюю одежду. Она висит в шифонере на месте формы.',
   stroll: 'Выйди во двор. До ужина есть время прогуляться.',
   cash: 'Прохожие иногда роняют деньги. Подойди к купюре, посмотри вниз и нажми «Подобрать».',
-  shops: 'Пройди к витринам. Здесь есть ксерокопия, аптека, магазины одежды и техники.',
+  shops: 'Пройди к витринам. Здесь есть аптека, одежда и техника. Напротив — продукты.',
   playground: 'Во дворе есть качели, карусель и горка. Подойди к площадке. Нажми E, чтобы покататься.',
   home: 'Пора на ужин. Возвращайся домой через четвёртый подъезд.',
   dinner: 'Сядь на стул у кухонного окна и поужинай вместе с мамой.',
@@ -21322,7 +21509,7 @@ function createDayGuide(layer) {
   const hall = [[.55,1.7],[.55,3.48],[.85,4.28],[.85,8.975]];
   const classroom = [...hall,[16.3,8.975],[16.3,-3.05],[21.6,-3.05],[21.6,-4.2],[21.6,-6.63],[16.18,-6.63],[16.18,-7.94]];
   const restroom = [[.85,8.975],[-16.3,8.975],[-16.3,-1.5],[-22.3,-1.5],[-22.3,.45],[-23.75,.45],[-23.75,1.81],[-22.61,1.81]];
-  const lunch = [[0,-1.3],[.85,-8.08],[2.057,-8.08],[2.77,-8.08],[4.58,-10.31],[7.07,-10.31],[7.07,-8.01],[8.52,-7.99]];
+  const lunch = [[0,-1.3],[.85,-8.08],[2.057,-8.08],[2.77,-8.08],[4.58,-10.31],[11.58,-10.31],[11.58,-7.96],[8.52,-7.96]];
   const second = [[-6.8,-7],[0,-7],[0,16],[11.55,16],[11.55,12.8],[11.55,10.75]];
   const backBus = [[11.55,10.95],[11.55,16],[0,16],[4.4,35.6],[3.2,41.8],[3.2,44.48],[45.2,44.48],[55,47.2],[63,50],[71.7,49.6],[71.7,67.6],[62.7,66.7]];
   const bath = [[-3.7,-4.94],[-2.36,-4.94],[-2.36,-2.25],[0,-2.25],[0,2.05],[-1.24,2.05],[-2.55,2.05],[-2.95,.52]];
@@ -21385,9 +21572,9 @@ function createDayGuide(layer) {
       if (step === 'cafeteria') return via('Выход',[...reverse(restroom),...reverse(hall),[0,.3]]);
     }
     if (currentLocation === 'college2') {
-      if (step==='return'||step==='backToFirst') return via('Выход',reverse(lunch));
-      if (step==='cafeteria') return via('Столовая',door('Столовая')?.open ? tail(lunch,1) : lunch.slice(0,3));
-      if (step==='queue') return point('Очередь',7.07,-8.1);
+      if (step==='return'||step==='backToFirst') return via('Выход',[[8.52,-7.96],[7.07,-7.96],[7.07,-10.31],...reverse(lunch.slice(0,5))]);
+      if (step==='cafeteria') return door('Столовая')?.open ? via('Конец очереди',tail(lunch,1)) : via('Столовая',lunch.slice(0,3));
+      if (step==='queue') return point('Очередь',11.58,-7.96);
       if (step==='counter') return point('Касса',8.52,-7.43);
     }
     return null;
@@ -21456,13 +21643,17 @@ function createDayActors() {
     model.names.head.getWorldPosition(headPoint);
     lookAt(headPoint.x,headPoint.y+.095,headPoint.z);
   }
-  function face(model,x,z,tx,tz,time,walking=0,gait=0,headPitch=0) {
+  function face(model,x,z,tx,tz,time,walking=0,gait=0,headPitch=0,speaking=false) {
     const root=model.root;
     root.visible=true;
     root.parent.worldToLocal(root.position.set(x,0,z));
     const target=root.parent.worldToLocal(new THREE.Vector3(tx,0,tz));
     root.rotation.set(0,Math.atan2(target.x-root.position.x,target.z-root.position.z),0);
-    model.pose({time,walking,gait,headPitch:headPitch+.024*Math.sin(time*4),look:.035*Math.sin(time*1.6)});
+    const gesture=speaking?Math.sin(time*1.13)**4:0;
+    const handTargets=speaking?[null,{x:.21+.06*gesture,y:model.standingHeight+.25,
+      z:.29+.07*gesture,weight:.82*gesture,flex:.1}]:undefined;
+    model.pose({time,walking,gait,handTargets,torsoTurn:.058*gesture,
+      headPitch:headPitch+.021*Math.sin(time*3.4),look:.046*Math.sin(time*1.6)-gesture*.05});
     root.updateWorldMatrix(true,true);
   }
   function walk(model,path,t,seconds,focus) {
@@ -21486,17 +21677,17 @@ function createDayActors() {
     const model=activeWorld.mom.model;
     if(wake) {
       C.position.set(-4.42,.93,-4.61);
-      face(model,-3.72,-4.93,C.position.x,C.position.z,time,0,0,.51);
+      face(model,-3.72,-4.93,C.position.x,C.position.z,time,0,0,.51,true);
       lookAtHead(model);
       pitch+=.012*Math.sin(time*2);
     } else {
-      face(model,-.12,1.05,C.position.x,C.position.z,time);
+      face(model,-.12,1.05,C.position.x,C.position.z,time,0,0,0,true);
       lookAtHead(model);
     }
   }
   function teacher(intro,time) {
     const model=intro?activeWorld.teacher110.model:activeWorld.visitor110.model;
-    face(model,...teacherSpot,16.7,-7.1,time);
+    face(model,...teacherSpot,16.7,-7.1,time,0,0,0,true);
     return model;
   }
   function teacherWalk(intro,entering,t,seconds) {
@@ -21551,28 +21742,83 @@ function createDayActors() {
       misha:create(misha108Asset,'misha-108',.984)};
     return queue;
   }
-  function showQueue(time,progress=0) {
+  // The last metre of each path is a turn and sit beside a real cafeteria table.
+  const lineX=8.52, lineZ=-7.96, spacing=1.02;
+  const routes=[
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-9.459],[6.415,-9.459]],
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-8.841],[7.735,-8.841]],
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-10.31],[8.85,-10.31],[8.85,-11.171],[9.485,-11.171]],
+    [[11.58,-8.95],[11.58,-9.459],[12.235,-9.459]]
+  ];
+  const progress=(t,d)=>THREE.MathUtils.clamp(t/d,0,1);
+  function dine(model,index,elapsed,time){
+    const path=routes[index], [x,z]=path.at(-1);
+    const side=index===0?-1:1;
+    const travel=[2.7,2.33,5.2,1.28][index];
+    const ascent=characterEase(progress(elapsed-travel,.85));
+    if(elapsed<travel){
+      walk(model,path,progress(elapsed,travel),time,[x+side,z]);
+      return;
+    }
+    const root=model.root;
+    root.visible=true;root.position.set(x,0,z);root.rotation.set(0,side*Math.PI/2,0);
+    const eating=(1+Math.sin(time*1.1+index*1.7))*.5;
+    model.pose({time,height:THREE.MathUtils.lerp(model.standingHeight,.55,ascent),
+      sitting:ascent,lean:.18*Math.sin(Math.PI*ascent)+.08*ascent,
+      headPitch:.12*ascent+.04*eating,look:.07*Math.sin(time*.52),
+      handTargets:[{x:-.14,y:.83,z:.34,weight:ascent},{x:.14,y:.84+.13*eating,z:.33-.09*eating,weight:ascent}]});
+    root.updateWorldMatrix(true,true);
+  }
+  function advanceLine(index,t){
+    let moved=0;
+    for(let i=0;i<index;i++)moved+=characterEase(progress(t-i*2.45-.78,1.12));
+    return moved;
+  }
+  function showQueue(time,elapsed=-1) {
     const {students,group,misha}=lunchCrowd();
     group.visible=true;
-    misha.root.visible=false;
+    if(elapsed<0)misha.root.visible=false;
+    else dine(misha,3,elapsed,time);
     students.forEach((model,i)=>{
-      const path=[[8.5+i*.78,-7.98],[11.5,-7.98],[11.5,-10.25],[13.8,-10.25]];
-      const step=THREE.MathUtils.clamp(progress*1.45-i*.22,0,1);
-      if(step<=0)face(model,...path[0],i?7.5:8.52,i?-7.98:-6.65,time+i);
-      else walk(model,path,step,time,[4,-10.22]);
-      if(step>=1)model.root.visible=false;
+      const t=elapsed-2.45*i;
+      if(t>=0){dine(model,i,t,time+i);return;}
+      const moved=advanceLine(i,elapsed),x=lineX+(i-moved)*spacing;
+      const moving=Math.abs(Math.sin(Math.PI*moved));
+      const turn=characterEase(progress(-t,.52));
+      face(model,x,lineZ,x-turn,lineZ+1-turn,time+i,moving,moved*spacing/model.cycleLength);
     });
   }
   function approach(t,seconds) {
     const {misha}=lunchCrowd();
-    walk(misha,[[7.07,-10.18],[7.07,-9.18],[7.16,-8.84]],t,seconds,[C.position.x,C.position.z]);
+    showQueue(seconds);
+    walk(misha,[[11.58,-10.31],[11.58,-8.95]],t,seconds,[C.position.x,C.position.z]);
     lookAtHead(misha);
   }
+  function waitInLine(t,seconds){
+    showQueue(seconds,seconds);
+    const moved=advanceLine(3,seconds);
+    C.position.set(lineX+(3-moved)*spacing,1.7+.018*Math.sin(moved*2*Math.PI),lineZ);
+    const turn=characterEase(progress(seconds-6.2,1.4));
+    lookAt(lineX-.45*(1-turn),1.48,-7.1);
+  }
+  function join(t,seconds,from){
+    showQueue(seconds);
+    C.position.lerpVectors(from,new THREE.Vector3(lineX+3*spacing,1.7,lineZ),characterEase(progress(t,.58)));
+    lookAt(lineX,1.5,lineZ+.3);
+  }
+  function seatedLunch(time){
+    if(!queue||!queue.group.visible)showQueue(time,12);
+    else if(!queue.nextPose||time>=queue.nextPose){
+      showQueue(time,12);
+      queue.nextPose=time+1/24;
+    }
+  }
+
   function reset() {
     stand();
     if(queue)queue.group.visible=false;
   }
-  return {reset,lookAt,lookAtHead,teacher,teacherWalk,bogdan,mom,sit,stand,showQueue,approach,
+  return {reset,lookAt,lookAtHead,teacher,teacherWalk,bogdan,mom,sit,stand,showQueue,approach,join,waitInLine,seatedLunch,
     get avatarPose(){return seated;},get queue(){return queue;}};
 }
 function createDayScenes(layer) {
@@ -21604,7 +21850,7 @@ function createDayScenes(layer) {
     retry.hidden=true;
     Promise.resolve(clip.play()).catch(error=>{
       if(audio!==clip || paused)return;
-      if(error.name==='NotAllowedError')retry.hidden=false;
+      if(!current.sound&&error.name==='NotAllowedError')retry.hidden=false;
       else unavailable=true;
     });
   }
@@ -21641,7 +21887,12 @@ function createDayScenes(layer) {
       done?.();
       return;
     }
-    if(current.id) {
+    if(current.sound) {
+      audio=new Audio(current.sound);
+      audio.loop=true;
+      audio.volume=.62*(window.gameAudio?.debug?.volumes?.sfx??1);
+      play();
+    } else if(current.id) {
       const [name,duration,captions]=firstDayLines[current.id];
       current.duration=duration;
       subtitle.querySelector('strong').textContent=name;
@@ -21749,7 +22000,7 @@ function createDayScenes(layer) {
     elapsed+=delta;
     if(!retry.hidden){elapsed=0;return true;}
     if(audio&&!unavailable&&elapsed>current.duration+6)unavailable=true;
-    const clock=audio&&!unavailable?audio.currentTime:elapsed;
+    const clock=!current.sound&&audio&&!unavailable?audio.currentTime:elapsed;
     if(current.captions) {
       const text=current.captions.findLast(([at])=>at<=clock)?.[1]||'';
       const body=subtitle.querySelector('span');
@@ -21757,7 +22008,7 @@ function createDayScenes(layer) {
       subtitle.hidden=!text;
     }
     current.animate?.(Math.min(1,clock/current.duration),clock);
-    const done=audio&&!unavailable?audio.ended:elapsed>=current.duration;
+    const done=!current.sound&&audio&&!unavailable?audio.ended:elapsed>=current.duration;
     if((done || (current.cutAt && clock>=current.cutAt)) && retry.hidden) {
       current.animate?.(1,current.cutAt??current.duration);
       next();
@@ -21814,7 +22065,66 @@ function createFirstDay() {
   const lesson=()=>story&&['restroom','cafeteria','queue','counter','eat'].includes(story.step);
   const setTime=(hour,minute)=>gameTime.set(gameTime.get().day,hour,minute);
 
+  let sleepPose=null,bedtimeView=null;
+  function restoreView() {
+    if(!bedtimeView)return;
+    C.layers.mask=bedtimeView.mask;
+    C.position.copy(bedtimeView.position);
+    yaw=bedtimeView.yaw;
+    pitch=bedtimeView.pitch;
+    C.rotation.set(pitch,yaw,0);
+    sleepPose=bedtimeView=null;
+  }
+  function bedtime(wake) {
+    if(scene.busy)return;
+    guide.hide();
+    layer.hidden=false;
+    const {mom}=activeWorld, state=mom.state;
+    const start=state.action==='sleep'?state.elapsed:0;
+    const standing=playerAvatar.model.standingHeight;
+    const prep=state.action==='tv'||(state.action==='sleep'&&!state.settled)?Math.max(0,4.85-start):0;
+    const mix=THREE.MathUtils.lerp;
+    const ease=x=>characterEase(THREE.MathUtils.clamp(x,0,1));
+    bedtimeView={position:C.position.clone(),mask:C.layers.mask,yaw,pitch};
+    // Sample the regular TV → bedroom routine without advancing the simulation.
+    const moveMom=seconds=>mom.bedtime(start+seconds);
+    const shots=[];
+    if(prep>0)shots.push(wait(prep,(t,s)=>{
+      moveMom(s);
+      C.position.set(-2.63,1.49,-5.14);
+      const p=mom.model.root.position;
+      actors.lookAt(p.x,1.05+.18*t,p.z);
+      blackout(ease((s-prep+.38)/.38));
+    }));
+    shots.push(wait(5.2,(_,s)=>{
+      moveMom(prep+s);
+      C.layers.disable(2);
+      C.layers.enable(1);
+      const sit=ease(s/1.43), swivel=ease((s-1.32)/1.6), rest=ease((s-1.65)/2.05);
+      const breath=Math.sin(s*1.72);
+      const yaw=(1-swivel)*Math.PI/2, pitch=-rest*Math.PI/2;
+      const height=mix(standing,.644,sit*(1-rest));
+      // Rotate around the hips, keeping the pelvis on the sofa cushion.
+      const pelvis=new THREE.Vector3(mix(-4.17,-4.59,sit)+.11*swivel,mix(standing,.644,sit),-4.02+.045*swivel);
+      const axis=new THREE.Vector3(0,height,0).applyEuler(new THREE.Euler(pitch,yaw,0,'YXZ'));
+      sleepPose={position:pelvis.sub(axis),yaw,pitch,height,sitting:sit*(1-rest),
+        lean:.23*Math.sin(Math.PI*sit)+.05*Math.sin(Math.PI*rest)+rest*(.012+.009*breath),
+        palmRest:rest,look:.31*swivel,headPitch:.1*sit-.07*rest,sleeping:ease((s-3.25)/.84),
+        hands:[{x:-.205,y:height+.075,z:.23-.18*rest,flex:.035,weight:sit},
+          {x:.14-.065*rest,y:height+.095+.085*rest,z:.24-.08*rest+.006*rest*breath,flex:.06,weight:sit}]};
+      C.position.set(-2.27-.18*rest,1.59+.25*rest,-4.97-.07*rest);
+      actors.lookAt(-4.47,1.14-.46*rest,-4.02-.19*rest);
+      blackout(1-ease(s/.42)+ease((s-4.22)/.98));
+    }),{...wait(15,()=>blackout(1)),sound:apartmentMomSnore});
+    sequence(shots,()=>{
+      restoreView();
+      wake();
+    });
+  }
+
+
   function reset() {
+    restoreView();
     scene.reset();
     actors.reset();
     story=drop=null;
@@ -21946,20 +22256,15 @@ function createFirstDay() {
   function joinQueue() {
     guide.hide();
     actors.showQueue(0);
-    C.position.set(7.09,1.7,-8.04);
-    actors.lookAt(8.55,1.45,-7.78);
-    sequence([wait(2.4,(_,s)=>actors.showQueue(s)),wait(2.5,actors.approach),
+    const from=C.position.clone();
+    sequence([wait(2.4,(t,s)=>actors.join(t,s,from)),wait(2.5,actors.approach),
       line(22,(_,s)=>actors.approach(1,s))],()=>{
       scene.ask('Мише не хватает 50 ТИККов на обед.\nУ тебя '+gameCash.balance+' ТИККов.',[
         [true,'Дать 50',gameCash.balance<50],[false,'Отказать']
       ],give=>{
         const helped=give&&gameCash.spend(50,'help-misha');
         story.misha=helped?'helped':'declined';
-        sequence([line(helped?23:24,(_,s)=>actors.approach(1,s)),wait(5,(t,s)=>{
-          actors.lookAt(8.52,1.3,-7.5);
-          actors.showQueue(s,t);
-        })],()=>{
-          actors.queue.group.visible=false;
+        sequence([line(helped?23:24,(_,s)=>actors.approach(1,s)),wait(11,actors.waitInLine)],()=>{
           go('counter');
         });
       });
@@ -22028,13 +22333,14 @@ function createFirstDay() {
     if(step==='stroll'&&currentLocation==='entrance4')return dayOneGoals.stairs;
     if(step==='essentials'&&playerInventory.has('intercomKey'))return 'Часы лежат в средней секции под телевизором. Возьми их, чтобы следить за временем.';
     if(step==='dinner'&&waitingForDinner)return 'Ужин окончен. Нажми «Встать» или E.';
-    if(step==='cafeteria'&&currentLocation==='college2')return 'В первом коридоре справа — столовая. Открой дверь и пройди к кассе.';
+    if(step==='cafeteria'&&currentLocation==='college2'&&distance(11.58,-7.96)>=6)return 'В первом коридоре справа — столовая. Открой дверь и иди в конец очереди.';
     if(step==='restroom'&&distance(-16.3,8.9)<4)return 'Здесь лестница на верхние этажи. Оставайся на первом этаже и иди по коридору к кабинету 116.';
     if(step==='restroom'&&distance(-22.3,-.35)<4)return 'Открой дверь мужского туалета. Зайди в свободную кабинку и нажми E.';
     if(step==='restroom'&&distance(8.1,7.87)<4)return 'Здесь учительская 110. Перед входом к директору постучи дважды. Туалет дальше по коридору.';
     if(step==='restroom'&&distance(0,8.8)<4)return 'Отсюда через турникеты можно выйти во двор. Сейчас иди прямо, к лестничному холлу.';
     if(step==='eat'&&story.ate)return 'Осталось выпить воду. Выбери её в инвентаре и нажми «Выпить».';
     if(step==='eat'&&story.drank)return 'Осталось поесть. Выбери булочку в инвентаре и нажми «Съесть».';
+    if(step==='cafeteria'&&currentLocation==='college2'&&distance(11.58,-7.96)<6)return 'Займи место за последним студентом. Вместе с очередью ты подойдёшь к кассе.';
     if(step==='counter'&&story.bun)return 'Купи воду у той же кассы. Обед появится в инвентаре.';
     if(step==='counter'&&story.water)return 'Купи булочку у той же кассы. Обед появится в инвентаре.';
     return dayOneGoals[step];
@@ -22062,9 +22368,10 @@ function createFirstDay() {
       playerNeeds.tutorial('lunch');
       go('cafeteria');
     }
+    if(world==='college2'&&['counter','eat','return'].includes(step))actors.seatedLunch(time);
     if(step==='cafeteria'&&world==='college2') {
       actors.showQueue(time);
-      if(distance(7.07,-8.1)<1.2)go('queue');
+      if(distance(11.58,-7.96)<.86)go('queue');
     }
     if(step==='queue'&&world==='college2')return joinQueue();
     if(step==='counter'&&story.bun&&story.water)go('eat');
@@ -22074,7 +22381,7 @@ function createFirstDay() {
     if(step==='stroll'&&world==='home')go('cash');
     if(step==='cash'&&world==='home'&&!drop?.parent)startWalkLesson();
     if(step==='shops'&&distance(84,-12)<5) {
-      showNotice('В магазине одежды можно купить вещи со счёта Б-Банка. Продуктовый и киоск находятся у колледжа.',6500);
+      showNotice('В магазине одежды платят со счёта Б-Банка. Напротив — круглосуточные «Продукты». За еду на кассе платят наличными.',6500);
       go('playground');
     }
     if(step==='playground'&&distance(46,31.95)<6) {
@@ -22142,7 +22449,7 @@ function createFirstDay() {
         if(!['stairs','stroll'].includes(step))return stop(instruction());
         break;
       case 'buyFood':
-        if(step!=='counter')return stop(instruction());
+        if(step!=='counter'&&isBefore('casual'))return stop(instruction());
         break;
       case 'busBoard':
         if(!this.canBoard(currentLocation))return stop(instruction());
@@ -22191,9 +22498,9 @@ function createFirstDay() {
     const limit=isBefore('dinner')?1124:story.step==='dinner'?1152:1439;
     return ((gameTime.get().day-1)*1440+limit)*REAL_MS_PER_GAME_MINUTE;
   }
-  return {reset,start,update,frame,target,handle,knock,tutorialPrice,purchase,clockLimit,
+  return {reset,start,update,frame,bedtime,target,handle,knock,tutorialPrice,purchase,clockLimit,
     get busy(){return scene.busy;}, get seated(){return !!actors.avatarPose;},
-    get avatarPose(){return actors.avatarPose;}, get lesson(){return !!lesson();},
+    get avatarPose(){return sleepPose||actors.avatarPose;}, get lesson(){return !!lesson();},
     get step(){return story?.step;}, get active(){return !!story&&!story.completed;},
     get needsKnock(){return story?.step==='knock';},
     canBoard(origin) {

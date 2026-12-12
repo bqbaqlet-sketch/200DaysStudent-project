@@ -15,7 +15,17 @@ const document = { createElement: () => ({width: 0, height: 0, getContext: () =>
 const start = html.includes('// BEGIN HOME_LOCATION') ? html.indexOf('// BEGIN HOME_LOCATION') : html.indexOf('function buildHomeLocation()');
 const end = html.indexOf('// ---- Интерьер четвёртого подъезда.', start);
 const cars = html.match(/\/\/ BEGIN STREET_CARS([\s\S]*?)\/\/ END STREET_CARS/)?.[1] || '';
-const world = new vm.Script(cars + '\n' + html.slice(start, end) + '\nbuildHomeLocation()').runInNewContext({THREE, document});
+const grocerySource = fs.readFileSync(path.resolve(__dirname, '../assets/world/grocery-store.js'), 'utf8');
+assert(html.replaceAll('\r\n','\n').includes(grocerySource.trim().replaceAll('\r\n','\n')));
+const world = new vm.Script(cars + '\n' + grocerySource + '\n' + html.slice(start, end) + '\nbuildHomeLocation()').runInNewContext({
+  THREE, document,
+  // The isolated geometry fixture excludes character assets and their schedules.
+  installGroceryStoreRuntime(world, store) {
+    world.groceryStore=store;
+    const prior=world.dynamicHit;
+    world.dynamicHit=(x,z,y=0)=>prior(x,z,y)||store.doorHit(x,z,y);
+  }
+});
 const hit = (x, z) => !world.contains(x, z) || world.dynamicHit(x, z) ||
   world.colliders.some(b => x > b[0] - .35 && x < b[2] + .35 && z > b[1] - .35 && z < b[3] + .35);
 assert(!hit(world.spawn[0], world.spawn[2]), 'Player spawn must be clear');
@@ -66,6 +76,14 @@ assert.equal(towerLevels[1],1.4);
 assert(towerLevels[2]>.23 && towerLevels[2]<1.4,'The tower slide must descend from the platform');
 assert.equal(towerLevels[3],.145);
 assert.deepEqual(walk([[31.5,36.4],[31.5,37.04],[31.5,38],[31.5,36.4]]), [.145,.214,.17,.145]);
+const store=world.groceryStore;
+assert(store.alwaysOpen&&hit(88.625,-1.75),'Grocery doors start closed');
+store.updateDoors({x:88.625,z:-3,feet:0},null);
+const [cashX,,cashZ]=store.checkout.counter;
+const shopping=walk([[88.625,-6],[88.625,-3],[88.625,-.98],[cashX,cashZ-.7]]);
+assert.equal(shopping.at(-1),store.floor);
+assert.equal(world.streetZone(cashX,cashZ-.7),'Продуктовый магазин · 24/7');
+assert(hit(cashX,cashZ)&&hit(85,-1.75),'Grocery counter and side windows stay solid');
 const market = world.scene.userData.market;
 assert.equal(market.shops.map(shop => shop.title).join('|'),'КСЕРОКОПИЯ|АПТЕКА|МАГАЗИН ОДЕЖДЫ|МАГАЗИН ТЕХНИКИ');
 assert.equal(market.stops.length,2);

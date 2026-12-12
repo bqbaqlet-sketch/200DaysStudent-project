@@ -69,6 +69,8 @@ const game=fs.readdirSync(project).find(name=>name!=='index.html'&&name.endsWith
      const {model,area}=actor.root.userData;
      seen.add(model);models.add(model);
      const p=actor.root.position;
+     const displayed=actor.root.getWorldPosition(new THREE.Vector3());
+     if(displayed.distanceTo(p)>.001)throw Error('Crowd collision differs from rendered position: '+actor.root.name);
      (areas[area]??=[]).push({at:p.toArray(),model,floor:activeWorld.roomAt?.(p.x,p.z,p.y)});
      for(const mesh of actor.root.children)if(mesh.isSkinnedMesh){geometry.add(mesh.geometry);mats.add(mesh.material);}
     }
