@@ -97,7 +97,7 @@ function createGameFrontEnd(){
   if(phase==='menu')renderMenu(t);
   else if(phase!=='game')R.render(activeWorld.scene,C);
  }
- const titles={settings:'Настройки',support:'Поддержка',advertising:'Реклама',donation:'Пожертвование',pause:'Пауза',chapter:'Первое утро'};
+ const titles={settings:'Настройки',support:'Поддержка',advertising:'Реклама',donation:'Пожертвование',pause:'Пауза',chapter:'Первое сентября'};
  function showPanel(name,origin=phase){
   previousFocus=document.activeElement;panelOrigin=origin;currentPanel=name;panelTitle.textContent=titles[name];
   for(const content of panel.querySelectorAll('[data-menu-panel]'))content.hidden=content.dataset.menuPanel!==name;
@@ -124,7 +124,7 @@ function createGameFrontEnd(){
   clockFrame=null;last=performance.now();resetInput();
  }
  function pause(){
-  if(window.playerNeeds?.stopped)return;
+  if(window.playerNeeds?.stopped||window.firstDay?.busy)return;
   window.gameWeather?.pause();
   window.gamePhone?.close();
   window.inventoryUI?.close();
@@ -135,6 +135,7 @@ function createGameFrontEnd(){
   if(!activeWorld.playground)activeWorld.pauseMedia?.();window.playerNeeds?.pauseMenu();showPanel('pause','game');
  }
  function returnToMenu(){
+  window.firstDay?.reset();
   window.gameWeather?.pause();
   window.gamePhone?.close();
   window.inventoryUI?.close(true);
@@ -151,6 +152,7 @@ function createGameFrontEnd(){
  }
  function startGame(mode,present=false,saved=null){
   if(!['story','tester'].includes(mode))throw Error('Unknown game mode');
+  window.firstDay?.reset();
   stopMusic(true);resetInput();timeControls.close();panel.hidden=true;currentPanel=null;intro.hidden=true;start.style.display='none';
   phase='launching';gameMode=mode;root.dataset.mode=mode;root.dataset.screen='chapter';
   window.playerNeeds?.arm(mode,saved);
@@ -161,7 +163,7 @@ function createGameFrontEnd(){
    playerInventory.reset(mode);playerSprint.reset();clothingStore.reset();window.gameCash?.reset();
    playerClothing.reset();playerAvatar.setOutfit('casual');locations.apartment?.wardrobe.refreshClothes();
    resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
-   const minute=saved?.time??(mode==='story'?6*60+55:7*60+30);
+   const minute=saved?.time??(mode==='story'?8*60+35:7*60+30);
    gameTime.set(Math.floor(minute/(24*60))+1,Math.floor(minute/60)%24,minute%60);
    // Restore carried items before crossing any key-gated apartment transition.
    if(saved)window.playerNeeds?.restoreProgress(saved);
@@ -169,14 +171,13 @@ function createGameFrontEnd(){
    if(currentLocation!==location)switchLocation(location,{fresh:true,spawn,exitingCollege:true,fromApartment:true,exiting:true,deferRender:present,restarting:true});
    else{C.position.set(...(spawn?.position??activeWorld.spawn));yaw=spawn?.yaw??activeWorld.yaw??0;pitch=spawn?.pitch??activeWorld.pitch??0;feetY=spawn?.feetY??0;fly=0;}
    C.rotation.set(pitch,yaw,0);updateFlyUI();
-   if(mode==='story'&&!saved)window.gameCash?.credit(500,'starting-cash');
    return true;
   };
   document.getElementById('gameClock').disabled=mode==='story';
   document.getElementById('gameClock').setAttribute('aria-label',mode==='story'?'Игровое время':'Игровое время — перемотать');
-  story=mode==='story'?(saved?{...saved.story}:{chapter:1,step:'dress',rodeBus:false,completed:false}):null;started=true;requestLandscape();
+  story=mode==='story'?(saved?{...saved.story}:{chapter:1,step:'dream',rodeBus:false,completed:false,dayOne:true}):null;started=true;requestLandscape();
   const finish=()=>{
-   if(story&&saved){objective.hidden=false;resume();updateStory();}
+   if(story&&saved){objective.hidden=false;resume();story=firstDay.start(story);}
    else if(story){phase='chapter';showPanel('chapter','game');updateStory();}
    else{objective.hidden=true;resume();}
   };
@@ -184,22 +185,12 @@ function createGameFrontEnd(){
   else{enter();finish();}
  }
  document.getElementById('play').onclick=()=>startGame('story',true);document.getElementById('testerMode').onclick=()=>startGame('tester',true);
- document.getElementById('beginChapter').onclick=()=>{objective.hidden=false;resume();window.playerNeeds?.save();};
- const goals={dress:'Переоденься в форму: открой шкаф в комнате и удерживай E на одежде.',leave:'Выйди из квартиры и спустись во двор.',bus:'Доберись до колледжа на автобусе №1. Проезд — '+BUS_ROUTE.fare+' ТИККов.',college:'Войди в первый корпус колледжа.',classroom:'Найди кабинет 108 и войди в него.',complete:'Первое утро завершено. Ты в кабинете 108.'};
- const goalText=step=>step==='leave'&&needsFirstDayKey()?'Возьми ключ в тумбочке под телевизором, затем выйди во двор.':goals[step];
- function storyStep(next){const previous=story.step;story.step=next;objectiveText.textContent=goalText(next);dispatchEvent(new CustomEvent('game:story-step',{detail:{chapter:1,previous,current:next}}));}
+ document.getElementById('beginChapter').onclick=()=>{
+  if(phase!=='chapter')return;
+  objective.hidden=false;resume();story=firstDay.start();
+ };
  function updateStory(){
-  if(!story)return;
-  if(irinaAttendance.blocked()){objectiveText.textContent='Сегодня занятия для тебя закрыты. Возвращайся завтра в школьной форме.';return;}
-  objectiveText.textContent=goalText(story.step);
-  if(story.step==='dress'&&playerClothing.equipped==='uniform')storyStep('leave');
-  if(story.step==='leave'&&currentLocation==='home')storyStep('bus');
-  if(story.step==='bus'){
-   if(busTransit.aboard&&busTransit.rider?.origin==='home')story.rodeBus=true;
-   if(story.rodeBus&&!busTransit.aboard&&currentLocation==='college')storyStep('college');
-  }
-  if(story.step==='college'&&currentLocation==='college1')storyStep('classroom');
-  if(story.step==='classroom'&&currentLocation==='college1'&&/108/.test(activeWorld.roomAt(C.position.x,C.position.z,feetY))){story.completed=true;storyStep('complete');showNotice('Ты добрался до кабинета 108. Первое утро завершено.',6000);}
+  if(story)window.firstDay?.update();
  }
  function focusable(){return Array.from((panel.hidden?start:panel).querySelectorAll('button,input,a')).filter(element=>!element.disabled&&!element.hidden&&element.getClientRects().length);}
  addEventListener('keydown',event=>{

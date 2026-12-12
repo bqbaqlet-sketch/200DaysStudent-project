@@ -15,6 +15,8 @@
     "prepare:apartment": "node scripts/prepare-apartment-essentials.mjs",
     "test:apartment": "node .preview/check-apartment-essentials.cjs",
     "test": "node .preview/run-checks.cjs",
+    "sync:day-one": "node scripts/sync-day-one.mjs",
+    "test:day-one": "node .preview/check-day-one.cjs",
     "test:bus": "node .preview/check-bus-route.cjs",
     "test:college2": "node .preview/check-college2-browser.cjs",
     "test:driver": "node .preview/check-bus-driver.cjs",

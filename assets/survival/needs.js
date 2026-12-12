@@ -40,11 +40,16 @@ function createNeedsState(){
   for(const key of Object.keys(readings))readings[key]=range(saved?.readings[key]??100);
   digestion=saved?.digestion??0;
  }
+ function tutorial(kind){
+  digestion=0;
+  if(kind==='toilet')readings.toilet=0;
+  if(kind==='lunch')readings.hunger=readings.thirst=0;
+ }
  function useToilet(){readings.toilet=100;digestion=0;}
- return {consume,advance,restore,useToilet,snapshot:()=>({readings:{...readings},digestion})};
+ return {consume,advance,restore,useToilet,tutorial,snapshot:()=>({readings:{...readings},digestion})};
 }
 
-function validNeedsState(value){
+function validNeedsState(value,lesson=false){
  return !!value?.readings&&Number.isFinite(value.digestion)&&value.digestion>=0&&value.digestion<=200&&
-  Object.keys(NEEDS_NAMES).every(key=>Number.isFinite(value.readings[key])&&value.readings[key]>0&&value.readings[key]<=100);
+  Object.keys(NEEDS_NAMES).every(key=>Number.isFinite(value.readings[key])&&(lesson?value.readings[key]>=0:value.readings[key]>0)&&value.readings[key]<=100);
 }

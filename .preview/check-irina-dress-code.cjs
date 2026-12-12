@@ -1,3 +1,4 @@
+const storyCheckpoint=require('./story-checkpoint.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'irina-dress-code-qa');fs.mkdirSync(out,{recursive:true});
@@ -68,7 +69,7 @@ const game=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.
   // The second building remains usable in uniform when there is no sanction.
   assert.equal(await page.evaluate(()=>{switchLocation('college',{exitingCollege:true});return switchLocation('college2',{fresh:true});}),true);
   // Story cannot report successful attendance while the player is expelled.
-  await page.evaluate(()=>{mainMenu.start('story');document.getElementById('beginChapter').click();gameTime.set(1,8,0);dressOutfit('casual');dressEnter();mainMenu.updateStory();});
+  await page.evaluate(storyCheckpoint,{step:'college'});await page.evaluate(()=>{gameTime.set(1,8,0);dressOutfit('casual');dressEnter();mainMenu.updateStory();});
   assert.equal(await page.evaluate(()=>mainMenu.story.completed),false);assert((await page.locator('#storyObjective').innerText()).includes('завтра'));
   await page.evaluate(()=>dressFinish());await waitForLocation('college');await page.evaluate(()=>mainMenu.start('tester'));assert.equal(await page.evaluate(()=>irinaAttendance.blocked()),false);assert.equal(await page.evaluate(()=>collegeAdmission.pending),false);assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('collegeDismissal')),false);
   report.mobile=[];

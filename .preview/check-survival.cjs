@@ -1,3 +1,4 @@
+const storyCheckpoint=require('./story-checkpoint.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const {browserOptions,withoutRendering}=require('./test-runtime.cjs');
@@ -31,8 +32,7 @@ assert.deepEqual(Array.from(warning.advance(700).warnings,x=>x.level),[20,15,10,
   const file=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.html'));
   const ready=()=>page.waitForFunction(()=>mainMenu.phase==='game'&&!sceneLoading.active,null,{polling:50,timeout:60000});
   await page.goto(pathToFileURL(path.join(root,file)).href,{waitUntil:'domcontentloaded',timeout:90000});
-  await page.evaluate(()=>mainMenu.start('story'));
-  await page.locator('#beginChapter').tap();await ready();
+  await page.evaluate(storyCheckpoint);await ready();
   assert.deepEqual(await page.locator('#needsHUD strong').allTextContents(),['100%','100%','100%']);
   await page.evaluate(()=>{
    window.aimAt=(x,z,tx,tz)=>{C.position.set(x,1.7,z);C.lookAt(tx,1.1,tz);yaw=C.rotation.y;pitch=C.rotation.x;feetY=0;updateInteraction(performance.now());};
@@ -82,7 +82,9 @@ assert.deepEqual(Array.from(warning.advance(700).warnings,x=>x.level),[20,15,10,
   await page.evaluate(()=>gameTime.set(5,6,55,{survival:true}));
   await page.locator('#needsRestart').tap();
   await page.locator('#beginChapter').tap();await ready();
-  assert.deepEqual(await page.evaluate(()=>[gameCash.balance,gameTime.get().day,playerInventory.items.length]),[500,1,0]);
+  assert.deepEqual(await page.evaluate(()=>[gameCash.balance,gameTime.get().day,playerInventory.items.length]),[0,1,0]);
+  assert(await page.locator('#firstDay .dream').isVisible());
+  await page.evaluate(storyCheckpoint,{step:'shower',cash:0,time:515});
   assert.deepEqual(await page.evaluate(()=>gamePhone.alarm.snapshot()),{enabled:false,minute:420,tone:'classic'});
   for(const building of ['college1','college2']){
    const reachable=await page.evaluate(id=>{

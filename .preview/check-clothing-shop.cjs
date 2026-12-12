@@ -1,3 +1,4 @@
+const storyCheckpoint=require('./story-checkpoint.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const {browserOptions}=require('./test-runtime.cjs');
@@ -157,8 +158,8 @@ const game=fs.readdirSync(project).find(file=>file!=='index.html'&&file.endsWith
    return {hidden,restored:ears.visible};
   });
   assert.deepEqual(accessorySwap,{hidden:true,restored:true});
+  await page.evaluate(storyCheckpoint);
   const storyCheckout=await page.evaluate(()=>{
-   mainMenu.start('story');document.getElementById('beginChapter').click();
    return {...aimCheckout(),phase:mainMenu.phase,mode:gameMode};
   });
   assert.deepEqual(storyCheckout,{clear:true,action:'buyClothes',allowed:true,phase:'game',mode:'story'});

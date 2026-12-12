@@ -1,3 +1,4 @@
+const storyCheckpoint=require('./story-checkpoint.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'apartment-essentials-qa');fs.mkdirSync(out,{recursive:true});
 const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.html')));
@@ -12,7 +13,7 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
    await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',route=>route.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));
    await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
    await page.goto(pathToFileURL(game).href,{waitUntil:'load',timeout:60000});
-   await page.evaluate(()=>mainMenu.start('story'));await page.locator('#beginChapter').click();
+   await page.evaluate(storyCheckpoint);
    await page.evaluate(()=>{
     window.advanceFurniture=(seconds=.4)=>{for(let t=0;t<seconds;t+=.05)activeWorld.livingRoom.update(.05);updateInteraction(performance.now());};
     window.lookAtObject=object=>{
@@ -129,7 +130,7 @@ const game=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&n
    const allowed=getInteractionTarget().allowed;beginInteraction('key');const normal=currentLocation;completeInteraction({action:'enter',entry:4,allowed:true});const direct=currentLocation;
    const switched=switchLocation('entrance4',{fresh:true});return {allowed,normal,direct,switched,location:currentLocation};
   });assert.deepEqual(report.noKey,{allowed:false,normal:'home',direct:'home',switched:false,location:'home'});
-  await page.evaluate(()=>mainMenu.start('story'));await page.locator('#beginChapter').click();
+  await page.evaluate(storyCheckpoint);
   assert.deepEqual(await page.evaluate(()=>playerInventory.items),[]);assert(await page.locator('#gameClock').isHidden());
   assert.deepEqual(await page.evaluate(()=>activeWorld.livingRoom.cabinets.map(c=>c.open)),[0,0,0]);
   await page.evaluate(()=>mainMenu.start('tester'));

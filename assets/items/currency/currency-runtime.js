@@ -83,5 +83,12 @@ function createMoneyPickups(){
  }
  function reset(){for(const row of worlds.values())row.world.scene.remove(row.group);worlds.clear();walkers=new WeakMap();}
  addEventListener('game:cash-change',event=>{if(event.detail.reason==='reset')reset();});
- return {onWalk,update,target,collect,reset,rules:TIKK_DROP_RULES,get debug(){return [...worlds.values()].map(r=>({location:r.id,drops:[...r.drops.values()].map(d=>({id:d.id,position:d.root.position.toArray(),settled:d.settled,from:d.from,amount:d.amount}))}));}};
+ function nearestDrop(world){
+  const row=worlds.get(world);
+  if(!row)return null;
+  const drops=[...row.drops.values()];
+  drops.sort((a,b)=>a.root.position.distanceToSquared(C.position)-b.root.position.distanceToSquared(C.position));
+  return drops[0]?.root||null;
+ }
+ return {onWalk,update,target,collect,reset,dropFrom,nearestDrop,rules:TIKK_DROP_RULES,get debug(){return [...worlds.values()].map(r=>({location:r.id,drops:[...r.drops.values()].map(d=>({id:d.id,position:d.root.position.toArray(),settled:d.settled,from:d.from,amount:d.amount}))}));}};
 }

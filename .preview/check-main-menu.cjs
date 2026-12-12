@@ -1,3 +1,4 @@
+const storyCheckpoint=require('./story-checkpoint.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const {chromium}=require('playwright'),{browserOptions}=require('./test-runtime.cjs');
 const root=path.resolve(__dirname,'..'),out=path.join(__dirname,'main-menu-qa');fs.mkdirSync(out,{recursive:true});
@@ -66,15 +67,17 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
   await page.locator('[data-menu-panel="chapter"]').waitFor({state:'visible',timeout:120000});await page.screenshot({path:path.join(out,'story-opening.png')});
   await page.locator('#beginChapter').click();
   report.story=await page.evaluate(()=>({mode:gameMode,location:currentLocation,step:mainMenu.story.step,time:gameTime.get(),outfit:playerAvatar.outfit,clockDisabled:document.getElementById('gameClock').disabled}));
-  assert.equal(report.story.mode,'story');assert.equal(report.story.location,'apartment');assert.equal(report.story.step,'dress');assert.equal(report.story.outfit,'casual');assert(report.story.clockDisabled);
+  assert.equal(report.story.mode,'story');assert.equal(report.story.location,'apartment');assert.equal(report.story.step,'dream');assert(await page.locator('#firstDay .dream').isVisible());assert.equal(report.story.time.minuteOfDay,515);
+  await page.evaluate(storyCheckpoint,{step:'dress',time:520});assert.equal(report.story.outfit,'casual');assert(report.story.clockDisabled);
   await page.keyboard.press('f');await page.keyboard.press('l');await page.keyboard.press('t');
   assert.deepEqual(await page.evaluate(()=>({fly:!!fly,location:currentLocation,timeOpen:timeControls.opened})),{fly:false,location:'apartment',timeOpen:false});
   report.story.steps=await page.evaluate(()=>{
    const steps=[mainMenu.story.step];
-   playerInventory.collect('intercomKey');playerClothing.equipped='uniform';playerClothing.slots[0]='casual';
+   playerInventory.collect('intercomKey');playerInventory.collect('watch');playerInventory.equipBackpack();playerClothing.equipped='uniform';playerClothing.slots[0]='casual';
    playerAvatar.setOutfit('uniform');mainMenu.updateStory();steps.push(mainMenu.story.step);
-   switchLocation('home',{exiting:true,fromApartment:true});mainMenu.updateStory();steps.push(mainMenu.story.step);return steps;
-  });assert.deepEqual(report.story.steps,['dress','leave','bus']);
+   switchLocation('entrance4',{fromApartment:true});mainMenu.updateStory();steps.push(mainMenu.story.step);
+   switchLocation('home',{exiting:true});mainMenu.updateStory();steps.push(mainMenu.story.step);return steps;
+  });assert.deepEqual(report.story.steps,['dress','leave','stairs','bus']);
   report.story.trip=await page.evaluate(()=>{
    function step(seconds){for(let t=0;t<seconds-1e-8;){const dt=Math.min(.05,seconds-t);t+=dt;clockElapsedMs+=dt*1000;busTransit.update(dt);activeWorld.update?.(dt,{x:C.position.x,z:C.position.z,feet:feetY});mainMenu.updateStory();}publishGameClock();updateInteraction(performance.now());}
    gameTime.set(1,7,42);const home=busTransit.fleet.get('home');C.position.copy(home.root.localToWorld(new THREE.Vector3(-2.05,1.7-home.root.position.y,BUS_DOORS[1])));feetY=0;
@@ -86,7 +89,7 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html')),u
    C.position.copy(activeWorld.frontStudent108.root.parent.localToWorld(new THREE.Vector3(7.8,1.7,15.0)));feetY=0;mainMenu.updateStory();
    return {boarded,arrived,exited,arrivalStep,enterStep,completed:mainMenu.story.completed,finalStep:mainMenu.story.step,fareBefore,cashAfter:gameCash.balance};
   });
-  assert.deepEqual(report.story.trip,{boarded:true,arrived:true,exited:true,arrivalStep:'college',enterStep:'classroom',completed:true,finalStep:'complete',fareBefore:500,cashAfter:400});
+  assert.deepEqual(report.story.trip,{boarded:true,arrived:true,exited:true,arrivalStep:'college',enterStep:'knock',completed:false,finalStep:'knock',fareBefore:500,cashAfter:400});
   // A fresh mode starts a new trip and restores testing tools.
   await page.evaluate(()=>mainMenu.returnToMenu());await page.locator('#testerMode').click();
   await page.waitForFunction(()=>mainMenu.phase==='game'&&!sceneLoading.active,null,{polling:50,timeout:120000});

@@ -33,9 +33,9 @@ refresh('<!-- BEGIN MAIN_MENU_UI -->','<!-- END MAIN_MENU_UI -->',read('assets/m
 refresh('function createGameFrontEnd(){','frontEnd=createGameFrontEnd();',read('assets/menu/main-menu.js'));
 const irina=read('assets/characters/irina/irina-runtime.js');
 refresh('const irinaAttendance=(()=>{','window.irinaAttendance=',irina.slice(irina.indexOf('const irinaAttendance=(()=>{'),irina.indexOf('window.irinaAttendance=')).trimEnd());
-replace('frontEnd=createGameFrontEnd();window.mainMenu=frontEnd;',
+if(!html.includes('window.playerNeeds=createPlayerNeeds();'))replace('frontEnd=createGameFrontEnd();window.mainMenu=frontEnd;',
  'frontEnd=createGameFrontEnd();window.mainMenu=frontEnd;\nwindow.playerNeeds=createPlayerNeeds();');
-replace(' if(clockFrame!==null)clockElapsedMs+=Math.max(0,frameTime-clockFrame);',
+if(!html.includes('window.playerNeeds?.advance(clockElapsedMs,next)'))replace(' if(clockFrame!==null)clockElapsedMs+=Math.max(0,frameTime-clockFrame);',
  ' if(clockFrame!==null){\n  const next=clockElapsedMs+Math.max(0,frameTime-clockFrame);\n  clockElapsedMs=window.playerNeeds?.advance(clockElapsedMs,next)??next;\n }');
 replace(' set(day,hour,minute=0){',' set(day,hour,minute=0,{survival=false}={}){');
 replace('  clockElapsedMs=elapsed;clockFrame=null;',

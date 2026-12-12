@@ -1,0 +1,91 @@
+#firstDay, #firstDay * { box-sizing: border-box }
+#firstDay { position:fixed; inset:0; z-index:87; pointer-events:none; color:#fffbf2; font:16px/1.45 system-ui,sans-serif }
+#firstDay [hidden], #firstDay[hidden], html:not([data-screen="game"]) #firstDay { display:none!important }
+#firstDay button { color:inherit; cursor:pointer; font:inherit; min-height:44px; touch-action:manipulation }
+#firstDay button:focus-visible { outline:3px solid #ffda8b; outline-offset:3px }
+#firstDay .dream { position:absolute; inset:0; width:100%; border:0; padding:0; overflow:hidden; pointer-events:auto;
+ background:radial-gradient(ellipse at 95% 116%,#864d38 0%,transparent 57%),radial-gradient(ellipse at 20% 20%,#394858 0%,transparent 66%),#101421;
+ text-align:left; isolation:isolate }
+.dream::before, .dream::after { content:""; position:absolute; inset:-10%; z-index:-1 }
+.dream::before {
+ background:radial-gradient(circle at 78% 61%,#ffa66b52 0 2%,transparent 2.4%),
+ radial-gradient(circle at 83% 56%,#ffd39170 0 1.4%,transparent 1.8%),
+ radial-gradient(circle at 90% 67%,#efb67b62 0 3%,transparent 3.5%),
+ radial-gradient(circle at 16% 92%,#ffcb7940 0 4%,transparent 4.6%);
+ filter:blur(10px); animation:dreamLight 13s ease-in-out infinite alternate }
+.dream::after { background:radial-gradient(ellipse at center,transparent 24%,#090b187d 84%); transition:background-color 1s }
+.dream[data-fading="true"]::after { background-color:#070910dc }
+.dream .snow { position:absolute; inset:-24%; z-index:-1; opacity:.48; filter:blur(.6px);
+ background-image:radial-gradient(1.5px 1.5px at 24% 12%,white,transparent),radial-gradient(2px 2px at 72% 37%,#fff9,transparent),radial-gradient(1px 1px at 60% 80%,#fffc,transparent);
+ background-size:183px 183px,237px 237px,167px 167px; animation:dreamSnow 19s linear infinite }
+.dream .page { display:block; width:min(74vw,34em); margin:auto; white-space:pre-line; font:clamp(18px,min(2.55vw,5.5vh),37px)/1.5 Georgia,"Times New Roman",serif; text-wrap:pretty }
+.dream .page em { display:block; color:#ffdda9; font-size:1.32em; line-height:1.16; margin-bottom:.5em }
+.dream .page em:empty { display:none }
+.dream[data-fading="true"] .page { font-size:clamp(42px,7vw,94px); text-align:center }
+.dream .turn { position:absolute; bottom:8%; right:10%; color:#efdfcb; font:italic clamp(15px,2vw,21px) Georgia,serif }
+.dream .turn::after { content:'  →'; padding-left:.3em }
+@keyframes dreamLight { to { transform:translate(-3%,1%) scale(1.1) } }
+@keyframes dreamSnow { to { transform:translate(-90px,160px) } }
+#firstDay .shade { position:absolute; inset:0; pointer-events:auto; overflow:hidden }
+#firstDay .shade::before, #firstDay .shade::after { content:''; position:absolute; inset:-23% -15% 50%; background:#030409; border-radius:45%; box-shadow:0 0 22px 20px #030409; transform:translateY(calc(-88% * var(--eyes,0))) }
+#firstDay .shade::after { inset:50% -15% -23%; transform:translateY(calc(88% * var(--eyes,0))) }
+#firstDay .shade.solid { background:#030409 }
+#firstDay .subtitle { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); width:max-content; max-width:min(84vw,760px); padding:.6em 1.1em; border-radius:5px; background:#09111fe6; font-size:clamp(15px,2.15vw,21px); text-align:center; text-wrap:balance }
+.subtitle strong { color:#f7cb80; display:block; font-size:.82em; margin-bottom:.1em }
+#firstDay .question { position:absolute; inset:0; display:grid; place-content:center; background:#050b17aa; pointer-events:auto; padding:12px }
+#firstDay .question section { padding:clamp(16px,3vw,32px); width:min(88vw,460px); background:#142133; border:1px solid #fff3; border-radius:12px; box-shadow:0 15px 65px #0005 }
+#firstDay .question p { white-space:pre-line; margin:0 0 18px; font-size:clamp(16px,2.1vw,20px); line-height:1.45 }
+#firstDay .answers { display:flex; gap:10px }
+#firstDay .answers button { flex:1; background:#2c4054; border:0; padding:9px 12px; border-radius:7px; font-weight:600 }
+#firstDay .answers button:first-child { background:#f0cd91; color:#202938 }
+#firstDay .answers button:disabled { opacity:.55 }
+#firstDay .beacon { position:absolute; transform:translate(-50%,-50%); text-align:center; font-size:13px; font-weight:600; color:#fff1c7; text-shadow:0 1px 3px #000 }
+#firstDay .beacon i { display:block; margin:0 auto 6px; width:19px; height:22px; background:#ffd377; clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%) }
+#firstDay .beacon span { display:block; padding:3px 8px; border-radius:5px; background:#101927dc; white-space:nowrap }
+#firstDay .soundRetry { position:absolute; top:10%; left:50%; transform:translateX(-50%); border:0; padding:0 20px; background:#19293f; border-radius:7px; pointer-events:auto }
+html.storyScene #storyObjective,html.storyScene #interaction,html.storyScene #hudPanel,html.storyScene #notice,html.storyScene #runBtn,html.storyScene #utilityHandle,html.storyScene #gameMenu,html.storyScene #utilityPanel { visibility:hidden!important }
+html.storySeated #runBtn,html.storySeated #utilityHandle { visibility:hidden!important }
+html.storySeated .interactionCaption { width:max-content; max-width:150px }
+html[data-mode="story"] #storyObjective { max-width:min(325px,46vw); text-wrap:pretty }
+@media(max-height:540px) {
+ html[data-mode="story"] #storyObjective { font-size:12px; max-width:min(280px,46vw); padding:6px 9px; line-height:1.3 }
+ #firstDay .beacon { font-size:11px }
+ #firstDay .subtitle { bottom:4% }
+}
+@media(prefers-reduced-motion:reduce) { .dream::before,.dream .snow { animation:none } }
+html.storyScene #firstDay { pointer-events:auto; touch-action:none }
+html.storyScene #utilityDock,html.storySeated #utilityDock { visibility:hidden }
+#firstDay .beacon { pointer-events:none }
+html.storyScene #firstDay .shade { pointer-events:none }
+html.storyScene #firstDay .shade:not(.solid)::before,html.storyScene #firstDay .shade:not(.solid)::after { border-radius:0 0 48% 48% / 0 0 10% 10% }
+html.storyScene #firstDay .shade:not(.solid)::after { border-radius:48% 48% 0 0 / 10% 10% 0 0 }
+
+html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(151px + var(--st)) }
+html[data-mode="story"][data-screen="game"] #busStatus { top:calc(265px + var(--st)) }
+@media(max-height:540px) {
+ html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(136px + var(--st)) }
+ html[data-mode="story"][data-screen="game"] #busStatus { top:calc(229px + var(--st)) }
+}
+@media(max-height:390px) {
+ html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(121px + var(--st)); max-width:42vw }
+ html[data-mode="story"][data-screen="game"] #busStatus { top:calc(204px + var(--st)) }
+}
+
+/* Keep Misha's face visible while the player considers the two replies. */
+html[data-day-one="queue"] #firstDay .question {
+  place-content:center end;
+  background:linear-gradient(90deg,#050b1706 35%,#050b179b);
+  padding-right:4vw
+}
+html[data-day-one="queue"] #firstDay .question section { width:min(37vw,375px); padding:clamp(12px,2vw,25px) }
+html[data-day-one="queue"] #firstDay .answers button { padding:7px 3px; font-size:clamp(14px,1.7vw,18px) }
+html[data-day-one="alarm"] .phoneAppButton[data-app="alarm"],
+html[data-day-one="alarm"] #phoneAlarmToggle[aria-checked="false"],
+html[data-day-one="phone"] #phoneLauncher,
+html[data-day-one="eat"] #inventoryLauncher {
+  outline:3px solid #ffd377; outline-offset:2px; border-radius:9px
+}
+@media (max-height:390px) {
+ #firstDay .question section { padding:12px }
+ #firstDay .question p { font-size:15px; margin-bottom:12px; line-height:1.3 }
+}

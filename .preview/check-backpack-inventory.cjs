@@ -1,3 +1,4 @@
+const storyCheckpoint=require('./story-checkpoint.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const {browserOptions}=require('./test-runtime.cjs');
@@ -18,7 +19,7 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
    },true);
   });
   await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:60000});assert.deepEqual(errors,[],'Initialization errors');
-  await page.evaluate(()=>mainMenu.start('story'));await page.locator('#beginChapter').click();
+  await page.evaluate(storyCheckpoint);
   await page.evaluate(async()=>{
    await backpackGraphics.material.map.image.decode();
    window.lookAtInventoryObject=object=>{
@@ -74,11 +75,11 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
   const recovery=await page.evaluate(()=>({items:playerInventory.slots,equipped:playerInventory.backpackEquipped,root:playerBackpack.uuid}));
   await page.evaluate(()=>R.forceContextLoss());await page.waitForFunction(()=>renderingRecovery.blocked,null,{polling:50});await page.evaluate(()=>R.forceContextRestore());await page.waitForFunction(()=>!renderingRecovery.blocked,null,{polling:100,timeout:30000});
   report.recovery=await page.evaluate(()=>({items:playerInventory.slots,equipped:playerInventory.backpackEquipped,root:playerBackpack.uuid}));assert.deepEqual(report.recovery,recovery);
-  await page.evaluate(()=>{mainMenu.start('story');document.getElementById('beginChapter').click();});
+  await page.evaluate(storyCheckpoint);
   assert.equal(await page.evaluate(()=>playerInventory.capacity),5);assert.deepEqual(await page.evaluate(()=>playerInventory.items),[]);assert.deepEqual(await page.evaluate(()=>playerInventory.storedItems),[]);assert.equal(await page.evaluate(()=>inventoryUI.expanded),false);
   report.mobile=[];const touch=await page.context().newCDPSession(page);
   for(const [width,height]of [[844,390],[568,320]]){
-   await page.setViewportSize({width,height});await page.evaluate(()=>{resize();mainMenu.start('story');document.getElementById('beginChapter').click();lookAtBackpack();});
+   await page.setViewportSize({width,height});await page.evaluate(storyCheckpoint);await page.evaluate(()=>{resize();lookAtBackpack();});
    const before=await page.evaluate(()=>[yaw,pitch]);const x=width-13,y=height/2;
    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-80,y,id:1}]});await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    assert.equal(await page.evaluate(()=>inventoryUI.expanded),true);assert.deepEqual(await page.evaluate(()=>[yaw,pitch]),before);

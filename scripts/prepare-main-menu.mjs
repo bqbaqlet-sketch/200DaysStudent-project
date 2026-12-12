@@ -50,7 +50,8 @@ const begin='// BEGIN MAIN_MENU_RUNTIME',end='// END MAIN_MENU_RUNTIME';
 // Data URLs also work when the game is opened directly from the filesystem:
 // Chrome treats separate file: images as cross-origin WebGL texture sources.
 const backgrounds=Object.fromEntries(['home','college'].map(name=>[name,'data:image/jpeg;base64,'+fs.readFileSync(path.join(root,'assets/menu',name+'-background.jpg')).toString('base64')]));
-const runtime=[begin,'const MAIN_MENU_BACKGROUNDS='+JSON.stringify(backgrounds)+';',fs.readFileSync(path.join(root,'assets/menu/main-menu.js'),'utf8').trim(),'frontEnd=createGameFrontEnd();window.mainMenu=frontEnd;','requestAnimationFrame(loop);',end].join('\n');
+const runtime=[begin,'const MAIN_MENU_BACKGROUNDS='+JSON.stringify(backgrounds)+';',fs.readFileSync(path.join(root,'assets/menu/main-menu.js'),'utf8').trim(),'frontEnd=createGameFrontEnd();window.mainMenu=frontEnd;',
+ 'window.firstDay=createFirstDay();','window.playerNeeds=createPlayerNeeds();','requestAnimationFrame(loop);',end].join('\n');
 embed(begin,end,runtime,'</script></body></html>');
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);fs.writeFileSync(main,html);
 console.log('Updated live main menu, ATM4 intro, story/tester modes and menu music settings.');

@@ -1,3 +1,4 @@
+const storyCheckpoint=require('./story-checkpoint.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url'),{chromium}=require('playwright');
 const {browserOptions}=require('./test-runtime.cjs');
@@ -12,7 +13,7 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
   await page.route('**/three.min.js',r=>r.fulfill({path:require.resolve('three/build/three.min.js'),contentType:'application/javascript'}));
   await page.addInitScript(()=>{requestAnimationFrame=()=>0;Element.prototype.requestFullscreen=()=>Promise.reject();});
   await page.goto(pathToFileURL(path.join(root,game)).href,{waitUntil:'load',timeout:60000});assert.deepEqual(errors,[],'Initialization errors');
-  await page.evaluate(()=>mainMenu.start('story'));await page.locator('#beginChapter').click();
+  await page.evaluate(storyCheckpoint);
   await page.evaluate(()=>{applyGameLighting(activeWorld);R.render(activeWorld.scene,C);});
   await page.locator('#utilityHandle').click();await page.locator('#phoneLauncher').click();
   assert.equal(await page.locator('.phoneAppButton').count(),8);assert(await page.locator('#phoneClose').isVisible());
@@ -96,7 +97,7 @@ const game=fs.readdirSync(root).find(f=>f!=='index.html'&&f.endsWith('.html'));
   assert.equal(await page.evaluate(()=>gamePhone.photos[0].data),beforeRecovery);await page.evaluate(()=>gamePhone.render(performance.now()+1000));await page.locator('#phoneShutter').click();assert.equal(await page.evaluate(()=>gamePhone.photos.length),2);
   await page.locator('#phoneClose').click();report.graphicsRecovery=true;report.mobile=[];
   for(const [width,height]of [[844,390],[568,320]]){
-   await page.setViewportSize({width,height});await page.evaluate(()=>{resize();mainMenu.start('story');document.getElementById('beginChapter').click();R.render(activeWorld.scene,C);});
+   await page.setViewportSize({width,height});await page.evaluate(storyCheckpoint);await page.evaluate(()=>{resize();R.render(activeWorld.scene,C);});
    const before=await page.evaluate(()=>[yaw,pitch]);const touch=await page.context().newCDPSession(page),x=width-13,y=height/2;
    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-80,y,id:1}]});await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    await page.locator('#phoneLauncher').tap();assert.equal(await page.evaluate(()=>gamePhone.opened),true);

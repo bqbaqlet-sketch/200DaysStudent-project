@@ -40,7 +40,9 @@ function createFoodShop(){
  function refreshCash(){cash.textContent='Наличные: '+TIKK_FORMAT.format(gameCash.balance)+' ТИККов';}
  function buy(item){
   if(!opened||purchasing||document.hidden||renderingRecovery.blocked||opened!==FOOD_COUNTERS[currentLocation])return;
-  const price=item.prices[opened.slot];
+  const lesson=window.firstDay?.active;
+  const price=lesson?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
+  if(price===null)return;
   if(gameCash.balance<price){result.textContent='Недостаточно наличных.';return;}
   if(!playerInventory.slots.includes(null)){result.textContent='В инвентаре нет свободных ячеек.';return;}
   purchasing=true;
@@ -49,6 +51,8 @@ function createFoodShop(){
    if(!playerInventory.collect('food-'+item.id)){
     gameCash.credit(price,'food-refund');result.textContent='В инвентаре нет свободных ячеек.';return;
    }
+   window.firstDay?.purchase(item.id);
+   if(lesson)catalog.querySelector('[data-food-item="'+item.id+'"]').disabled=true;
    result.textContent=item.name+' · в инвентаре';
   }finally{purchasing=false;}
  }
@@ -61,13 +65,15 @@ function createFoodShop(){
  function open(){
   if(opened||frontEnd?.phase!=='game'||!target())return false;
   opened=FOOD_COUNTERS[currentLocation];previousFocus=document.activeElement;
-  title.textContent=opened.title;result.textContent='';refreshCash();catalog.replaceChildren();catalog.scrollTop=0;
+  title.textContent=opened.title+(window.firstDay?.active?' · Обед первокурсника':'');result.textContent='';refreshCash();catalog.replaceChildren();catalog.scrollTop=0;
   for(const [label,drink] of [['Еда',false],['Напитки',true]]){
    const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label;section.append(heading);
    for(const item of FOOD_MENU.filter(item=>!!item.drink===drink)){
     const row=document.createElement('div'),name=document.createElement('span'),button=document.createElement('button');
     row.className='foodRow';name.textContent=item.name;button.type='button';button.dataset.foodItem=item.id;
-    const price=TIKK_FORMAT.format(item.prices[opened.slot])+' ТИККов';
+    const amount=window.firstDay?.active?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
+    if(amount===null)continue;
+    const price=TIKK_FORMAT.format(amount)+' ТИККов';
     button.textContent=price;button.setAttribute('aria-label','Купить: '+item.name+' · '+price);
     row.append(name,button);section.append(row);inventoryUI.bindPress(button,()=>buy(item));
    }

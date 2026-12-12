@@ -166,6 +166,7 @@ function createBusTransit(){
  }
  function board(bus,door){
   const doorZ=BUS_DOORS[door];
+  if(window.firstDay&&!firstDay.canBoard(bus?.id))return false;
   if(rider||!canBoard(bus)||!canPayFare()||!Number.isFinite(doorZ)||fly||Math.abs(C.position.y-1.7)>.4)return false;
   const p=toLocal(bus,C.position,new THREE.Vector3());
   if(p.x>-.65||p.x< -3.1||Math.hypot(p.x+1.55,p.z-doorZ)>=1.65)return false;

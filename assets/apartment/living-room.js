@@ -112,12 +112,13 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
    gameTime.set(wake.day,wake.hour,wake.minute,{survival:true});
    if(window.playerNeeds?.stopped)return;
    if(wake.tone)gamePhone.alarm.ring(wake.tone);
+   window.firstDay?.slept();
    window.playerNeeds?.save();
    const fade=document.createElement('div');fade.setAttribute('aria-hidden','true');
    fade.style.cssText='position:fixed;inset:0;z-index:80;background:#080c13;pointer-events:none';document.body.append(fade);
    const animation=fade.animate?.([{opacity:1},{opacity:1,offset:.36},{opacity:0}],700);
    if(animation)void animation.finished.finally(()=>fade.remove()).catch(()=>{});else fade.remove();
-   showNotice((wake.tone?'Будильник · ':'')+'Вы проснулись в '+wake.label+'. День '+wake.day+'.',2500);return;
+   showNotice((window.firstDay?.step==='complete'&&time.day===1?'Первый день завершён. ':'')+(wake.tone?'Будильник · ':'')+'Вы проснулись в '+wake.label+'. День '+wake.day+'.',2500);return;
   }
   if(action.action==='equipBackpack'){
    if(backpack.root.visible&&near(backpack.root)&&playerInventory.equipBackpack())showNotice('Рюкзак надет. Теперь в инвентаре 20 ячеек.',2600);
