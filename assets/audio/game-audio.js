@@ -241,8 +241,8 @@ function createGameAudio(){
   }
   const minute=clock.absoluteMinute;
   if(lastMinute!==null&&minute>lastMinute&&minute-lastMinute<3&&['college','college1','college2'].includes(currentLocation)){
-   const bells=[480,525,535,580,590,635,660,705,715,760,770,815,825,870,880,925,935,980];
-   if(bells.some(time=>Math.floor(minute/1440)*1440+time>lastMinute&&Math.floor(minute/1440)*1440+time<=minute))play('college-bell',{volume:outdoor?.18:.3});
+   const bells=clock.day>1?schoolTimes(clock.day,clock.day%7).flat():[480,525,535,580,590,635,660,705,715,760,770,815,825,870,880,925,935,980];
+   if((!window.firstDay?.second||window.firstDay.step==='complete')&&bells.some(time=>Math.floor(minute/1440)*1440+time>lastMinute&&Math.floor(minute/1440)*1440+time<=minute))play('college-bell',{volume:outdoor?.18:.3});
   }
   lastMinute=minute;
  }

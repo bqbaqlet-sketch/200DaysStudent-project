@@ -190,6 +190,6 @@ function createDayActors() {
     stand();
     if(queue)queue.group.visible=false;
   }
-  return {reset,lookAt,lookAtHead,teacher,teacherWalk,bogdan,mom,sit,stand,showQueue,approach,join,waitInLine,seatedLunch,
+  return {reset,face,walk,lookAt,lookAtHead,teacher,teacherWalk,bogdan,mom,sit,stand,showQueue,approach,join,waitInLine,seatedLunch,
     get avatarPose(){return seated;},get queue(){return queue;}};
 }

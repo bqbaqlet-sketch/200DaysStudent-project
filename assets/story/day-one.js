@@ -21,7 +21,7 @@ function createFirstDay() {
   const guide=createDayGuide(layer);
   const {line,wait,sequence,blackout,eyelids}=scene;
   const heading=document.querySelector('#storyObjective span');
-  let story=null,drop=null,phoneShown=false,waitingForDinner=false;
+  let second=null,story=null,drop=null,phoneShown=false,waitingForDinner=false;
   const distance=(x,z)=>Math.hypot(x-C.position.x,z-C.position.z);
   const in108=()=>currentLocation==='college1'&&/108/.test(activeWorld.roomAt(C.position.x,C.position.z,feetY));
   const door108=()=>activeWorld.interactiveClassroomDoors?.find(door=>door.number==='108');
@@ -90,6 +90,7 @@ function createFirstDay() {
 
   function reset() {
     restoreView();
+    second?.reset();second=null;
     scene.reset();
     actors.reset();
     story=drop=null;
@@ -98,10 +99,21 @@ function createFirstDay() {
     guide.hide();
     layer.hidden=true;
   }
+  function nextDay(tone){
+    if(story.chapter!==2) {
+      Object.assign(story,{chapter:2,completed:false,tone,dayOne:true});
+      go('tanya');
+    }
+    document.documentElement.dataset.dayOne=story.step;
+    second=createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distance);
+    second.start();
+    return story;
+  }
   function start(saved) {
     reset();
     layer.hidden=false;
     story={chapter:1,dayOne:true,step:'dream',rodeBus:false,completed:false,...saved};
+    if(story.chapter===2||(story.step==='complete'&&currentLocation==='apartment'&&gameTime.get().day===2))return nextDay();
     if(saved&&!saved.dayOne) {
       // Existing players already received their starting cash in the older chapter.
       story.dayOne=true;
@@ -132,7 +144,7 @@ function createFirstDay() {
     story.dayOne=true;
     guide.hide();
     if(next==='complete')document.getElementById('storyObjective').hidden=true;
-    dispatchEvent(new CustomEvent('game:story-step',{detail:{chapter:1,previous,current:next}}));
+    dispatchEvent(new CustomEvent('game:story-step',{detail:{chapter:story.chapter,previous,current:next}}));
   }
   function wakeUp() {
     const blink=(time)=>{
@@ -162,7 +174,8 @@ function createFirstDay() {
       if(!accept)return;
       sequence([wait(.28,blackout),line('shower',()=>blackout(1)),wait(.45,t=>blackout(1-t))],()=>{
         gameTime.shift(5);
-        if(story?.step==='shower')go('dress');
+        if(second)second.showered();
+        else if(story?.step==='shower')go('dress');
         else window.playerNeeds?.save();
       });
     });
@@ -314,6 +327,7 @@ function createFirstDay() {
   function update() {
     if(!story||story.completed||scene.busy||frontEnd.phase!=='game'||sceneLoading.active)return;
     const step=story.step;
+    if(second)return second.update();
     const world=currentLocation, time=performance.now()/1000;
     if(world==='college1'&&['knock','enter','seat'].includes(step))actors.teacher(true,time);
     if(step==='dress'&&playerClothing.equipped==='uniform')go('bag');
@@ -372,9 +386,10 @@ function createFirstDay() {
     daySeat:'<path d="M9 15V5h14v10M7 15h18v6H7zM9 21v7m14-7v7"/>'
   };
   function interact(action,caption,hint) {
-    return {id:'day-one-'+action,action,icon:icons[action],caption,hint:hint+' · E или кнопка',allowed:true};
+    return {id:'day-one-'+action,action,icon:icons[action]||(action==='washFace'?icons.shower:icons.daySeat),caption,hint:hint+' · E или кнопка',allowed:true};
   }
   function target() {
+    const custom=second?.target();if(custom)return custom;
     if(currentLocation==='apartment'&&activeWorld.roomAt(C.position.x,C.position.z)==='Ванная'&&
        C.position.z<2.35&&C.position.x< -1.85&&(C.position.z<1.95||pitch<-.24)&&Math.cos(yaw)>.05) {
       return interact('shower','Душ','Принять душ');
@@ -387,6 +402,7 @@ function createFirstDay() {
   function handle(target) {
     if(scene.busy)return true;
     if(target.action==='shower'){shower();return true;}
+    if(second)return second.handle(target);
     if(!story||story.completed)return false;
     const step=story.step;
     function stop(text) {showNotice(text,3000);return true;}
@@ -449,6 +465,7 @@ function createFirstDay() {
     playerNeeds.save();
   }
   function frame(now) {
+    if(second?.frame(now))return true;
     if(scene.busy)return scene.tick(now);
     if(story&&frontEnd.phase==='game'&&gamePhone.opened&&story.step==='phone'&&!phoneShown) {
       phoneTutorial();
@@ -458,19 +475,26 @@ function createFirstDay() {
     return false;
   }
   function clockLimit() {
+    if(second)return second.clockLimit();
     if(!story||story.completed||busTransit.aboard)return Infinity;
     if(isBefore('casual'))return Infinity;
     const limit=isBefore('dinner')?1124:story.step==='dinner'?1152:1439;
     return ((gameTime.get().day-1)*1440+limit)*REAL_MS_PER_GAME_MINUTE;
   }
   return {reset,start,update,frame,bedtime,target,handle,knock,tutorialPrice,purchase,clockLimit,
-    get busy(){return scene.busy;}, get seated(){return !!actors.avatarPose;},
+    get busy(){return scene.busy;}, get seated(){return !!actors.avatarPose||!!second?.auto;},
+    get second(){return second;},get testing(){return !!second?.testing;},
     get avatarPose(){return sleepPose||actors.avatarPose;}, get lesson(){return !!lesson();},
     get step(){return story?.step;}, get active(){return !!story&&!story.completed;},
     get needsKnock(){return story?.step==='knock';},
     canBoard(origin) {
+      if(second)return second.canBoard(origin);
       return !story||story.completed||(story.step==='bus'&&origin==='home')||(story.step==='return'&&origin==='college');
     },
-    slept(){if(story?.step==='sleep')go('complete');},
-    suspend:scene.suspend};
+    slept(wake){
+      if(story?.step==='sleep'){nextDay(wake.tone);return true;}
+      if(story?.step==='night')go('complete');
+      return false;
+    },
+    suspend(){scene.suspend();second?.suspend();}};
 }

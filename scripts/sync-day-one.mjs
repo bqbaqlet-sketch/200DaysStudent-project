@@ -13,7 +13,7 @@ function embed(start,end,files) {
   const code=files.map(name=>fs.readFileSync(path.join(root,'assets/story',name),'utf8').trim());
   html=html.slice(0,first)+[start,...code,end].join('\n').replace(/\r?\n/g,nl)+html.slice(last+end.length);
 }
-embed('/* BEGIN FIRST_DAY */','/* END FIRST_DAY */',['day-one.css']);
-embed('// BEGIN FIRST_DAY','// END FIRST_DAY',['dialogue.js','guide.js','actors.js','scenes.js','day-one.js']);
+embed('/* BEGIN FIRST_DAY */','/* END FIRST_DAY */',['day-one.css','second.css']);
+embed('// BEGIN FIRST_DAY','// END FIRST_DAY',['dialogue.js','guide.js','actors.js','scenes.js','second-lines.js','schoolwork.js','second-phone.js','second-class.js','second-sport.js','day-two.js','day-one.js']);
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 fs.writeFileSync(file,html);

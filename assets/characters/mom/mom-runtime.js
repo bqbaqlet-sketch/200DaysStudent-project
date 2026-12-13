@@ -226,6 +226,7 @@ function buildApartmentMom(scene,floorScale,door,television){
   let snapshot=null;
  function insideBathroom(player){return player&&player.x<door.hinge.x-.12&&player.z>=.05*floorScale&&player.z<=2.2*floorScale}
  function update(clockMs,player,sync=false){
+  clockMs=window.firstDay?.second?.momTime(clockMs)??clockMs;
   const dayMs=GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE,day=Math.floor(clockMs/dayMs),local=clockMs%dayMs;
   const minute=local/REAL_MS_PER_GAME_MINUTE;
   let index=apartmentMomSchedule.length-1;

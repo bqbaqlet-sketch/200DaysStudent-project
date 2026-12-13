@@ -5,7 +5,7 @@ function createDayScenes(layer) {
   const retry=layer.querySelector('.soundRetry');
   const root=document.documentElement;
   let tasks=[], current=null, elapsed=0, audio=null, paused=false, unavailable=false;
-  let pageIndex=0, lastTurn=0, finish=null, answer=null;
+  let pages=marchDream,pageIndex=0, lastTurn=0, finish=null, answer=null;
   let lastTick=0;
   const line=(id,animate,cutAt)=>({id,animate,cutAt});
   const wait=(duration,animate)=>({duration,animate});
@@ -27,7 +27,7 @@ function createDayScenes(layer) {
     retry.hidden=true;
     Promise.resolve(clip.play()).catch(error=>{
       if(audio!==clip || paused)return;
-      if(!current.sound&&error.name==='NotAllowedError')retry.hidden=false;
+      if(!current?.sound&&error.name==='NotAllowedError')retry.hidden=false;
       else unavailable=true;
     });
   }
@@ -64,17 +64,18 @@ function createDayScenes(layer) {
       done?.();
       return;
     }
+    current.start?.();
     if(current.sound) {
       audio=new Audio(current.sound);
       audio.loop=true;
       audio.volume=.62*(window.gameAudio?.debug?.volumes?.sfx??1);
       play();
     } else if(current.id) {
-      const [name,duration,captions]=firstDayLines[current.id];
+      const [name,duration,captions]=current.dialogue||firstDayLines[current.id];
       current.duration=duration;
       subtitle.querySelector('strong').textContent=name;
       current.captions=typeof captions==='string'?[[0,captions]]:captions;
-      audio=new Audio('assets/story/day-one/'+String(current.id).padStart(2,'0')+'.mp3');
+      audio=new Audio(current.file||'assets/story/day-one/'+String(current.id).padStart(2,'0')+'.mp3');
       audio.volume=current.id===1 ? .60 : .94;
       audio.onerror=()=>{unavailable=true;};
       play();
@@ -88,17 +89,20 @@ function createDayScenes(layer) {
     next();
   }
   function dreamPage() {
-    const [title,body]=marchDream[pageIndex];
+    clearSound();
+    const [title,body,clip]=pages[pageIndex];
+    if(clip){audio=new Audio(secondVoice(clip).file);play();}
+    const fading=pages===marchDream&&pageIndex>=9;
     page.querySelector('em').textContent=title;
     page.querySelector('span').textContent=body;
-    dream.dataset.fading=String(pageIndex>=9);
-    dream.querySelector('.turn').hidden=pageIndex>=9;
+    dream.dataset.fading=String(fading);
+    dream.querySelector('.turn').hidden=fading;
     page.animate?.([{opacity:.18,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:420,easing:'ease-out'});
     lastTurn=performance.now();
   }
   function advancePage() {
-    if(dream.hidden||performance.now()-lastTurn<240)return;
-    if(++pageIndex<marchDream.length)dreamPage();
+    if(dream.hidden||performance.now()-lastTurn<(audio?1050:240))return;
+    if(++pageIndex<pages.length)dreamPage();
     else {
       dream.hidden=true;
       const awake=finish;
@@ -107,7 +111,9 @@ function createDayScenes(layer) {
     }
   }
   dream.onclick=advancePage;
-  function beginDream(done) {
+  function beginDream(done,storyPages=marchDream) {
+    pages=storyPages;
+    dream.toggleAttribute('data-september',pages!==marchDream);
     lock();
     pageIndex=0;
     dream.hidden=false;
@@ -141,6 +147,7 @@ function createDayScenes(layer) {
   }
   addEventListener('keydown',event=>{
     if(!root.classList.contains('storyScene'))return;
+    if(layer.querySelector('#computingPaper:not([hidden])'))return;
     event.stopImmediatePropagation();
     if(!dream.hidden&&['Space','Enter','KeyE','ArrowRight'].includes(event.code)) {
       event.preventDefault();
@@ -169,7 +176,8 @@ function createDayScenes(layer) {
     const delta=lastTick?Math.max(0,now-lastTick)/1000:0;
     lastTick=now;
     if(!dream.hidden) {
-      if(pageIndex>=9&&now-lastTurn>1150)advancePage();
+      if(paused){paused=false;play();}
+      if(pages===marchDream&&pageIndex>=9&&now-lastTurn>1150)advancePage();
       return true;
     }
     if(!current)return true;

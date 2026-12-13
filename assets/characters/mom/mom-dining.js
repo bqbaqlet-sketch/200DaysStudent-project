@@ -13,7 +13,7 @@ function createApartmentDining(scene,floorScale,chairs,colliders,groundAt){
  const spoon=new THREE.Group();spoon.name='player-dinner-spoon';anchor.add(spoon);
  mesh(spoon,new THREE.CylinderGeometry(.004,.0035,MEAL_SPOON_LENGTH,9),0xbfc3c1,0,MEAL_SPOON_LENGTH/2,0);
  mesh(spoon,new THREE.SphereGeometry(.023,12,8),0xc7cac7,0,0,0).scale.set(.72,1.25,.24);
- function info(){const day=Math.floor(clockElapsedMs/(GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE))+1,minute=clockElapsedMs/REAL_MS_PER_GAME_MINUTE%GAME_DAY_MINUTES,meal=meals.find(item=>minute>=item.from&&minute<item.to);return {day,meal,key:meal?day+':'+meal.id:null};}
+ function info(){const day=Math.floor(clockElapsedMs/(GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE))+1,minute=clockElapsedMs/REAL_MS_PER_GAME_MINUTE%GAME_DAY_MINUTES,meal=window.firstDay?.step==='breakfast'?meals[0]:meals.find(item=>minute>=item.from&&minute<item.to);return {day,meal,key:meal?day+':'+meal.id:null};}
  function clearAt(x,z){return groundAt(x,z,0)===0&&!colliders.some(b=>b[5]>.03&&b[4]<1.65&&x+.35>b[0]&&x-.35<b[2]&&z+.35>b[1]&&z-.35<b[3]);}
  function freeExit(){return [[4.48,2.15],[4.48,3.82],[4.65,2.16],[4.45,1.95]].find(([x,z])=>clearAt(x,z));}
  function target(){

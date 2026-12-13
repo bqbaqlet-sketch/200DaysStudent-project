@@ -112,6 +112,7 @@ function createGamePhone(){
   const tabs={schedule:'Расписание',grades:'Оценки',tasks:'Задания'};
   content.innerHTML='<div class="phonePage"><div class="phoneSchoolHead"><strong>SmartClass</strong><span>Твой колледж в телефоне</span></div><div class="phoneSchoolTabs">'+Object.entries(tabs).map(([key,label])=>'<button type="button" data-school-tab="'+key+'" aria-pressed="'+(schoolTab===key)+'">'+label+'</button>').join('')+'</div><div class="phoneSchoolEmpty"></div></div>';
   text('.phoneSchoolEmpty',{schedule:'Расписание ещё не добавлено.',grades:'Оценок пока нет.',tasks:'Задания пока не добавлены.'}[schoolTab]);bind('[data-school-tab]',button=>{schoolTab=button.dataset.schoolTab;school();});
+  window.firstDay?.second?.phone.diary(content.querySelector('.phoneSchoolEmpty'),schoolTab);
  }
  function stopClip(){
   if(!clipVideo)return;
@@ -221,7 +222,7 @@ function createGamePhone(){
   app=next;gesture=null;panel.dataset.app=app;navigation.hidden=app==='home';content.scrollTop=0;
   panel.querySelector('#phoneAppTitle').textContent=names[app]||'';
   if(app==='home')home();
-  if(app==='whatsapp')empty('whatsapp','Пока нет чатов','Сообщения появятся по сюжету.','phoneWhatsApp');
+  if(app==='whatsapp'&&!window.firstDay?.second?.phone.whatsapp(content))empty('whatsapp','Пока нет чатов','Сообщения появятся по сюжету.','phoneWhatsApp');
   if(app==='alarm')alarmScreen();
   if(app==='tiktok')tiktok();
   if(app==='bank')bank();if(app==='calls')calls();if(app==='weather')weather();if(app==='smartclass')school();

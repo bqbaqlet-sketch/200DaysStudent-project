@@ -126,7 +126,7 @@ function createPlayerNeeds(){
   let value=memory;
   if(!value)try{value=JSON.parse(localStorage.getItem(key));}catch{}
   if(value?.version!==1||!Object.hasOwn(locations,value.location)||!validNeedsState(value.needs,['restroom','cafeteria','queue','counter','eat'].includes(value.story?.step))||
-   !Number.isSafeInteger(value.time)||value.time<0||!value.story||!(Object.hasOwn(dayOneGoals,value.story.step)||value.story.step==='classroom')||
+   !Number.isSafeInteger(value.time)||value.time<0||!value.story||!(value.story.chapter===2?Object.hasOwn(dayTwoGoals,value.story.step):Object.hasOwn(dayOneGoals,value.story.step)||value.story.step==='classroom')||
    !Array.isArray(value.spawn?.position)||value.spawn.position.length!==3||!value.spawn.position.every(Number.isFinite)||
    ![value.spawn.yaw,value.spawn.pitch,value.spawn.feetY].every(Number.isFinite)||!Number.isSafeInteger(value.cash)||value.cash<0||
    !Number.isSafeInteger(value.bank)||value.bank<0||!value.inventory||!value.clothes||!Array.isArray(value.clothes.slots)||!Array.isArray(value.clothes.owned)||
@@ -135,7 +135,7 @@ function createPlayerNeeds(){
  }
  function updateControls(){menuContinue.hidden=!read();}
  function save(manual=false){
-  if(window.firstDay?.busy||gameMode!=='story'||!['game','pause'].includes(frontEnd?.phase)||defeated||pending||sceneLoading.active||renderingRecovery.blocked||
+  if((window.firstDay?.busy&&!window.firstDay.testing)||gameMode!=='story'||!['game','pause'].includes(frontEnd?.phase)||defeated||pending||sceneLoading.active||renderingRecovery.blocked||
    busTransit.aboard||busTransit.fade||collegeAdmission.pending||window.gameWeather?.ending||window.gameWeather?.falling||activeWorld.dining?.occupied||activeWorld.playground?.occupied)return false;
   const needs=state.snapshot();
   if(manual!==true&&!window.firstDay?.active&&Object.values(needs.readings).some(value=>value<=20))return false;

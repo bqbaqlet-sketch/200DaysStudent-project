@@ -53,6 +53,9 @@ function createPlayerInventory(){
    if(!Number.isInteger(index)||index<0||index>=(equipped?20:5))return false;
    const [array,slot]=locationFor(index),item=definitions.get(array[slot]);
    if(!item?.useLabel)return false;
+   if(array[slot]==='food-bread'&&window.firstDay?.step==='returnHome'&&currentLocation!=='apartment'){
+    showNotice('Этот хлеб для мамы.',2500);return false;
+   }
    const id=array[slot];array[slot]=null;refresh();dispatchEvent(new CustomEvent('game:item-used',{detail:{id}}));return true;
   },
   move(from,to){

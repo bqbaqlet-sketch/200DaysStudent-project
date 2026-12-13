@@ -86,7 +86,7 @@ function buildSubjectTeacher110(anchor,chair,crossing,config,asset){
  model.pose=state=>{
   const time=state.time||0,sitting=state.sitting||0;
   let sample=state;
-  if(sitting>.999&&time>=seatedAt){
+  if(!state.classroom&&sitting>.999&&time>=seatedAt){
    const t=time-seatedAt,weight=characterEase(Math.min(1,t/1.18))*THREE.MathUtils.smoothstep(state.z,1.78,2.14);
    const work=pen?markExercises(t,attention,pen,weight):workOnLaptop(t,attention,weight);
    sample={...state,handTargets:work.handTargets};

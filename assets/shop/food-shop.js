@@ -1,4 +1,5 @@
 const FOOD_MENU=[
+ {id:'bread',name:'Хлеб',prices:[50,50]},
  {id:'hot-dog',name:'Хот-дог',prices:[320,250]},
  {id:'pizza',name:'Кусок пиццы',prices:[350,280]},
  {id:'belyash',name:'Беляш',prices:[240,180]},
@@ -73,7 +74,7 @@ function createFoodShop(){
   title.textContent=opened.title+(window.firstDay?.step==='counter'?' · Обед первокурсника':'');result.textContent='';refreshCash();catalog.replaceChildren();catalog.scrollTop=0;
   for(const [label,drink] of [['Еда',false],['Напитки',true]]){
    const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label;section.append(heading);
-   for(const item of FOOD_MENU.filter(item=>!!item.drink===drink)){
+   for(const item of FOOD_MENU.filter(item=>!!item.drink===drink&&(item.id!=='bread'||opened.id==='grocery'))){
     const row=document.createElement('div'),name=document.createElement('span'),button=document.createElement('button');
     row.className='foodRow';name.textContent=item.name;button.type='button';button.dataset.foodItem=item.id;
     const amount=window.firstDay?.step==='counter'?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
