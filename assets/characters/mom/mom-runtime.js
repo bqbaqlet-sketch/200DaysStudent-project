@@ -215,7 +215,23 @@ function buildApartmentMom(scene,floorScale,door,television){
    }
     else if(to.seat){
      if(action==='tv')pressRemote(true,standing(to));
-     events.sitStart=sequence.duration;changePose(standing(to),to.seat,to===stations.sofa?1.75:1.35);events.sitEnd=sequence.duration;
+     events.sitStart=sequence.duration;
+     if(action==='eat'){
+      // Step sideways into the chair space, then bend knees and settle onto the cushion.
+      const start=standing(to),end=to.seat;
+      sequence.clip(1.17,t=>{
+       const k=ease(t);
+       return {...start,x:mix(start.x,2.91,k),z:mix(start.z,end.z,k),yaw:to.yaw-.32*Math.sin(Math.PI*t),
+        walking:.52*Math.sin(Math.PI*t),gait:t*1.3,lean:.046,headPitch:.16};
+      });
+      sequence.clip(1.48,t=>{
+       const k=ease(Math.min(1,t*1.24)),bend=Math.sin(Math.PI*t);
+       return {...end,x:mix(2.91,end.x,k),height:mix(standingHeight,end.height,k)-.016*bend,
+        sitting:k,lean:.06*k+.24*bend,headPitch:.1*bend};
+      });
+      sequence.setPosition(end);
+     }else changePose(standing(to),to.seat,to===stations.sofa?1.75:1.35);
+     events.sitEnd=sequence.duration;
     }
   }
   return {sequence,final,access,events};
@@ -277,7 +293,9 @@ function buildApartmentMom(scene,floorScale,door,television){
    spoonGrip=mealSpoonGrip(spoonFrame,tipPoint,0);
    headPitch=.42;look=.13*Math.sin(time*.9);
   }else if(activity==='eat'){
-   const t=time%4.7,lift=ease((t-.65)/.93)*(1-ease((t-2.36)/.96));
+   // Reach the table before starting the first bite, whatever the wall clock says.
+   const t=Math.max(0,scheduled-track.sequence.duration)%4.7;
+   const lift=ease((t-.78)/.98)*(1-ease((t-2.42)/1.04));
    handTargets=[{x:-.14,y:.805,z:.325,flex:.10},null];
    tipPoint.set(mix(.05,.016,lift),mix(.836,1.179,lift),mix(.576,.115,lift));
    spoonGrip=mealSpoonGrip(spoonFrame,tipPoint,lift);
@@ -295,7 +313,7 @@ function buildApartmentMom(scene,floorScale,door,television){
    look=-.21+.022*Math.sin(time*.21);
    headPitch=.043+.009*breath;
   }
-  const handBlend=settled?ease((scheduled-track.sequence.duration)/.42):1;
+  const handBlend=settled?ease((scheduled-track.sequence.duration)/(activity==='eat'?.72:.42)):1;
   if(spoonGrip){
    const wrist=spoonGrip.center.clone().sub(spoonFrame.center.clone().applyQuaternion(spoonGrip.orientation));
    handTargets[1]={x:wrist.x,y:wrist.y,z:wrist.z,rotation:spoonGrip.orientation,flex:0};
@@ -335,6 +353,7 @@ function buildApartmentMom(scene,floorScale,door,television){
   }
    props.remote.update(root,held,remotePosition,pressing);
   props.update(activity,settled,time,sleeping);
+  if(activity==='eat'&&handBlend<.97)props.spoon.visible=false;
   const watching=slot.action==='tv'?next>=events.powerOnAt:previous==='tv'&&next<events.powerOffAt;
   const tvIndex=apartmentMomSchedule.findIndex(item=>item.action==='tv');
   const onAt=transitions[tvIndex].events.powerOnAt;

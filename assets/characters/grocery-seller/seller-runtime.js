@@ -1,7 +1,7 @@
 function installGroceryStoreRuntime(world,store){
  if(world.groceryStore)return;
  world.groceryStore=store;
- const model=buildClassroomCharacter(grocerySellerAsset,'grocery-seller',grocerySellerAsset.joints[0][2][1],1.35);
+ const model=buildClassroomCharacter({...grocerySellerAsset,armBindCorrection:true},'grocery-seller',grocerySellerAsset.joints[0][2][1],1.35);
  const mesh=model.mesh,weights=mesh.geometry.attributes.skinWeight;
  mesh.geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(Float32Array.from(weights.array,v=>v/255),4));
  mesh.material.normalScale.set(.28,.28);mesh.material.metalness=.15;mesh.material.emissive.setHex(0x555555);
@@ -20,9 +20,9 @@ function installGroceryStoreRuntime(world,store){
   const now=clockElapsedMs/1000;
   const p=player??{x:C.position.x,z:C.position.z,feet:feetY};
   const dx=store.localX(p.x)-2.65,dz=store.localZ(p.z)-2.72,near=Math.hypot(dx,dz)<4.5&&dz>-.15;
-  const look=near?THREE.MathUtils.clamp(-Math.atan2(dx,dz),-.42,.42):.06*Math.sin(now*.26);
-  model.pose({height:grocerySellerAsset.joints[0][2][1],time:now,walking:0,sitting:0,look,headPitch:near?-.025:0,
-   handTargets:[{x:-.17,y:.945,z:.32,flex:0},{x:.17,y:.945,z:.32,flex:0}]});
+  const look=near?THREE.MathUtils.clamp(Math.atan2(dx,dz),-.42,.42):.06*Math.sin(now*.26);
+  model.pose({height:grocerySellerAsset.joints[0][2][1],time:now,walking:0,sitting:0,look:look*.78,torsoTurn:look*.22,lean:.042,headPitch:near?-.025:.13,
+   handTargets:[{x:-.17,y:.945,z:.32,flex:0},{x:.195,y:.963+.075*Math.max(0,Math.sin(now*1.17))**6,z:.35,flex:0}]});
   model.root.updateMatrixWorld(true);
   const dt=lastTime===null||sync?null:Math.max(0,Math.min(.1,now-lastTime));lastTime=now;
   store.updateDoors(p,dt);

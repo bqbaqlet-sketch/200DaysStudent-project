@@ -97,7 +97,13 @@ function createGameFrontEnd(){
   if(phase==='menu')renderMenu(t);
   else if(phase!=='game')R.render(activeWorld.scene,C);
  }
- const titles={settings:'Настройки',support:'Поддержка',advertising:'Реклама',donation:'Пожертвование',pause:'Пауза',chapter:'Первое сентября'};
+ let testingStory=false;
+ const testButton=document.getElementById('testStory');
+ testButton.onclick=()=>showPanel('testStory','pause');
+ for(const button of panel.querySelectorAll('[data-story-test]')){
+  button.onclick=()=>startGame('story',true,null,Number(button.dataset.storyTest));
+ }
+ const titles={testStory:'Тест сюжета',settings:'Настройки',support:'Поддержка',advertising:'Реклама',donation:'Пожертвование',pause:'Пауза',chapter:'Первое сентября'};
  function showPanel(name,origin=phase){
   previousFocus=document.activeElement;panelOrigin=origin;currentPanel=name;panelTitle.textContent=titles[name];
   for(const content of panel.querySelectorAll('[data-menu-panel]'))content.hidden=content.dataset.menuPanel!==name;
@@ -105,7 +111,7 @@ function createGameFrontEnd(){
  }
  function closePanel(){
   if(currentPanel==='chapter'){returnToMenu();return;}
-  if(currentPanel==='settings'&&panelOrigin==='pause'){showPanel('pause','game');return;}
+  if(['settings','testStory'].includes(currentPanel)&&panelOrigin==='pause'){showPanel('pause','game');return;}
   if(currentPanel==='pause'){resume();return;}
   panel.hidden=true;currentPanel=null;
   if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
@@ -132,7 +138,9 @@ function createGameFrontEnd(){
   window.foodShop?.close();clothingStore.close();
   if(phase!=='game')return;
   timeControls.close();phase='pause';root.dataset.screen='pause';resetInput();clockFrame=null;gameAudio?.pause();momFamily.pause();
-  if(!activeWorld.playground)activeWorld.pauseMedia?.();window.playerNeeds?.pauseMenu();showPanel('pause','game');
+  if(!activeWorld.playground)activeWorld.pauseMedia?.();window.playerNeeds?.pauseMenu();testButton.hidden=gameMode!=='tester'&&!testingStory;
+  if(testingStory)document.getElementById('saveStory').hidden=document.getElementById('saveStoryStatus').hidden=true;
+  showPanel('pause','game');
  }
  function returnToMenu(){
   window.firstDay?.reset();
@@ -150,7 +158,8 @@ function createGameFrontEnd(){
   if(R.renderLists?.dispose)mobileGraphics.release(oldBuses,[activeWorld.scene]);
   busTransit=createBusTransit();busTransit.attach(activeWorld,currentLocation);busTransit.update(0,true);
  }
- function startGame(mode,present=false,saved=null){
+ function startGame(mode,present=false,saved=null,previewDay=0){
+  testingStory=!!previewDay||!!saved?.story?.preview;
   if(!['story','tester'].includes(mode))throw Error('Unknown game mode');
   window.firstDay?.reset();
   stopMusic(true);resetInput();timeControls.close();panel.hidden=true;currentPanel=null;intro.hidden=true;start.style.display='none';
@@ -163,10 +172,15 @@ function createGameFrontEnd(){
    playerInventory.reset(mode);playerSprint.reset();clothingStore.reset();window.gameCash?.reset();
    playerClothing.reset();playerAvatar.setOutfit('casual');locations.apartment?.wardrobe.refreshClothes();
    resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
-   const minute=saved?.time??(mode==='story'?8*60+35:7*60+30);
+   const minute=saved?.time??(previewDay===2?1830:mode==='story'?8*60+35:7*60+30);
    gameTime.set(Math.floor(minute/(24*60))+1,Math.floor(minute/60)%24,minute%60);
    // Restore carried items before crossing any key-gated apartment transition.
    if(saved)window.playerNeeds?.restoreProgress(saved);
+   if(previewDay===2){
+    playerInventory.collect('watch');playerInventory.collect('intercomKey');
+    gameCash.credit(150,'test-story');
+    story={chapter:2,dayOne:true,step:'tanya',tone:'classic',preview:true,completed:false,misha:'helped'};
+   }
    const spawn=saved?.spawn;
    if(currentLocation!==location)switchLocation(location,{fresh:true,spawn,exitingCollege:true,fromApartment:true,exiting:true,deferRender:present,restarting:true});
    else{C.position.set(...(spawn?.position??activeWorld.spawn));yaw=spawn?.yaw??activeWorld.yaw??0;pitch=spawn?.pitch??activeWorld.pitch??0;feetY=spawn?.feetY??0;fly=0;}
@@ -177,7 +191,8 @@ function createGameFrontEnd(){
   document.getElementById('gameClock').setAttribute('aria-label',mode==='story'?'Игровое время':'Игровое время — перемотать');
   story=mode==='story'?(saved?{...saved.story}:{chapter:1,step:'dream',rodeBus:false,completed:false,dayOne:true}):null;started=true;requestLandscape();
   const finish=()=>{
-   if(story&&saved){objective.hidden=false;resume();story=firstDay.start(story);}
+   if(story&&previewDay){objective.hidden=false;resume();story=firstDay.start({...story,preview:true});}
+   else if(story&&saved){objective.hidden=false;resume();story=firstDay.start(story);}
    else if(story){phase='chapter';showPanel('chapter','game');updateStory();}
    else{objective.hidden=true;resume();}
   };
@@ -214,7 +229,7 @@ function createGameFrontEnd(){
  for(const surface of [start,panel])for(const type of ['keydown','keyup'])surface.addEventListener(type,event=>event.stopPropagation());
  for(const surface of [start,panel,intro])for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])surface.addEventListener(type,event=>{event.stopPropagation();if(type==='pointerdown'&&phase==='menu')playMusic();});
  document.addEventListener('visibilitychange',()=>{previousFrame=null;if(document.hidden)stopMusic();else playMusic();});
- return {render,start:startGame,pause,resume,returnToMenu,updateStory,setMusicVolume:setVolume,
+ return {render,get testingStory(){return testingStory;},start:startGame,pause,resume,returnToMenu,updateStory,setMusicVolume:setVolume,
   get blocking(){return phase!=='game';},get phase(){return phase;},get mode(){return gameMode;},get introElapsed(){return elapsed;},get introTiming(){return introTiming;},
   get previews(){return previews;},get story(){return story?{...story}:null;},get musicVolume(){return volume;},get started(){return started;}};
 }

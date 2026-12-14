@@ -55,6 +55,14 @@ function createTuesdayClass(actors,scene,story,clock,ring){
    torsoTurn:lookAtDoor?-.21:0,look:(lookAtDoor?-.61:.12)+.08*Math.sin(t*1.55),
    handTargets:[-1,1].map(sign=>({x:sign*.135,y:.833+(sign>0?.12*beat:0),z:.35+.014*Math.sin(t*8+sign),
     flex:.075,weight:sit}))});
+  if(lookAtDoor){
+   const student=activeWorld.bogdan108.model.names.head;
+   const point=root.worldToLocal(student.getWorldPosition(new THREE.Vector3()));
+   const angle=THREE.MathUtils.clamp(Math.atan2(point.x,point.z),-1.56,1.56);
+   model.names.body.rotation.y=angle*.36;
+   model.names.head.rotation.y=angle*.64;
+   model.names.head.rotation.x=-Math.atan2(point.y-1.25,Math.hypot(point.x,point.z))+.02*Math.sin(t*2);
+  }
   root.updateWorldMatrix(true,true);
   return model;
  }
@@ -85,11 +93,18 @@ function createTuesdayClass(actors,scene,story,clock,ring){
   actor.model.pose({...state,time:elapsed});actor.root.updateWorldMatrix(true,true);
  }
  function corridor(step){
-  const w=activeWorld,minute=(clockElapsedMs/REAL_MS_PER_GAME_MINUTE)%1440,t=minute*3;
+  const w=activeWorld,minute=(clockElapsedMs/REAL_MS_PER_GAME_MINUTE)%1440,t=performance.now()/1000;
   const before=step==='toMath',recess=step==='recess',after=step==='field';
   if(!before&&!recess&&!after)return;
   if(before)w.bogdan108.root.visible=false;
-  if((before&&minute<463)||(recess&&minute>=529.8)||(after&&minute>=584))return;
+  if(before&&minute<463)return;
+  if(minute>=480&&before||minute>=530&&recess||minute>=580&&after){
+   for(const [i,a] of [w.lyubov110,w.polina110,w.teacher110].entries()){
+    const phase=t*.24+i*2.1,x=8+6*Math.sin(phase);
+    actors.face(a.model,x,8.25+i*.6,x+Math.cos(phase),8.28+i*.6,t,Math.abs(Math.cos(phase)),t*.94);
+   }
+   return;
+  }
   const since=(minute-(recess?520:after?570:463))*3;
   const movers=before?[w.misha108,w.frontStudent108,w.kira108]:[w.frontStudent108,w.misha108,w.kira108,w.denis108];
   movers.forEach((actor,i)=>{
@@ -117,7 +132,7 @@ function createTuesdayClass(actors,scene,story,clock,ring){
    actors.face(wandering.model,x,8.56,x+Math.cos(phase),8.59,t,Math.abs(Math.cos(phase)),t);
   }
   if(before||recess){
-   const angle=since*.27;
+   const angle=t*.27;
    actors.face(w.polina110.model,15.92,4.15+3.38*Math.cos(angle),15.97,4.15+3.38*Math.cos(angle)-Math.sin(angle),t,Math.abs(Math.sin(angle)),t*.9);
   }
  }
@@ -125,6 +140,19 @@ function createTuesdayClass(actors,scene,story,clock,ring){
   const w=activeWorld,b=w.bogdan108,d=w.student108;
   clock(480);w.updateCharacters(null,true);
   actors.sit();const seated=view();b.root.visible=false;
+  // Door 108 has a recessed glass panel. Allow for Bogdan's fingers past the wrist.
+  const panel=w.scene.getObjectByName('classroom-108-door-leaf');
+  const knockZ=(panel?.getWorldPosition(new THREE.Vector3()).z??door().z)+.767;
+  const knock=(duration,camera)=>({
+   ...wait(duration,(_,s)=>{
+    actors.face(b.model,21.56,knockZ,21.56,-5,s);
+    const beat=s>.57?0:Math.max(0,Math.cos(s*Math.PI*2/.23));
+    b.model.pose({time:s,lean:.08,handTargets:[null,{x:.19,y:1.48,z:.42+.135*beat,flex:-.75}]});
+    b.model.names.handR.rotation.x-=.63;
+    focus(b.model,camera);
+   }),
+   start:()=>playDoorKnocks()
+  });
   const teacherShot=(_,s)=>focus(teacher(true,s),[20.66,1.45,-7.64]);
   const complaint=(_,s)=>focus(teacher(true,s,1,true,true),[21.73,1.41,-7.45]);
   const friend=(_,s)=>{actors.face(b.model,21.6,-4.94,23,-9,s,0,0,0,true);focus(b.model,[21.14,1.57,-6.89]);};
@@ -144,13 +172,24 @@ function createTuesdayClass(actors,scene,story,clock,ring){
     teacher(true,s,1,true,true);
     if(t<.88)focus(b.model,[18.78,1.55,-6.66]);else door().setOpen(false,true);
    }),
-   {...wait(1.4,(t,s)=>{
-    actors.face(b.model,21.56,-3.62,21.56,-5,s);
-    b.model.names.elbowR.rotation.y-=.26*Math.sin(12*s);
+   wait(1.38,(t,s)=>{
+    actors.walk(b.model,[[23.7,-3.14],[21.56,knockZ]],t,s,[21.56,-5]);
     focus(b.model,[19.99,1.52,-3.12]);
-   }),start:()=>playDoorKnocks()},
-   voice(7,(t,s)=>{door().setOpen(true,true);actors.walk(b.model,[[21.56,-3.62],[21.6,-4.94]],t,s,chair);focus(b.model,[21.13,1.58,-6.82]);}),
-   voice(8,complaint),voice(9,friend),voice(10,complaint),voice(11,friend),voice(12,complaint),voice(13,friend),voice(14,complaint),
+   }),
+   knock(1.65,[19.99,1.52,-3.12]),
+   voice(7,(t,s)=>{door().setOpen(true,true);actors.walk(b.model,[[21.56,knockZ],[21.6,-4.94]],t,s,chair);focus(b.model,[21.13,1.58,-6.82]);}),
+   voice(8,complaint),
+   wait(.84,(t,s)=>{
+    actors.walk(b.model,[[21.6,-4.94],[21.56,knockZ]],t,s,[21.56,-5]);
+    focus(b.model,[19.99,1.52,-3.12]);if(t===1)door().setOpen(false,true);
+   }),
+   knock(1.42,[20.05,1.59,-3.19]),
+   voice(9,(t,s)=>{
+    door().setOpen(true,true);
+    actors.walk(b.model,[[21.56,knockZ],[21.6,-4.94]],Math.min(t*1.38,1),s,chair);
+    teacher(true,s,1,false,true);
+    focus(b.model,[21.13,1.58,-6.82]);
+   }),voice(10,complaint),voice(11,friend),voice(12,complaint),voice(13,friend),voice(14,complaint),
    wait(b.schedule.duration-b.schedule.clearAt+1,(t,s)=>{
     sample(b,mix(b.schedule.clearAt-1,b.schedule.duration,t));
     focus(b.model,t<.52?[18.82,1.57,-6.55]:[16.19,1.52,-6.54]);
@@ -210,8 +249,20 @@ function createTuesdayClass(actors,scene,story,clock,ring){
    clock(570);ring(false);done();
   });
  }
+ function animateClass(time){
+  if(currentLocation!=='college1'||!['toMath','recess','test'].includes(story.step))return;
+  // The scripted clock is held during close-ups, but the other students keep breathing and looking around.
+  const w=activeWorld;
+  for(const [i,actor] of [w.alexey108,w.sanya108,w.misha108,w.frontStudent108,w.kira108,w.ksyusha108,w.sonya108,w.valya108,w.masha108,w.eva108,w.boris108,w.andrey108,w.alan108,w.denis108,w.vlad108].entries()){
+   if(!actor?.root.visible||actor.state.phase!=='seated')continue;
+   const t=time*.001+i*1.43;
+   actor.model.names.head.rotation.y=.16*Math.sin(t*.78)+.05*Math.sin(t*1.8);
+   actor.model.names.head.rotation.x=.04+.054*Math.cos(t*1.12);
+   actor.model.names.body.scale.y=1+.004*Math.sin(t*1.74);
+  }
+ }
  function reset(){if(!props)return;
   props.group.parent?.remove(props.group);
   props.group.traverse(n=>{n.geometry?.dispose();n.material?.dispose();});props=null;}
- return {math,computing,collect,testDesk,corridor,reset};
+ return {math,computing,collect,testDesk,corridor,animateClass,reset};
 }

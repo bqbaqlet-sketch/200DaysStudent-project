@@ -52,7 +52,7 @@ function createInventoryInterface(){
    button.setAttribute('aria-pressed',String(selected===index));
    const item=id?playerInventory.describe(id):null;button.setAttribute('aria-label','Ячейка '+(index+1)+': '+(item?.name||'пусто'));
    const number=document.createElement('span');number.className='inventorySlotNumber';number.textContent=String(index+1);button.append(number);
-   if(item){const image=document.createElement('span');image.innerHTML=svg(item.icon);const name=document.createElement('span');name.className='inventorySlotName';name.textContent=item.name;button.append(image,name);button.title=item.name;}
+   if(item){const image=document.createElement('span');button.dataset.item=id;image.innerHTML=id.startsWith('food-')?foodIllustration(id.slice(5)):svg(item.icon);const name=document.createElement('span');name.className='inventorySlotName';name.textContent=id==='intercomKey'?'Ключ':item.name;button.append(image,name);button.title=item.name;}
    button.draggable=!!id&&!item.fixed;
    press(button,()=>{
     if(selected===null){if(!id)return;selected=index;refresh();}
@@ -65,10 +65,10 @@ function createInventoryInterface(){
    button.addEventListener('drop',event=>{event.preventDefault();event.stopPropagation();const from=Number(event.dataTransfer.getData('application/x-student-inventory'));selected=null;if(event.dataTransfer.types.includes('application/x-student-inventory')&&!playerInventory.move(from,index))refresh();});
    slots.append(button);
   });
-  if(selected!==null){const item=playerInventory.describe(data[selected]);help.textContent=item.name+(item.fixed?' · Всегда при вас.':' · Выберите ячейку для перемещения.');
+  if(selected!==null){const item=playerInventory.describe(data[selected]);help.textContent=item.useLabel?item.name:item.name+(item.fixed?' · Всегда при вас.':' · Выберите ячейку для перемещения.');
    if(item.id==='watch'){const toggle=document.createElement('button');toggle.id='inventoryWatchToggle';toggle.type='button';toggle.textContent=playerInventory.watchEquipped?'Снять часы':'Надеть часы';press(toggle,()=>{if(playerInventory.watchEquipped)playerInventory.unequipWatch();else playerInventory.equipWatch();slots.querySelector('[data-inventory-slot="'+selected+'"]')?.focus();});help.append(toggle);}
   }
-  else help.textContent=equipped?'Последние 15 ячеек останутся в рюкзаке, если его снять.':'Нажмите на предмет, затем на ячейку, чтобы переместить его.';
+  else help.textContent=window.firstDay?.step==='eat'?'Выбери булочку или воду. Здесь появится кнопка действия.':equipped?'Последние 15 ячеек останутся в рюкзаке, если его снять.':'Нажмите на предмет, затем на ячейку, чтобы переместить его.';
   const item=selected===null?null:playerInventory.describe(data[selected]);
   if(item?.useLabel){
    const use=document.createElement('button'),slot=selected;use.type='button';use.className='inventoryUseItem';use.textContent=item.useLabel;

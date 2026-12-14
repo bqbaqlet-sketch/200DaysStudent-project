@@ -3,24 +3,25 @@
 }
 #firstDay .dream[data-september] .snow { display:none }
 #computingPaper { position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto; background:linear-gradient(#201c17ab,#12110fc4),repeating-linear-gradient(87deg,#8a6443 0px,#ae8057 16px,#956e4d 60px); pointer-events:auto; color:#132438; user-select:text }
-#computingPaper header,#computingPaper nav { display:flex; align-items:center; gap:clamp(8px,3vw,32px); justify-content:center; padding:7px; background:#172537; color:#fcfbef; font:600 15px system-ui; box-shadow:0 1px 8px #0003; z-index:1 }
+#computingPaper header,#computingPaper nav { display:flex; align-items:center; gap:clamp(8px,3vw,32px); justify-content:center; padding:7px; background:#332f29; color:#fcfbef; font:600 15px system-ui; box-shadow:0 1px 8px #0003; z-index:1 }
 #computingPaper button { padding:5px 15px; border:none; border-radius:5px; background:#ffffff1c; min-width:44px }
 #computingPaper button:is([data-submit],[data-done],[aria-pressed=true]) { background:#fbc676; color:#102134 }
 #computingPaper time { color:#a4e0c6; font:700 22px monospace; font-variant-numeric:tabular-nums }
 #computingPaper time.urgent { color:#ff9d86 }
 #computingPaper nav small { display:block; font:11px system-ui }
+#computingPaper input:focus-visible {outline:2px solid #9e7838;outline-offset:3px}
 #computingPaper .paperScroll { overflow:auto; touch-action:pan-y; overscroll-behavior:contain; padding:16px 8px }
 #computingPaper article { width:min(675px,100%); min-height:min(954px,135vw); padding:clamp(20px,4vw,48px) clamp(18px,6vw,64px); box-shadow:0 4px 25px #11090370; margin:auto; color:#202733; background:#fffef9; font:17px/1.35 "Times New Roman",serif }
 #computingPaper article small { display:block; border-bottom:1px solid #8d949d; padding-bottom:8px; letter-spacing:.5px; font:600 12px Arial; color:#56697b }
 #computingPaper article small span {float:right}
 #computingPaper h2 {font:700 25px/1.2 "Times New Roman",serif;text-align:center;margin:20px 0}
 #computingPaper p {margin:10px 0}
-#computingPaper i {color:#245690;border-bottom:1px solid #666;padding:0 12px}
+#computingPaper i {color:#413929;border-bottom:1px solid #666;padding:0 12px}
 #computingPaper fieldset {margin:24px 0 0; border:0; padding:0; min-width:0}
 #computingPaper legend {width:100%;font-weight:bold;margin-bottom:5px}
 #computingPaper label {display:inline-flex;align-items:center;vertical-align:middle;width:50%;padding:5px;gap:8px;min-height:40px;cursor:pointer}
-#computingPaper input { appearance:auto;accent-color:#184691; width:17px; height:17px; flex:none; margin:0 }
-#computingPaper label:has(:checked) {color:#124fa3;font-weight:bold}
+#computingPaper input { appearance:auto;accent-color:#396e54; width:17px; height:17px; flex:none; margin:0 }
+#computingPaper label:has(:checked) {color:#255641;font-weight:bold}
 #computingPaper label:hover {background:#f2f3ef}
 #computingPaper .submitPaper {position:absolute;inset:0;display:grid;place-items:center;z-index:3;background:#080e1c99}
 #computingPaper .submitPaper section {background:#19293b;color:white;max-width:360px;padding:22px;border-radius:12px}

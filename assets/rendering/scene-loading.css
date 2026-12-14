@@ -11,7 +11,7 @@ html[data-screen="game"] #rot {z-index:185}
  --loading-y:clamp(17px,5vh,62px);
  box-sizing:border-box;
  display:grid;
- align-items:center;
+ align-items:end;
  overflow:hidden;
  padding:calc(var(--loading-y) + env(safe-area-inset-top))
   calc(var(--loading-x) + env(safe-area-inset-right))
@@ -28,7 +28,7 @@ html[data-screen="game"] #rot {z-index:185}
  position:absolute;
  z-index:-2;
  inset:0 0 0 auto;
- width:72%;
+ width:100%;
  height:100%;
  object-fit:cover;
  object-position:56% 50%;
@@ -41,13 +41,15 @@ html[data-screen="game"] #rot {z-index:185}
  position:absolute;
  z-index:-1;
  inset:0;
- background:linear-gradient(90deg,var(--loading-ink) 21%,#12181bf5 32%,#12181b92 46%,#12181b12 67%),
-  linear-gradient(0deg,#12181b54,transparent 24%);
+ background:linear-gradient(90deg,#0d201de8 0%,#0c201d9c 38%,transparent 80%),linear-gradient(0deg,#101c1bd9 0%,transparent 72%);
 }
 
-.loadingContent {width:min(43vw,510px)}
+.loadingMark{position:absolute;left:calc(var(--loading-x) + env(safe-area-inset-left));top:calc(var(--loading-y) + env(safe-area-inset-top));text-transform:uppercase;font:700 clamp(11px,1vw,15px) system-ui;letter-spacing:.2em;text-shadow:0 2px 6px #0008}
+.loadingMark b{display:inline-block;border:1.5px solid var(--loading-accent);border-radius:6px;color:var(--loading-accent);padding:1px 6px;font-size:1.4em;letter-spacing:-.04em;transform:rotate(-5deg);margin-right:.46em}
+.loadingContent {width:min(56vw,630px);text-shadow:0 1px 12px #0005}
+@media(max-height:390px){.loadingMark{left:auto;right:calc(var(--loading-x) + env(safe-area-inset-right))}}
 .loadingContent h2 {
- width:min(100%,14ch);
+ width:min(100%,17ch);
  margin:0;
  font:400 clamp(28px,4.6vw,76px)/1.03 Georgia,"Times New Roman",serif;
  letter-spacing:-.025em;
@@ -56,7 +58,7 @@ html[data-screen="game"] #rot {z-index:185}
 .loadingAdvice {
  max-width:34ch;
  margin:clamp(14px,3.3vh,38px) 0 0;
- padding-left:12px;
+ padding-left:17px;
  border-left:2px solid var(--loading-accent);
  color:#e6e4df;
 }
@@ -64,12 +66,12 @@ html[data-screen="game"] #rot {z-index:185}
  display:block;
  margin-bottom:4px;
  color:var(--loading-accent);
- font-size:.75em;
+ font-size:.66em;text-transform:uppercase;letter-spacing:.18em;
  font-weight:700;
 }
 .loadingTrack {
- width:min(90%,300px);
- height:2px;
+ width:min(100%,440px);
+ height:4px;border-radius:8px;
  margin-top:clamp(18px,5.4vh,46px);
  overflow:hidden;
  background:#f3eee543;

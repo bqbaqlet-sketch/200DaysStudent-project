@@ -1,25 +1,35 @@
 {
-  "artist": "Treblo",
-  "source": "User-provided MP3 files, copied without processing",
   "music": {
     "winter": {
       "file": "assets/weather/music/winter.mp3",
       "sourceFile": "Hanging By A Thread - Snowy Strings & Keys - Treblo.mp3",
       "sha256": "4b3adaf0d1408887be22598c0ad9270fabf5889b2a7a458350b826c4eaa5db35",
-      "bytes": 9165397
+      "bytes": 9165397,
+      "artist": "Treblo",
+      "source": "User-provided MP3 files, copied without processing"
     },
     "spring": {
       "file": "assets/weather/music/spring.mp3",
       "sourceFile": "Hanging By A Thread - New Beginnings - Treblo.mp3",
       "sha256": "3eebefb27b3df9fb5aa13ba133a6118133386660c20efea5fb92bfe628b51a76",
-      "bytes": 5602831
+      "bytes": 5602831,
+      "artist": "Treblo",
+      "source": "User-provided MP3 files, copied without processing"
     },
     "summer": {
       "file": "assets/weather/music/summer.mp3",
       "sourceFile": "Hanging By A Thread - Golden Hour Circuitry - Treblo.mp3",
       "sha256": "21091fe4f451afa17c7c250f672edd2f78da7a80615f6eb88ed97ade1bc3b674",
-      "bytes": 9252758
+      "bytes": 9252758,
+      "artist": "Treblo",
+      "source": "User-provided MP3 files, copied without processing"
     },
-    "autumn": null
+    "autumn": {
+      "file": "assets/weather/music/autumn.mp3",
+      "artist": "200 Days Student",
+      "source": "Original instrumental for the project",
+      "sha256": "b1adf036bf5a8dcc62315d3f7539907dfef552df8bb06456cf15a25f60acaee3",
+      "bytes": 1499681
+    }
   }
 }

@@ -43,3 +43,24 @@ html:not([data-screen="game"]) #utilityDock,html:not([data-screen="game"]) #inve
 @media(max-height:430px){#inventoryPanel{padding:8px 10px}.inventoryHeading{margin-bottom:5px;min-height:28px}.backpackEquipment{min-height:42px;padding:4px 6px;margin-bottom:6px}.backpackEquipment>svg{width:28px;height:30px}#inventoryHelp{padding-top:6px;min-height:24px}#removeBackpack{min-height:36px}.inventorySlot svg{width:24px;height:24px}}
 @media(max-height:430px){#inventoryPanel[data-capacity="20"] .inventorySlot svg{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){#utilityHandle svg{transition:none}}
+
+#inventoryPanel{color:#f9f3e6;background:linear-gradient(135deg,#12352ffb,#142826fc);border:1px solid #dbc68361;border-radius:19px;box-shadow:0 20px 65px #0006}
+#inventoryPanel[data-capacity="20"]{width:min(670px,calc(100vw - 62px - env(safe-area-inset-right,0px) - env(safe-area-inset-left,0px)))}
+#inventoryTitle{font:600 23px Georgia,serif}
+#inventoryCount{color:#ffe2a1;border-radius:20px;background:#ffffff0a;padding:6px 10px}
+#inventoryClose{background:#ffffff16;border-radius:50%}
+.backpackEquipment{background:#ffffff09;border:0;padding:9px 12px;border-radius:12px}
+.backpackEquipment>svg{color:#f6ca79}
+#inventorySlots{gap:6px}
+.inventorySlot{background:#315147;border:1px solid #97bc9c4d;border-radius:10px;color:#fff9ee}
+.inventorySlot[data-empty=true]{background:#081d1b73;border-color:#8aac9338}
+.inventorySlot:not([data-empty=true]):hover{background:#426357}
+.inventorySlot[aria-pressed=true]{background:#695431;border-color:#ffd075;box-shadow:inset 0 0 0 1px #ffd075}
+#inventoryPanel .inventorySlot[data-item^="food-"] svg{width:33px;height:33px}
+.inventorySlotNumber{font-weight:500;color:#d7dcc9a8}
+#inventoryHelp{display:flex;align-items:center;gap:8px;margin-top:9px;border-top:1px solid #e6e3c526;color:#d7e6d6}
+#inventoryHelp .inventoryUseItem{margin-left:auto;min-width:110px;font-size:14px;background:#ffda85;color:#372b1b}
+html[data-day-one=eat] #inventoryLauncher,html[data-day-one=eat] #utilityDock[data-expanded=false] #utilityHandle,
+html[data-day-one=eat] .inventorySlot:is([data-item=food-bun],[data-item=food-water]),html[data-day-one=eat] .inventoryUseItem{box-shadow:0 0 0 2px #ffda85,0 0 13px #ffc4595e}
+@media(max-width:557px){#inventoryPanel[data-capacity="20"] #inventorySlots{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-height:430px){#inventoryTitle{font-size:18px}#inventorySlots{gap:4px}.backpackEquipment{padding:4px 7px}#inventoryPanel .inventorySlot[data-item^="food-"] svg{width:24px;height:24px}#inventoryHelp{margin-top:4px;padding-top:5px}}

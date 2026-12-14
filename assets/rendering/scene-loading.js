@@ -21,7 +21,8 @@ const sceneLoading = (()=>{
   const root=document.createElement('div');root.className='loadingScreen';
   if(isTransition){root.id='sceneLoading';root.hidden=true;}
   root.innerHTML=`<img class="loadingPhoto" alt="" decoding="async">
-   <section class="loadingContent"><h2></h2><p class="loadingAdvice"><span>Совет</span><span></span></p>
+   <div class="loadingMark" aria-hidden="true"><b>200</b> Days Student</div>
+   <section class="loadingContent"><h2></h2><p class="loadingAdvice"><span>На заметку</span><span></span></p>
    <div class="loadingTrack" aria-hidden="true"></div><small class="loadingStatus"></small></section>`;
   const image=root.querySelector('img'),heading=root.querySelector('h2'),tip=root.querySelector('.loadingAdvice span:last-child');
   const status=root.querySelector('small');let retry=null;

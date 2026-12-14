@@ -39,3 +39,14 @@ html[data-mode="story"] #gameMenu{top:calc(10px + var(--st))}html[data-mode="sto
 @media(max-height:350px){[data-menu-panel="settings"] .menuHelp,[data-menu-panel="settings"] .musicCredit{display:none}}
 #seasonMusicVolume{display:block;box-sizing:border-box;width:100%;min-height:44px;accent-color:#d9bf7f;margin:0 0 5px;touch-action:pan-y}
 /* END MAIN_MENU_STYLE */
+
+[data-menu-panel=testStory] [data-story-test]{display:grid;grid-template-columns:42px 1fr;column-gap:14px;align-items:center;text-align:left;padding:12px 14px}
+[data-story-test] strong{grid-row:span 2;display:grid;place-items:center;height:42px;background:#ffda85;color:#403520;border-radius:9px;font:700 21px Georgia,serif}
+[data-story-test] small{font-size:12px;opacity:.8;font-weight:400}
+#playgroundControls .playgroundButtons{gap:12px;padding:5px}
+#playgroundControls .playgroundButtons button{display:inline-flex;justify-content:center;align-items:center;gap:9px;padding:0 18px;min-height:48px;border:1px solid #ffe2a7;border-radius:15px;background:linear-gradient(#ffe19a,#f3b94c);box-shadow:0 4px #885321,0 6px 12px #13242065;font:700 15px system-ui;color:#382612;text-shadow:none;cursor:pointer}
+#playgroundControls .playgroundButtons button::before{content:"";width:18px;height:16px;background:currentColor;clip-path:polygon(0 0,26% 0,56% 50%,26% 100%,0 100%,30% 50%,0 0,46% 0,72% 0,100% 50%,72% 100%,46% 100%,75% 50%,46% 0)}
+#playgroundControls .playgroundButtons #playgroundBrake{background:linear-gradient(#dc6554,#bf3e33);border-color:#ffa494;box-shadow:0 4px #792720,0 6px 12px #13242065;color:#fff}
+#playgroundControls .playgroundButtons #playgroundBrake::before{clip-path:none;border-radius:3px;width:14px;height:14px}
+#playgroundControls .playgroundButtons button:active:not(:disabled){transform:translateY(3px);filter:brightness(.88)}
+@media(max-height:450px),(max-width:650px){#playgroundControls .playgroundButtons button{padding:0 11px;min-height:44px;gap:6px;font-size:13px}}

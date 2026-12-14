@@ -5,7 +5,8 @@ function createClassRun(story,actors,scene,go,clock){
  const lanes=[],mates=[],coach=w.peTeacher;
  let built=false,last=0,auto=false;
  const seat=[[-17.28,18.95],[-17.28,19.4],[-17.28,19.85],[-17.28,23.15],[-17.28,23.6],[-17.28,24.05]];
- const lineX=-25.8;
+ const lineX=-33.9;
+ const goal=10;
  const lineup=[lineX,21];
  const gates=[[-32,11],[-22,11],[-22,31],[-32,31]];
  const near=(x,z)=>Math.hypot(C.position.x-x,C.position.z-z);
@@ -39,7 +40,7 @@ function createClassRun(story,actors,scene,go,clock){
    return size;
   });
   const order=heights.map((height,i)=>({height,i}));order.push({height:PLAYER_CHARACTER.height||1.76,i:-1});
-  order.sort((a,b)=>b.height-a.height);
+  order.sort((a,b)=>Number(a.i>=11)-Number(b.i>=11)||b.height-a.height);
   const player=order.findIndex(s=>s.i===-1);
   for(const {i} of order){
    if(i===-1)continue;
@@ -57,39 +58,98 @@ function createClassRun(story,actors,scene,go,clock){
   m.shadow.position.set(x,root.position.y+.009,z);m.shadow.visible=true;
   m.model.names.hips.quaternion.identity();
   m.model.pose({time,gait,walking,sitting,height:THREE.MathUtils.lerp(standingHeight,.545,sitting),lean:walking*.115+.046*sitting,look:.16*Math.sin(time+m.index)});
-  if(walking>0&&m.runner)m.runner(gait,2.58,walking,0,.055,1);
+  if(walking>0&&m.runner){
+   m.runner(gait,2.58,walking,0,.055,1);
+   const {names}=m.model;
+   // Keep a gap from the jacket on both the forward and return stroke.
+   for(const [side,sign] of [['L',-1],['R',1]]){
+    const arm=names['arm'+side],elbow=names['elbow'+side],hand=names['hand'+side];
+    const wrist=hand.position.clone().applyQuaternion(elbow.quaternion).add(elbow.position).applyQuaternion(arm.quaternion);
+    const reach=Math.max(.23,-wrist.y);
+    const clearance=Math.max(0,.089-sign*wrist.x);
+    arm.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),
+     sign*walking*Math.min(.36,Math.atan2(clearance,reach))));
+   }
+  }
  }
  function line(t){
   setup();group.visible=true;
   for(const m of mates)pose(m,lineX,m.z,Math.PI/2,t);
-  coach.root.visible=true;coach.root.position.set(-22.4,.052,19.75);coach.root.rotation.y=Math.atan2(lineX+22.4,1.25);coach.model.pose({time:t,look:Math.sin(t)*.18});
+  coach.root.visible=true;coach.root.position.set(-30.2,.052,19.75);coach.root.rotation.y=Math.atan2(lineX+30.2,1.25);coach.model.pose({time:t,look:Math.sin(t)*.18});
  }
  function girls(t){
   for(const m of mates.filter(m=>m.girl)){
    const i=m.index-11,[x,z]=seat[i];
-   const k=THREE.MathUtils.clamp((t-i*.35)/6.4,0,1),sit=characterEase(THREE.MathUtils.clamp((t-i*.35-6.4)/.96,0,1));
+   const k=THREE.MathUtils.clamp((t-i*.27)/8.25,0,1),sit=characterEase(THREE.MathUtils.clamp((t-i*.27-8.25)/.96,0,1));
    const through=21.5+(i-2.5)*.29;
-   const a=Math.min(1,k/.65),b=Math.max(0,(k-.65)/.35);
+   const a=Math.min(1,k/.82),b=Math.max(0,(k-.82)/.18);
    pose(m,THREE.MathUtils.lerp(lineX,x,k),THREE.MathUtils.lerp(THREE.MathUtils.lerp(m.z,through,a),z,b),
-    Math.PI/2+Math.PI*sit,t,k>0&&k<1?1:0,sit,8.5*k);
+    Math.PI/2+Math.PI*sit,t,k>0&&k<1?1:0,sit,16*k);
   }
  }
  function begin(){
   resetInput();const from=C.position.clone();
   clock(580);
   scene.sequence([
-   secondVoice('coach',(_,s)=>{line(s);C.position.set(-22,1.97,18.64);actors.lookAt(lineX,1.46,21);if(s<7.95){C.position.set(-25.55,1.72,21);actors.lookAt(-22.4,1.59,19.75);}else girls(s-7.95);}),
-   secondVoice('cheer',(_,s)=>{girls(s+2.66);C.position.set(-20.6,1.76,25.35);actors.lookAt(-19,1.19,21.4);}),
-   scene.wait(3.6,(_,s)=>girls(s+5.7)),
-   secondVoice(30,(_,s)=>{C.position.copy(from);actors.lookAt(-22.4,1.53,19.75);coach.model.pose({time:s,look:.18*Math.sin(s)});})
+   secondVoice('coach',(_,s)=>{line(s);C.position.set(-26,2.12,17.6);actors.lookAt(lineX,1.46,21);if(s<7.95){if(s>2.15)C.position.copy(from);if(s>2.15)actors.lookAt(-30.2,1.59,19.75);}else girls(s-7.95);}),
+   secondVoice('cheer',(_,s)=>{girls(s+2.66);C.position.set(-20.6,1.76,25.35);actors.lookAt(-26+1.8*s,1.25,21.4);}),
+   scene.wait(5.9,(_,s)=>{girls(s+4.84);actors.lookAt(-22+Math.min(4,s),1.26,21.4);}),
+   secondVoice('ready',(_,s)=>{C.position.copy(from);actors.lookAt(-30.2,1.53,19.75);coach.model.pose({time:s,look:.18*Math.sin(s)});})
   ],()=>{
-   C.position.copy(from);story.runSeconds=0;story.laps=0;story.gate=0;last=0;go('laps');
-   showNotice('Пробеги через старт. Следуй меткам или включи автобег кнопкой действия.',4800);
+   C.position.copy(from);story.runSeconds=0;story.startedLap=false;story.laps=0;story.gate=0;last=0;go('laps');
+   showNotice('10 кругов внутри поля. Следуй меткам или включи автобег.',4800);
+  });
+ }
+ function depart(s){
+  for(const m of mates){
+   const path=m.departure;
+   const elapsed=s-m.delay;
+   if(elapsed<0)continue;
+   const stand=m.girl?1-characterEase(progress(elapsed/.95)):0;
+   let distance=Math.max(0,elapsed-(m.girl?.95:0))*1.72;
+   for(let i=1;i<path.length;i++){
+    const [a,b]=path[i-1],[x,z]=path[i],d=Math.hypot(x-a,z-b);
+    if(distance<=d){
+     const k=distance/Math.max(.001,d);
+     pose(m,mix(a,x,k),mix(b,z,k),Math.atan2(x-a,z-b),elapsed,stand>0?0:1,stand,elapsed*1.25);
+     break;
+    }
+    distance-=d;
+    if(i===path.length-1)m.model.root.visible=m.shadow.visible=false;
+   }
+  }
+ }
+ const progress=x=>THREE.MathUtils.clamp(x,0,1);
+ function dismiss(){
+  auto=false;resetInput();clock(620);
+  const from=C.position.clone(),angle=yaw;
+  for(const m of mates){
+   const {x,z}=m.model.root.position;
+   const lane=21.23+.18*(m.index%3);
+   m.delay=m.girl?(m.index-11)*.48:1.6+m.index*.52;
+   m.departure=[[x,z],...(m.girl?[[-18.28,z]]:[[-21.8,20+(m.index%4)]]),
+    [-18.4,lane],[-15.97,lane],[-15.97,35.8],[-12,37.4],[-1.4,37.4],[-1.4,44.5]];
+  }
+  scene.sequence([
+   scene.wait(.95,(t,s)=>{
+    coach.root.visible=true;coach.root.position.set(-29.72,.052,13.4);coach.root.rotation.y=Math.atan2(from.x+29.72,from.z-13.4);
+    actors.lookAt(-29.72,1.56,13.4);const target=yaw;yaw=angle+Math.atan2(Math.sin(target-angle),Math.cos(target-angle))*characterEase(t);
+   }),
+   secondVoice('finish',(_,s)=>{coach.model.pose({time:s,look:.12*Math.sin(2*s)});actors.lookAt(-29.72,1.56,13.4);}),
+   scene.wait(8,(t,s)=>{depart(s);C.position.set(-25.6,2.14,16.5);actors.lookAt(-20+2*t,1.25,21.5);})
+  ],()=>{
+   C.position.copy(from);actors.lookAt(-20,1.3,21.5);story.departed=8;last=0;go('bread');
+   showNotice('Станислав отпустил группу. По дороге домой купи хлеб для мамы.',5500);
   });
  }
  function run(now){
   setup();group.visible=true;
   const dt=last?THREE.MathUtils.clamp((now-last)/1000,0,.15):0;last=now;
+  if(story.departed!=null){
+   if(mates[0].departure&&story.departed<46){story.departed+=dt;depart(story.departed);}
+   else group.visible=false;
+   return;
+  }
   const t=story.runSeconds+=dt;
   girls(t+10);
   for(const m of mates){
@@ -101,14 +161,14 @@ function createClassRun(story,actors,scene,go,clock){
     continue;
    }
    const loops=Math.max(0,t-delay-3.7)/(9.74+i*.09);
-   if(loops>=25){
-    const s=THREE.MathUtils.clamp((loops-25)*1.6,0,1);
+   if(loops>=goal){
+    const s=THREE.MathUtils.clamp((loops-goal)*1.6,0,1);
     pose(m,mix(start.x,-29+i*.68,s),mix(start.z,16,s),s===1?0:Math.atan2(-29+i*.68-start.x,16-start.z),t,1-s,0,s*5);continue;
    }
    const p=path.getPoint(loops%1),dir=path.getTangent(loops%1);
    pose(m,p.x,p.z,Math.atan2(dir.x,dir.z),t,1,0,loops*path.getLength()/2.58);
   }
-  if(story.laps>=25)return;
+  if(story.laps>=goal)return dismiss();
   const [x,z]=point(),distance=near(x,z);
   if(auto){
    playerAvatar.setLocomotion({running:true,exhausted:false});
@@ -125,12 +185,9 @@ function createClassRun(story,actors,scene,go,clock){
     story.startedLap=true;
    }
    story.gate=(story.gate+1)%4;
-   if(story.gate===1&&story.laps<25)playerNeeds.save();
+   if(story.gate===1&&story.laps<goal)playerNeeds.save();
   }
-  if(story.laps>=25){
-   auto=false;clock(620);go('bread');
-   showNotice('25 кругов! Можно домой. Не забудь купить хлеб для мамы.',5500);
-  }
+  if(story.laps>=goal)dismiss();
  }
  const mix=THREE.MathUtils.lerp;
  return {line,begin,run,point,lineup,

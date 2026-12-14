@@ -15,14 +15,15 @@ function createPlayerNeeds(){
   row.innerHTML=`<span>${label}</span><strong></strong><span class="needTrack" aria-hidden="true"><i></i></span>`;
   hud.append(row);indicators[name]={row,text:row.querySelector('strong'),value:null};
  }
+ let previewSave=null;
  let defeated=false,pending=null,notices=[],noticeTimer=null,lastSavedLocation=null,memory=null;
 
- // Cache the two water effects at the device's actual sample rate.
+ // Cache the flush effect at the device's actual sample rate.
  const effects=new Map();
  function waterSound(context,cue,volume){
-  const flush=cue==='toilet',rate=context.sampleRate;
+  const rate=context.sampleRate;
   if(!effects.has(cue)){
-   const buffer=context.createBuffer(1,Math.ceil(rate*(flush?3.9:1.34)),rate),data=buffer.getChannelData(0);
+   const buffer=context.createBuffer(1,Math.ceil(rate*3.9),rate),data=buffer.getChannelData(0);
    let low=0,mid=0,seed=37;
    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
    const peak=(x,width)=>Math.exp(-((x/width)**2));
@@ -31,10 +32,10 @@ function createPlayerNeeds(){
     const t=i/rate,n=random()*2-1;
     low+=(n-low)*Math.min(1,1600/rate);
     mid+=(n-mid)*Math.min(1,9900/rate);
-    if(flush){
+    {
      const flow=(1-Math.exp(-t*6))*(.62+.12*Math.sin(10*t)+.18*Math.sin(5*t))/(1+Math.exp((t-2.53)*4.6));
      data[i]=flow*(low*1.55+(mid-low)*.5)+mid*(.14*peak(t-3,.42)+.32*peak(t-.075,.03));
-    }else data[i]=(.33*low+.09*mid)*(peak(t-.14,.1)+peak(t-.56,.12)+peak(t-.98,.11));
+    }
    }
    function bubble(start,hz,life,gain){
     const index=Math.floor(start*rate);
@@ -43,13 +44,11 @@ function createPlayerNeeds(){
      data[index+i]+=gain*Math.sin(Math.PI*k)*Math.exp(-2*k)*(Math.sin(phase)+.25*Math.sin(phase*2.01));
     }
    }
-   if(flush){
+   {
     for(let i=0;i<170;i++){
      const t=.14+random()*2.82;
      bubble(t,68+random()*280,.036+random()*.095,.04+.17*peak(t-2.44,.44));
     }
-   }else for(const [t,f]of [[.09,195],[.5,164],[.92,185]]){
-    bubble(t,f,.155,.37);bubble(t+.104,f*.66,.186,.48);bubble(t+.156,f*2.38,.055,.11);
    }
    effects.set(cue,buffer);
   }
@@ -66,7 +65,8 @@ function createPlayerNeeds(){
   if(context?.state!=='running')return;
   const volume=audio.debug.volumes.sfx;
   if(!(volume>0))return;
-  if(cue==='toilet'||cue==='drink')return waterSound(context,cue,volume);
+  if(cue==='drink')return audio.playWhenReady('drink-water',{volume:.74,ui:true},()=>frontEnd.phase==='game');
+  if(cue==='toilet')return waterSound(context,cue,volume);
   const notes=cue==='defeat'?[[146.83,0,1.4,.13],[220,.08,1.25,.07],[174.61,.14,1.16,.07],[130.81,.52,1.2,.1],[98,.74,.9,.07]]:
    cue==='alert'?[[level<=10?550:440,0,.2,.09],[level<=10?370:330,.16,.26,.062]]:
    [[420,0,.16,.06],[620,.10,.24,.05]];
@@ -139,14 +139,19 @@ function createPlayerNeeds(){
    busTransit.aboard||busTransit.fade||collegeAdmission.pending||window.gameWeather?.ending||window.gameWeather?.falling||activeWorld.dining?.occupied||activeWorld.playground?.occupied)return false;
   const needs=state.snapshot();
   if(manual!==true&&!window.firstDay?.active&&Object.values(needs.readings).some(value=>value<=20))return false;
-  memory={version:1,location:currentLocation,time:Math.floor(clockElapsedMs/REAL_MS_PER_GAME_MINUTE),
+  const snapshot={version:1,location:currentLocation,time:Math.floor(clockElapsedMs/REAL_MS_PER_GAME_MINUTE),
    spawn:{position:C.position.toArray(),yaw,pitch,feetY,fly:0},story:frontEnd.story,needs,cash:gameCash.balance,bank:clothingStore.balance,
    inventory:playerInventory.snapshot(),clothes:{equipped:playerClothing.equipped,slots:[...playerClothing.slots],owned:[...playerClothing.owned]},
    attendance:irinaAttendance.get(),alarm:gamePhone.alarm.snapshot()};
+  if(frontEnd.testingStory){
+   previewSave=snapshot;lastSavedLocation=currentLocation;return true;
+  }
+  memory=snapshot;
   try{localStorage.setItem(key,JSON.stringify(memory));}catch{}
   lastSavedLocation=currentLocation;updateControls();return true;
  }
  function arm(mode,saved){
+  previewSave=null;
   defeated=false;pending=null;screen.hidden=true;clearWarnings();
   state.restore(saved?.needs);hud.hidden=mode!=='story';lastSavedLocation=saved?.location??null;refresh();
  }
@@ -159,7 +164,7 @@ function createPlayerNeeds(){
   gamePhone.alarm.restore(saved.alarm);
  }
  function beginFromSave(){
-  const checkpoint=read();if(!checkpoint||sceneLoading.active)return;
+  const checkpoint=frontEnd.phase==='game'&&frontEnd.testingStory?previewSave:read();if(!checkpoint||sceneLoading.active)return;
   screen.hidden=true;frontEnd.start('story',true,checkpoint);
  }
  function showDefeat(){
@@ -186,7 +191,7 @@ function createPlayerNeeds(){
   return after;
  }
  loadButton.onclick=menuContinue.onclick=beginFromSave;
- restartButton.onclick=()=>{if(!sceneLoading.active){screen.hidden=true;frontEnd.start('story',true);}};
+ restartButton.onclick=()=>{if(!sceneLoading.active){screen.hidden=true;frontEnd.start('story',true,null,frontEnd.testingStory?frontEnd.story.chapter:0);}};
  saveButton.onclick=()=>{saveStatus.textContent=save(true)?'Игра сохранена.':'Сохранение доступно, когда герой может свободно двигаться.';};
  addEventListener('game:story-step',save);
  addEventListener('game:meal-complete',()=>consume('meal'));

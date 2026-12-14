@@ -221,7 +221,7 @@ function createFirstDay() {
         actors.teacherWalk(false,true,t,s);
         actors.lookAtHead(activeWorld.visitor110.model);
       }),
-      line(14,teacher),line(15,teacher),wait(5,teacher),line(16,teacher,1.98),
+      line(14,teacher),line(15,teacher),wait(5,teacher),line(16,teacher),
       line(17,answer),line(18,teacher),line(19,answer),line(20,teacher),line(21,teacher),
       wait(4.6,(t,s)=>actors.teacherWalk(false,false,t,s))
     ],()=>{
@@ -253,7 +253,7 @@ function createFirstDay() {
     const mom=(_,seconds)=>actors.mom(false,seconds);
     sequence([line(25,mom),line(26,mom),line(27,mom)],()=>{
       activeWorld.updateCharacters(null,true);
-      go('casual');
+      go(playerInventory.backpackEquipped?'shelve':'casual');
     });
   }
   function endWalk() {
@@ -316,6 +316,7 @@ function createFirstDay() {
     if(step==='restroom'&&distance(-22.3,-.35)<4)return 'Открой дверь мужского туалета. Зайди в свободную кабинку и нажми E.';
     if(step==='restroom'&&distance(8.1,7.87)<4)return 'Здесь учительская 110. Перед входом к директору постучи дважды. Туалет дальше по коридору.';
     if(step==='restroom'&&distance(0,8.8)<4)return 'Отсюда через турникеты можно выйти во двор. Сейчас иди прямо, к лестничному холлу.';
+    if(step==='eat'&&!story.ate&&!story.drank)return (inventoryUI.expanded?'Нажми на рюкзак справа. ':'Справа нажми ‹, затем значок рюкзака. ')+'Выбери булочку и нажми «Съесть».';
     if(step==='eat'&&story.ate)return 'Осталось выпить воду. Выбери её в инвентаре и нажми «Выпить».';
     if(step==='eat'&&story.drank)return 'Осталось поесть. Выбери булочку в инвентаре и нажми «Съесть».';
     if(step==='cafeteria'&&currentLocation==='college2'&&distance(11.58,-7.96)<6)return 'Займи место за последним студентом. Вместе с очередью ты подойдёшь к кассе.';
@@ -353,9 +354,12 @@ function createFirstDay() {
       if(distance(11.58,-7.96)<.86)go('queue');
     }
     if(step==='queue'&&world==='college2')return joinQueue();
-    if(step==='counter'&&story.bun&&story.water)go('eat');
+    if(step==='counter'&&story.bun&&story.water){
+      go('eat');showNotice('Открой панель справа → Инвентарь → Булочка → Съесть. Затем выпей воду.',6000);
+    }
     if(step==='eat'&&story.ate&&story.drank)go('return');
     if(step==='return'&&world==='apartment')return backHome();
+    if(step==='shelve'&&!playerInventory.backpackEquipped)go('casual');
     if(step==='casual'&&playerClothing.equipped==='casual')go('stroll');
     if(step==='stroll'&&world==='home')go('cash');
     if(step==='cash'&&world==='home'&&!drop?.parent)startWalkLesson();
@@ -389,6 +393,8 @@ function createFirstDay() {
     return {id:'day-one-'+action,action,icon:icons[action]||(action==='washFace'?icons.shower:icons.daySeat),caption,hint:hint+' · E или кнопка',allowed:true};
   }
   function target() {
+    if(currentLocation==='apartment'&&playerInventory.backpackEquipped&&['shelve','unpack'].includes(story?.step)&&distance(-3.19,-.46)<1.72)
+      return interact('putBag','Положить','Оставить рюкзак на полке над телевизором');
     const custom=second?.target();if(custom)return custom;
     if(currentLocation==='apartment'&&activeWorld.roomAt(C.position.x,C.position.z)==='Ванная'&&
        C.position.z<2.35&&C.position.x< -1.85&&(C.position.z<1.95||pitch<-.24)&&Math.cos(yaw)>.05) {
@@ -402,6 +408,12 @@ function createFirstDay() {
   function handle(target) {
     if(scene.busy)return true;
     if(target.action==='shower'){shower();return true;}
+    if(target.action==='putBag'){
+      playerInventory.unequipBackpack();showNotice('Рюкзак на полке над телевизором.',2300);update();return true;
+    }
+    if(target.action==='equipBackpack'&&['casual','stroll','dinner','phone','alarm','sleep','cleanUp','chat','grade','alarm2','night'].includes(story?.step)){
+      showNotice('Рюкзак понадобится утром.',2400);return true;
+    }
     if(second)return second.handle(target);
     if(!story||story.completed)return false;
     const step=story.step;

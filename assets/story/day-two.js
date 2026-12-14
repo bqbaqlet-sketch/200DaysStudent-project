@@ -10,11 +10,11 @@ const dayTwoGoals={
  recess:'Перемена до 08:50. Можно прогуляться. На информатику возвращайся в 108-й.',
  test:'Входная работа по информатике.',
  field:'Пары закончились. После перемены в 09:40 сбор на поле. Встань в строй.',
- laps:'Пробеги 25 кругов внутри поля.',
+ laps:'Пробеги 10 кругов внутри поля.',
  bread:'Купи маме хлеб за 50 ТИККов в «Продуктах» у колледжа или по дороге домой.',
  returnHome:'Хлеб куплен. Садись в автобус № 1 и возвращайся домой.',
  casual2:'Дома переоденься в домашнюю одежду.',
- unpack:'Сними рюкзак в инвентаре.',
+ unpack:'Положи рюкзак на полку над телевизором.',
  cleanUp:'Прими душ после тренировки.',
  chat:'Открой WhatsApp и почитай, что пишут в группе «Без куратора».',
  grade:'Посмотри свою оценку по информатике в SmartClass → Оценки.',
@@ -24,11 +24,12 @@ const dayTwoGoals={
 };
 function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distance){
  const {sequence,wait,blackout}=scene;
+ let breakfastStart=null;
  const minute=()=>gameTime.get().minuteOfDay;
  const heading=document.querySelector('#storyObjective span');
  const morning=['wash','dress2','bag2','door2'];
  const ordered=Object.keys(dayTwoGoals);
- const fieldPath=[[-6.9,-7],[0,-7],[0,23.98],[-15.95,23.98],[-15.95,21.5],[-19.9,21.5],[-25.8,21]];
+ const fieldPath=[[-6.9,-7],[0,-7],[0,23.98],[-15.95,23.98],[-15.95,21.5],[-19.9,21.5],[-33.9,21]];
  const sidewalk=[...fieldPath.slice(2).reverse(),[0,33],[3,40],[3,44.48],[45.2,44.48]];
  const grocery=[[70.625,44.48],[70.625,40.11],[70.625,39.55],[66.65,39.55],[66.65,38.67]];
  const before=key=>ordered.indexOf(story.step)<ordered.indexOf(key);
@@ -57,8 +58,9 @@ function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distan
  function start(){
   const step=story.step;
   if(step==='complete'){document.getElementById('storyObjective').hidden=true;return;}
+  if(step==='laps'&&story.laps>=10)story.laps=10;
   if(step==='tanya'){
-   playerInventory.unequipBackpack();
+   if(playerInventory.backpackEquipped)playerInventory.unequipBackpack();
    if(minute()>420||gameTime.get().day!==2){story.earlyWake=true;clock(420);}
    scene.beginDream(()=>{
     C.position.set(-3.7,1.7,-4.94);actors.lookAt(-2.36,1.46,-4.24);
@@ -75,7 +77,10 @@ function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distan
   if(story.completed)return ms;
   const local=ms/REAL_MS_PER_GAME_MINUTE;
   if(morning.includes(story.step)||story.step==='tanya')return (1440+436+local%3)*REAL_MS_PER_GAME_MINUTE;
-  if(story.step==='breakfast')return (1440+445+local%30)*REAL_MS_PER_GAME_MINUTE;
+  if(story.step==='breakfast'){
+   breakfastStart??=ms;
+   return (1440+440)*REAL_MS_PER_GAME_MINUTE+Math.min(145000,Math.max(0,ms-breakfastStart));
+  }
   return ms;
  }
  function wash(){
@@ -89,7 +94,15 @@ function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distan
  }
  function breakfast(){
   sequence([secondVoice(2,(_,t)=>actors.mom(false,t))],()=>{
-   activeWorld.dining.reset();go('breakfast');activeWorld.updateCharacters(null,true);
+   activeWorld.dining.reset();go('breakfast');
+   breakfastStart=clockElapsedMs;
+   const cam=C.position.clone(),az=yaw,el=pitch;
+   sequence([wait(6.85,(t,s)=>{
+    activeWorld.mom.update(clockElapsedMs+s*1000,null,true);
+    C.position.set(4.64,1.55,1.93);actors.lookAtHead(activeWorld.mom.model);
+   })],()=>{
+    breakfastStart-=6850;C.position.copy(cam);yaw=az;pitch=el;activeWorld.updateCharacters(null,true);
+   });
   });
  }
  function eat(){
@@ -222,7 +235,7 @@ function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distan
    if(world==='college2')mapped='return';
    if(world==='college')via('Построение',fieldPath);
   }else if(step==='laps'){
-   text='Круги · '+story.laps+' из 25. '+(sport.auto?'Автобег включён.':'Беги по меткам или включи автобег.');
+   text='Круги · '+story.laps+' из 10. '+(sport.auto?'Автобег включён.':'Беги по меткам или включи автобег.');
    via(story.gate?'Поворот':'Старт', [sport.point()],.35);
   }else if(step==='bread'){
    if(world==='college')via('Продукты',[...sidewalk,...grocery]);
@@ -252,7 +265,7 @@ function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distan
   if(step==='commute'&&w==='college'&&!busTransit.aboard){
    clock(Math.max(465,Math.min(minute(),474)));go('toMath');
   }
-  if(w==='college1')room.corridor(story.step);
+  if(w==='college1'){room.corridor(story.step);room.animateClass(performance.now());}
   if(step==='recess'&&minute()>=528&&!warning){
    warning=true;showNotice('Через две минуты информатика. Возвращайся в 108-й.',4300);
   }
@@ -263,7 +276,7 @@ function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distan
   }
   if(step==='laps'&&w==='college')sport.run(performance.now());
   if(homeward()&&!busTransit.aboard){
-   if(step!=='laps'&&w==='college'&&story.laps===25&&distance(...sport.lineup)<45)sport.run(performance.now());
+   if(step!=='laps'&&w==='college'&&story.departed!=null&&distance(...sport.lineup)<45)sport.run(performance.now());
    if(hasBread()){
     go('returnHome');
     if(w==='apartment')return backHome();
@@ -281,6 +294,7 @@ function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distan
   get auto(){return sport.auto;},get testing(){return test.active;},
   frame(now){
    phone.tick(now);
+   if(scene.busy&&!test.active)room.animateClass(now);
    if(test.active){test.tick(now);return true;}
    return false;
   },

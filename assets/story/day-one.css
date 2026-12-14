@@ -31,7 +31,8 @@
 #firstDay .shade::after { inset:50% -15% -23%; transform:translateY(calc(88% * var(--eyes,0))) }
 #firstDay .shade.solid { background:#000 }
 #firstDay .shade.solid::before,#firstDay .shade.solid::after { display:none }
-#firstDay .subtitle { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); width:max-content; max-width:min(84vw,760px); padding:.6em 1.1em; border-radius:5px; background:#09111fe6; font-size:clamp(15px,2.15vw,21px); text-align:center; text-wrap:balance }
+#firstDay .subtitle { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); width:max-content; max-width:min(84vw,760px); padding:.6em 1.1em; border:0; background:transparent; text-shadow:0 1px 3px #000,0 2px 7px #000,0 0 12px #000; font-weight:600; font-size:clamp(15px,2.15vw,21px); text-align:center; text-wrap:balance }
+#firstDay .subtitle::before { content:""; position:absolute; z-index:-1; inset:-30px -50vw -10vh; background:linear-gradient(transparent,#09070699 41%,#090706d9); pointer-events:none }
 .subtitle strong { color:#f7cb80; display:block; font-size:.82em; margin-bottom:.1em }
 #firstDay .question { position:absolute; inset:0; display:grid; place-content:center; background:#050b17aa; pointer-events:auto; padding:12px }
 #firstDay .question section { padding:clamp(16px,3vw,32px); width:min(88vw,460px); background:#142133; border:1px solid #fff3; border-radius:12px; box-shadow:0 15px 65px #0005 }

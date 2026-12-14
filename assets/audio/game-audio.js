@@ -35,6 +35,12 @@ function createGameAudio(){
  for(const [field,id]of [['sfxVolume','gameEffectsVolume'],['ambienceVolume','gameAmbienceVolume']])
   document.getElementById(id)?.addEventListener('input',event=>setVolume(field,Number(event.target.value)/100));
  refreshUI();
+ let background,quiet=false;
+ function duck(value){
+  if(!background||quiet===value)return;
+  quiet=value;
+  background.gain.setTargetAtTime(value?.05:1,context.currentTime,value?.035:.34);
+ }
  function ensureContext(){
   if(context)return context;
   const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return null;
@@ -44,7 +50,8 @@ function createGameAudio(){
   master.connect(compressor);compressor.connect(context.destination);
   meter=context.createAnalyser();meter.fftSize=1024;master.connect(meter);
   effects=context.createGain();effects.gain.value=clamp(settings.sfxVolume);effects.connect(master);
-  ambience=context.createGain();ambience.gain.value=clamp(settings.ambienceVolume);ambience.connect(master);
+  background=context.createGain();background.connect(master);
+  ambience=context.createGain();ambience.gain.value=clamp(settings.ambienceVolume);ambience.connect(background);
   // Short, quiet reflections give tiled rooms a different sound without a long convolution.
   echoSend=context.createGain();echoSend.gain.value=0;effects.connect(echoSend);
   const delay=context.createDelay(.25),damping=context.createBiquadFilter(),tail=context.createGain();
@@ -115,6 +122,11 @@ function createGameAudio(){
   if(!context)return;master.gain.cancelScheduledValues(context.currentTime);master.gain.setValueAtTime(0,context.currentTime);
   for(const source of voices)try{source.stop();}catch{}stopLoops();muted=true;
  }
+ function lunchAmbience(){
+  if(!context||!isPlaying()||currentLocation!=='college2'||window.firstDay?.step!=='queue')return;
+  if(muted){muted=false;master.gain.setTargetAtTime(1,context.currentTime,.08);}
+  if(!loops.has('lunch-hall'))loop('lunch-hall','lunch-hall',.42);
+ }
  function playerSurface(){
   if(busTransit?.aboard)return 'tile';
   if(currentLocation==='apartment'){
@@ -163,7 +175,7 @@ function createGameAudio(){
    const old=actors.get(root),position=point.clone();actors.set(root,{position,distance:old?.distance||0});
    if(!old)continue;const moved=Math.hypot(position.x-old.position.x,position.z-old.position.z);
    if(moved>0&&moved<.6){const entry=actors.get(root);entry.distance+=moved;if(entry.distance>.85){entry.distance%=.85;const outdoors=['college','home'].includes(currentLocation),surface=outdoors?getPlayerStepSurface(world,point.x,point.z,point.y):'tile';
-    const played=['snow','water','ice'].includes(surface)?play('player_'+surface+'_walk_'+Math.floor(Math.random()*3),{volume:.2,position,range:9}):footstep(outdoors?'street':'concrete',{volume:outdoors?.2:.26,position,range:9});if(played)stats.npcSteps++;
+    const played=['snow','ice'].includes(surface)?play('player_'+surface+'_walk_'+Math.floor(Math.random()*3),{volume:.2,position,range:9}):footstep(outdoors?'street':'concrete',{volume:outdoors?.2:.26,position,range:9});if(played)stats.npcSteps++;
    }}
   }
  }
@@ -230,6 +242,12 @@ function createGameAudio(){
   }else{
    if(window.gameWeather?.state.type==='rain')loop('weather-rain','weather-rain-indoor',.055,null,25,.9,true);
    loop('room-tone','room-tone',currentLocation==='apartment'?.065:.10,null,25,currentLocation==='entrance4'?.85:1,true);
+   if(currentLocation==='college2'&&Math.abs(feetY)<.6&&C.position.x>2.15&&C.position.x<14.65&&C.position.z>-12.26&&C.position.z< -6.704){
+    const day=clock.day,minute=clock.minuteOfDay;
+    const recess=schoolTimes(day,day%7).some(([,end],i,all)=>minute>=end&&minute<(all[i+1]?.[0]??end+20));
+    if(recess||['cafeteria','queue','counter','eat','return'].includes(window.firstDay?.step))
+     loop('lunch-hall','lunch-hall',.48,null,25,1,true);
+   }
    // Life in the college: soft movement and chairs are local to occupied classrooms.
    if(['college1','college2'].includes(currentLocation)&&clock.hour>=7&&clock.hour<18){
     if(seconds-lastBird>7+Math.random()*6){lastBird=seconds;
@@ -253,6 +271,7 @@ function createGameAudio(){
   seconds+=Math.min(.1,dt||0);for(const entry of loops.values())entry.seen=false;
   echoSend.gain.setTargetAtTime(['college1','college2','entrance4'].includes(currentLocation)?.45:.05,context.currentTime,.1);
   if(lastLocation!==currentLocation){previous=null;distance=0;actors.clear();doors.clear();mechanisms.clear();lastMinute=null;}
+  duck(!!window.gameWeather?.audio.speaking);
   steps(dt,running);npcSteps();doorSounds();busSounds();streetTrafficSounds();playgroundSounds();barrierSound();atmosphere();lastLocation=currentLocation;
   for(const [id,entry]of loops){if(entry.seen)continue;entry.source.stop();entry.dispose();loops.delete(id);}
  }
@@ -275,12 +294,12 @@ function createGameAudio(){
    buffers.set(name,buffer);stats.decodedBytes+=buffer.length*Float32Array.BYTES_PER_ELEMENT;
   }
   makeNoise('weather-rain',5,.38);makeNoise('weather-fall',.35,.88,3);
-  for(const kind of ['snow','water','ice'])for(const mode of ['walk','run'])for(let index=0;index<3;index++){
+  for(const kind of ['snow','ice'])for(const mode of ['walk','run'])for(let index=0;index<3;index++){
    const name=`player_${kind}_${mode}_${index}`,duration=mode==='run'?.19:.29,rate=22050,buffer=context.createBuffer(1,Math.floor(rate*duration),rate),data=buffer.getChannelData(0);let smooth=0,seed=1801+index*37;
    for(let i=0;i<data.length;i++){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=seed/2147483648-1,t=i/data.length;smooth=smooth*.86+noise*.14;
     const envelope=Math.sin(Math.PI*t)**.6*Math.exp(-t*(kind==='ice'?5:2.5));
-    data[i]=(kind==='snow'?noise*.36+smooth*.5:kind==='water'?smooth*.9+noise*.13+Math.sin(i*(.035+.15*t))*.14:noise*.17+smooth*.7)*envelope;
+    data[i]=(kind==='snow'?noise*.36+smooth*.5:noise*.17+smooth*.7)*envelope;
    }buffers.set(name,buffer);stats.decodedBytes+=data.byteLength;
   }
   const cricket=buffers.get('cricket').getChannelData(0);for(let i=0;i<cricket.length;i++)cricket[i]*=Math.sin(i*2*Math.PI*3400/22050)*Math.max(0,Math.sin(i*2*Math.PI*32/22050));
@@ -295,7 +314,7 @@ function createGameAudio(){
  addEventListener('blur',()=>{focused=false;pause();});
  addEventListener('focus',()=>{focused=true;if(unlocked)unlock();});
  document.addEventListener('click',event=>{if(event.target.closest?.('button')&&frontEnd?.phase!=='intro')play('click1',{volume:.12,ui:true});});
- return {update,pause,interact,play,playWhenReady,setVolume,unlock:unlockAndLoad,
+ return {update,pause,lunchAmbience,interact,duck,play,playWhenReady,setVolume,unlock:unlockAndLoad,
   get debug(){return {unlocked,state:context?.state||'locked',muted,volumes:{sfx:settings.sfxVolume,ambience:settings.ambienceVolume},stats,
    decoded:Array.from(buffers.keys()),loops:Array.from(loops.values(),entry=>({id:entry.id,name:entry.name,gain:entry.wanted,rate:entry.source.playbackRate.value})),voices:voices.size};},
   measureLevel(){if(!meter)return 0;const data=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(data);return Math.sqrt(data.reduce((sum,x)=>sum+x*x,0)/data.length);},

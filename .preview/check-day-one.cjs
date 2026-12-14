@@ -133,7 +133,8 @@ assert.equal(run('firstDay.step'),'eat');
 run("for(const item of ['food-bun','food-water'])playerInventory.use(playerInventory.slots.indexOf(item))");advance();
 
 verify('return');assert(run('playerNeeds.save()'));
-assert(effects.some(b=>Math.abs(b.duration-1.34)<.01&&b.getChannelData(0).some(x=>Math.abs(x)>.03)));
+assert(run("GAME_AUDIO_ASSETS['drink-water'].startsWith('data:audio/mpeg;base64,')"));
+assert(run("Object.keys(GAME_AUDIO_ASSETS).filter(k=>k.startsWith('player_water_')).length===6"));
 go('college');
 run(`
 gameTime.set(1,11,23);
@@ -146,7 +147,9 @@ busTransit.act(getInteractionTarget());ride(3);
 `);
 assert.equal(run('currentLocation'),'home');
 assert.equal(run('gameCash.balance'),50);
-go('entrance4');go('apartment');finish();verify('casual');
+go('entrance4');go('apartment');finish();verify('shelve');
+position(-3.2,-1.6);act('putBag');advance();verify('casual');
+assert(run('activeWorld.livingRoom.backpack.root.visible&&!playerInventory.backpackEquipped'));
 run("playerClothing.equipped='casual';playerAvatar.setOutfit('casual')");advance();
 assert.equal(run('firstDay.step'),'stroll');
 go('entrance4');go('home');position(14.8,8);advance();

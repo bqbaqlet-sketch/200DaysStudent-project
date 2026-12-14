@@ -56,14 +56,14 @@ module.exports=function checkDayTwo({w,d,run,tick,advance,verify,act,finish,go,p
  paper.querySelector('[data-submit]').click();paper.querySelector('[data-done]').click();
  finish();advance();
  assert.equal(run('mainMenu.story.score'),80);verify('field');assert.equal(run('gameTime.get().minuteOfDay'),570);
- go('college');position(-25.8,21);advance();finish();advance();verify('laps');
+ go('college');position(-33.9,21);advance();finish();advance();verify('laps');
  // The four waypoints lie inside the fence and off the goal frames.
  for(const [x,z] of [[-32,11],[-22,11],[-22,31],[-32,31]]){
   assert(!run('hit('+x+','+z+',0)'));
  }
  act('autoRun');
- for(let i=0;i<3300&&run("firstDay.step==='laps'");i++){elapse(145);advance();}
- verify('bread');assert.equal(run('mainMenu.story.laps'),25);
+ for(let i=0;i<3300&&run("firstDay.step==='laps'&&!firstDay.busy");i++){elapse(145);advance();}
+ assert(run('firstDay.busy'));finish();advance();verify('bread');assert.equal(run('mainMenu.story.laps'),10);
  position(55,47.2);advance();
  run(`for(let i=0;i<18;i++)gameMoney.update(.05);
  const busBill=gameMoney.nearestDrop(activeWorld).position;
@@ -108,4 +108,22 @@ module.exports=function checkDayTwo({w,d,run,tick,advance,verify,act,finish,go,p
  assert.equal(run('mainMenu.story.score'),80);
  assert.deepEqual([...run('[0,50,51,69,70,89,90,100].map(schoolGrade)')],[2,2,3,3,4,4,5,5]);
  console.log('PASS day two, checkpoint, early hand-in and timeout');
+ const originalCheckpoint=w.localStorage.getItem('200daysstudent.checkpoint.v1');
+ assert(originalCheckpoint);
+ for(const [day,dream,step] of [[1,'dream','shower'],[2,'tanya','wash']]){
+  run("mainMenu.start('tester');mainMenu.pause()");
+  const test=d.querySelector('#testStory');
+  assert(!test.hidden);test.click();
+  assert(!d.querySelector('[data-menu-panel=testStory]').hidden);
+  assert(d.querySelector('[data-story-test="'+day+'"]'));
+  run("mainMenu.start('story',false,null,"+day+")");
+  verify(dream);
+  assert(run("mainMenu.testingStory"));
+  for(let i=0;i<12;i++){elapse(1250);d.querySelector('#firstDay .dream').click();}
+  finish();advance();verify(step);
+  assert.equal(run('gameTime.get().day'),day);
+  assert(run('playerNeeds.save()'));
+  assert.equal(w.localStorage.getItem('200daysstudent.checkpoint.v1'),originalCheckpoint);
+ }
+ console.log('PASS both day previews preserve the main checkpoint');
 };

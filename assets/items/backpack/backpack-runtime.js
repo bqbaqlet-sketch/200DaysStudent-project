@@ -29,7 +29,14 @@ function createApartmentBackpack(scene,livingRoot,colliders){
  refresh();return {root,shelf,hitbox,refresh,position:root.position.clone()};
 }
 function installPlayerBackpack(){
- const root=createBackpackModel('equipped-pepe-backpack');root.position.set(0,-.11,-.20);root.rotation.y=Math.PI;
+ const root=createBackpackModel('equipped-pepe-backpack');root.position.set(0,-.09,-.191);root.rotation.set(-.062,Math.PI,0,'YXZ');
+ root.scale.set(.88,1,.86);
+ const webbing=new THREE.MeshStandardMaterial({color:0x35452c,roughness:.91});
+ for(const side of [-1,1]){
+  const strap=new THREE.CatmullRomCurve3([[.113,.375,-.025],[.137,.466,-.18],[.148,.427,-.313],[.164,.27,-.368],[.19,.15,-.258],[.16,.038,-.022]].map(([x,y,z])=>new THREE.Vector3(side*x,y,z)));
+  const strip=new THREE.Mesh(new THREE.TubeGeometry(strap,20,.019,7,false),webbing);
+  strip.name='backpack-strap';root.add(strip);
+ }
  root.traverse(object=>object.layers.set(1));playerAvatar.model.names.body.add(root);
  const refresh=()=>{root.visible=playerInventory.backpackEquipped;locations.apartment?.livingRoom?.backpack?.refresh();};
  addEventListener('game:inventory-change',refresh);refresh();window.playerBackpack=root;

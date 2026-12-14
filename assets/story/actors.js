@@ -117,29 +117,55 @@ function createDayActors() {
   // The last metre of each path is a turn and sit beside a real cafeteria table.
   const lineX=8.52, lineZ=-7.96, spacing=1.02;
   const routes=[
-    [[lineX,lineZ],[7.07,lineZ],[7.07,-9.459],[6.415,-9.459]],
-    [[lineX,lineZ],[7.07,lineZ],[7.07,-8.841],[7.735,-8.841]],
-    [[lineX,lineZ],[7.07,lineZ],[7.07,-10.31],[8.85,-10.31],[8.85,-11.171],[9.485,-11.171]],
-    [[11.58,-8.95],[11.58,-9.459],[12.235,-9.459]]
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-9.459],[6.525,-9.459]],
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-8.841],[7.625,-8.841]],
+    [[lineX,lineZ],[7.07,lineZ],[7.07,-10.31],[8.85,-10.31],[8.85,-11.171],[9.375,-11.171]],
+    [[11.58,-8.95],[11.58,-9.459],[12.125,-9.459]]
   ];
   const progress=(t,d)=>THREE.MathUtils.clamp(t/d,0,1);
+  function serveLunch(model){
+    const tray=new THREE.Group(),bun=new THREE.Group();
+    const part=(parent,geo,color,x,y,z)=>{
+      const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.8}));
+      mesh.position.set(x,y,z);parent.add(mesh);
+    };
+    part(tray,new THREE.BoxGeometry(.46,.012,.31),0x497977,0,0,0);
+    part(tray,new THREE.CylinderGeometry(.113,.09,.024,18),0xfff7dc,.062,.017,0);
+    part(tray,new THREE.CylinderGeometry(.039,.03,.132,14),0xf1b054,-.127,.073,.046);
+    part(tray,new THREE.CylinderGeometry(.034,.033,.003,14),0x9d531e,-.127,.139,.046);
+    const half=new THREE.SphereGeometry(1,12,8);
+    half.scale(.062,.032,.058);
+    part(bun,half,0xf3af55,0,.022,0);
+    part(bun,new THREE.CylinderGeometry(.064,.061,.02,14),0x689743,0,.002,0);
+    part(bun,half,0xcf7631,0,-.015,0);
+    model.root.add(tray,bun);
+    tray.position.set(0,.781,.439);
+    return {tray,bun};
+  }
   function dine(model,index,elapsed,time){
     const path=routes[index], [x,z]=path.at(-1);
     const side=index===0?-1:1;
     const travel=[2.7,2.33,5.2,1.28][index];
     const ascent=characterEase(progress(elapsed-travel,.85));
+    if(model.lunch)model.lunch.tray.visible=model.lunch.bun.visible=elapsed>=travel;
     if(elapsed<travel){
       walk(model,path,progress(elapsed,travel),time,[x+side,z]);
       return;
     }
     const root=model.root;
     root.visible=true;root.position.set(x,0,z);root.rotation.set(0,side*Math.PI/2,0);
-    const eating=(1+Math.sin(time*1.1+index*1.7))*.5;
-    model.pose({time,height:THREE.MathUtils.lerp(model.standingHeight,.55,ascent),
+    const eating=characterEase(Math.max(0,Math.sin(time*.98+index*1.7)));
+    const {tray,bun}=model.lunch??=serveLunch(model);
+    tray.visible=bun.visible=ascent>.6;
+    const lift=eating*(.38+model.standingHeight-.91);
+    model.pose({time,height:THREE.MathUtils.lerp(model.standingHeight,.559+(model.standingHeight-.9)*.16,ascent),
       sitting:ascent,lean:.18*Math.sin(Math.PI*ascent)+.08*ascent,
       headPitch:.12*ascent+.04*eating,look:.07*Math.sin(time*.52),
-      handTargets:[{x:-.14,y:.83,z:.34,weight:ascent},{x:.14,y:.84+.13*eating,z:.33-.09*eating,weight:ascent}]});
+      handTargets:[{x:-.19,y:.842,z:.33,weight:ascent},{x:.15-.08*eating,y:.88+lift,z:.38-.19*eating,weight:ascent}]});
     root.updateWorldMatrix(true,true);
+    root.worldToLocal(model.names.handR.getWorldPosition(bun.position));
+    bun.position.x-=.047;
+    bun.position.z+=.044; bun.rotation.x=eating*.45;
   }
   function advanceLine(index,t){
     let moved=0;
@@ -154,6 +180,7 @@ function createDayActors() {
     students.forEach((model,i)=>{
       const t=elapsed-2.45*i;
       if(t>=0){dine(model,i,t,time+i);return;}
+      if(model.lunch)model.lunch.tray.visible=model.lunch.bun.visible=false;
       const moved=advanceLine(i,elapsed),x=lineX+(i-moved)*spacing;
       const moving=Math.abs(Math.sin(Math.PI*moved));
       const turn=characterEase(progress(-t,.52));

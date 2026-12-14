@@ -6,8 +6,40 @@ function createDayScenes(layer) {
   const root=document.documentElement;
   let tasks=[], current=null, elapsed=0, audio=null, paused=false, unavailable=false;
   let pages=marchDream,pageIndex=0, lastTurn=0, finish=null, answer=null;
-  let lastTick=0;
-  const line=(id,animate,cutAt)=>({id,animate,cutAt});
+  let lastTick=0,dreamMusic=null,lastMediaTime=-1,stalled=0,retries=0;
+  const upcoming=new Map();
+  const source=task=>task.file||'assets/story/day-one/'+String(task.id).padStart(2,'0')+'.mp3';
+  function prime(){
+    for(const task of tasks.filter(item=>item.id).slice(0,2)){
+      const file=source(task);
+      if(!upcoming.has(file)){
+        const clip=new Audio(file);clip.preload='auto';upcoming.set(file,clip);
+      }
+    }
+  }
+  function startMusic(){
+    if(!dreamMusic||document.hidden)return;
+    dreamMusic.volume=(gameWeather.audio.volume??.25)*(audio?.paused===false?.09:.81);
+    dreamMusic.play().catch(()=>{});
+  }
+  function stopMusic(){
+    if(!dreamMusic)return;
+    dreamMusic.pause();dreamMusic=null;
+  }
+  function retrySound(){
+    if(!audio||paused||unavailable)return;
+    if(++retries>2){unavailable=true;audio.pause();elapsed=Math.max(0,lastMediaTime);return;}
+    const resume=Math.max(0,audio.currentTime||lastMediaTime||0);
+    stalled=0;const item=audio;
+    if(resume>.05)item.addEventListener('loadedmetadata',()=>{if(item===audio)item.currentTime=resume;},{once:true});
+    item.load();play();
+  }
+  function monitorPlayback(delta){
+    if(unavailable||audio.ended)return;
+    if(audio.currentTime>lastMediaTime){stalled=0;lastMediaTime=audio.currentTime;}
+    else if((stalled+=delta)>9)retrySound();
+  }
+  const line=(id,animate)=>({id,animate});
   const wait=(duration,animate)=>({duration,animate});
 
   function clearSound() {
@@ -27,13 +59,14 @@ function createDayScenes(layer) {
     retry.hidden=true;
     Promise.resolve(clip.play()).catch(error=>{
       if(audio!==clip || paused)return;
-      if(!current?.sound&&error.name==='NotAllowedError')retry.hidden=false;
-      else unavailable=true;
+      if(error.name==='NotAllowedError')retry.hidden=false;
+      else if(!clip.error)retrySound();
     });
   }
   retry.onclick=play;
   function reset() {
     clearSound();
+    stopMusic();upcoming.clear();
     current=answer=finish=null;
     tasks=[];
     question.hidden=dream.hidden=shade.hidden=true;
@@ -51,7 +84,9 @@ function createDayScenes(layer) {
     inventoryUI.close();
     gamePhone.close();
     momFamily.pause();
+    gameWeather.audio.pause();
     gameAudio?.pause();
+    gameAudio?.lunchAmbience();
     lastTick=performance.now();
   }
   function next() {
@@ -65,6 +100,7 @@ function createDayScenes(layer) {
       return;
     }
     current.start?.();
+    retries=stalled=0;lastMediaTime=-1;
     if(current.sound) {
       audio=new Audio(current.sound);
       audio.loop=true;
@@ -75,12 +111,14 @@ function createDayScenes(layer) {
       current.duration=duration;
       subtitle.querySelector('strong').textContent=name;
       current.captions=typeof captions==='string'?[[0,captions]]:captions;
-      audio=new Audio(current.file||'assets/story/day-one/'+String(current.id).padStart(2,'0')+'.mp3');
+      const file=source(current);
+      audio=upcoming.get(file)||new Audio(file);
+      upcoming.delete(file);
       audio.volume=current.id===1 ? .60 : .94;
-      audio.onerror=()=>{unavailable=true;};
-      play();
+      audio.onerror=retrySound;
+      if(audio.error)retrySound();else play();
     }
-    current.animate?.(0,0);
+    prime();current.animate?.(0,0);
   }
   function sequence(steps,done) {
     lock();
@@ -91,7 +129,8 @@ function createDayScenes(layer) {
   function dreamPage() {
     clearSound();
     const [title,body,clip]=pages[pageIndex];
-    if(clip){audio=new Audio(secondVoice(clip).file);play();}
+    if(clip){retries=stalled=0;lastMediaTime=-1;audio=new Audio(secondVoice(clip).file);audio.onerror=retrySound;play();}
+    startMusic();
     const fading=pages===marchDream&&pageIndex>=9;
     page.querySelector('em').textContent=title;
     page.querySelector('span').textContent=body;
@@ -102,9 +141,10 @@ function createDayScenes(layer) {
   }
   function advancePage() {
     if(dream.hidden||performance.now()-lastTurn<(audio?1050:240))return;
+    if(audio&&!audio.ended&&!unavailable)return;
     if(++pageIndex<pages.length)dreamPage();
     else {
-      dream.hidden=true;
+      stopMusic();dream.hidden=true;
       const awake=finish;
       finish=null;
       awake();
@@ -112,6 +152,7 @@ function createDayScenes(layer) {
   }
   dream.onclick=advancePage;
   function beginDream(done,storyPages=marchDream) {
+    dreamMusic=new Audio('assets/story/dream.mp3');dreamMusic.loop=true;
     pages=storyPages;
     dream.toggleAttribute('data-september',pages!==marchDream);
     lock();
@@ -163,6 +204,7 @@ function createDayScenes(layer) {
 
   function suspend() {
     lastTick=0;
+    dreamMusic?.pause();
     if(audio&&!audio.paused){audio.pause();paused=true;}
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
@@ -175,8 +217,15 @@ function createDayScenes(layer) {
     }
     const delta=lastTick?Math.max(0,now-lastTick)/1000:0;
     lastTick=now;
+    if(window.firstDay?.step==='queue'){
+      gameAudio?.lunchAmbience();
+      gameAudio?.duck(gameWeather.audio.speaking);
+    }
     if(!dream.hidden) {
+      if(audio&&!paused&&retry.hidden)monitorPlayback(delta);
       if(paused){paused=false;play();}
+      if(dreamMusic?.paused)startMusic();
+      if(dreamMusic)dreamMusic.volume=(gameWeather.audio.volume??.25)*(audio&&!audio.ended?.09:.81);
       if(pages===marchDream&&pageIndex>=9&&now-lastTurn>1150)advancePage();
       return true;
     }
@@ -184,7 +233,8 @@ function createDayScenes(layer) {
     if(paused){paused=false;play();}
     elapsed+=delta;
     if(!retry.hidden){elapsed=0;return true;}
-    if(audio&&!unavailable&&elapsed>current.duration+6)unavailable=true;
+    // Buffered speech follows media time. A network stall never trims a spoken ending.
+    if(audio&&!current.sound)monitorPlayback(delta);
     const clock=!current.sound&&audio&&!unavailable?audio.currentTime:elapsed;
     if(current.captions) {
       const text=current.captions.findLast(([at])=>at<=clock)?.[1]||'';
@@ -194,15 +244,23 @@ function createDayScenes(layer) {
     }
     current.animate?.(Math.min(1,clock/current.duration),clock);
     const done=!current.sound&&audio&&!unavailable?audio.ended:elapsed>=current.duration;
-    if((done || (current.cutAt && clock>=current.cutAt)) && retry.hidden) {
-      current.animate?.(1,current.cutAt??current.duration);
+    if(done && retry.hidden) {
+      current.animate?.(1,Math.max(current.duration,clock));
       next();
     }
     if(!shade.classList.contains('solid') || shade.style.opacity!=='1') {
       C.rotation.set(pitch,yaw,0);
-      R.render(activeWorld.scene,C);
+      const mask=C.layers.mask;
+      if(actorsInView()){
+        C.layers.disable(2);C.layers.enable(1);
+      }
+      try{R.render(activeWorld.scene,C);}finally{C.layers.mask=mask;}
     }
     return true;
+  }
+  function actorsInView(){
+    const seat=window.firstDay?.avatarPose;
+    return seat?.sitting===1&&currentLocation==='college1'&&C.position.distanceToSquared(seat.position)>2.85;
   }
   function blackout(amount) {
     shade.hidden=false;
