@@ -66,7 +66,9 @@ function createDayGuide(layer) {
     if (currentLocation==='apartment'&&step==='wash') return via('Раковина',[...tail(bath,1),[-3.64,1.88]],.93);
     if (currentLocation==='apartment'&&step==='breakfast') return via('Завтрак',[[0,2.05],[2.04,2.05],[2.7,1.54],[4.61,1.54],[4.61,2.27],[3.7,2.26]],.78);
     if (currentLocation==='college1'&&step==='to108') return via('Кабинет 108',tail(classroom,2));
+    if (currentLocation==='college1'&&step==='return108') return via('Кабинет 108',[...reverse(restroom),...classroom.slice(4,-2)]);
     if (currentLocation==='college1'&&step==='field') return via('Выход на поле',[...reverse(classroom),[0,.3]]);
+    if (currentLocation==='college1'&&step==='return') return via('Выход из колледжа',[...reverse(classroom),[0,.3]]);
     if (currentLocation === 'entrance4') {
       const inward = step === 'return' || step === 'home';
       // The landings overlap in plan view. Only consider the flight under Egor's feet.

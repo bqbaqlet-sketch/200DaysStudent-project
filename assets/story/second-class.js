@@ -11,6 +11,7 @@ function createTuesdayClass(actors,scene,story,clock,ring){
  function room(){
   if(props?.world===activeWorld)return props;
   const group=new THREE.Group();group.name='tuesday-class';activeWorld.scene.add(group);
+  group.scale.x=activeWorld.scene.scale.x;
   const laptop=new THREE.Group();group.add(laptop);
   laptop.position.set(22.50,.775,-8.945);laptop.rotation.y=-2.01;
   function block(parent,x,y,z,w,h,d,color,rx=0){
@@ -40,8 +41,7 @@ function createTuesdayClass(actors,scene,story,clock,ring){
   const {group,laptop,sheets}=room();group.visible=true;laptop.visible=computing;
   sheets.forEach((p,i)=>p.visible=i<papers);
  }
- function teacher(math,t,sit=1,speaking=true,lookAtDoor=false){
-  const model=math?activeWorld.lyubov110.model:activeWorld.visitor110.model;
+ function teacher(math,t,sit=1,speaking=true,lookAtDoor=false,model=math?activeWorld.lyubov110.model:activeWorld.visitor110.model){
   const {root}=model;
   root.visible=true;
   const x=chair[0],z=mix(-8.93,chair[1],sit);
@@ -79,8 +79,7 @@ function createTuesdayClass(actors,scene,story,clock,ring){
    focus(model,[18.9,1.4,-6.89]);
   });
  }
- function exit(math){
-  const model=math?activeWorld.lyubov110.model:activeWorld.visitor110.model;
+ function exit(math,model=math?activeWorld.lyubov110.model:activeWorld.visitor110.model){
   return wait(math?6.9:4.8,(t,s)=>{
    door().setOpen(true,true);actors.walk(model,(math?route:route.slice(0,4)).slice().reverse(),t,s,[25,-3.1]);
    focus(model,[19.12,1.53,-6.55]);if(t===1)model.root.visible=false;
@@ -264,5 +263,5 @@ function createTuesdayClass(actors,scene,story,clock,ring){
  function reset(){if(!props)return;
   props.group.parent?.remove(props.group);
   props.group.traverse(n=>{n.geometry?.dispose();n.material?.dispose();});props=null;}
- return {math,computing,collect,testDesk,corridor,animateClass,reset};
+  return {math,computing,collect,testDesk,corridor,animateClass,reset,showDesk,teacher,exit};
 }

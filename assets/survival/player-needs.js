@@ -122,11 +122,17 @@ function createPlayerNeeds(){
   refresh();return true;
  }
 
+ function validStory(story){
+  if(!story)return false;
+  if(story.chapter===3)return Object.hasOwn(dayThreeGoals,story.step);
+  if(story.chapter===2)return Object.hasOwn(dayTwoGoals,story.step);
+  return Object.hasOwn(dayOneGoals,story.step)||story.step==='classroom';
+ }
  function read(){
   let value=memory;
   if(!value)try{value=JSON.parse(localStorage.getItem(key));}catch{}
-  if(value?.version!==1||!Object.hasOwn(locations,value.location)||!validNeedsState(value.needs,['restroom','cafeteria','queue','counter','eat'].includes(value.story?.step))||
-   !Number.isSafeInteger(value.time)||value.time<0||!value.story||!(value.story.chapter===2?Object.hasOwn(dayTwoGoals,value.story.step):Object.hasOwn(dayOneGoals,value.story.step)||value.story.step==='classroom')||
+  if(value?.version!==1||!Object.hasOwn(locations,value.location)||!validNeedsState(value.needs,['restroom','cafeteria','queue','counter','eat','restroom3'].includes(value.story?.step))||
+   !Number.isSafeInteger(value.time)||value.time<0||!validStory(value.story)||
    !Array.isArray(value.spawn?.position)||value.spawn.position.length!==3||!value.spawn.position.every(Number.isFinite)||
    ![value.spawn.yaw,value.spawn.pitch,value.spawn.feetY].every(Number.isFinite)||!Number.isSafeInteger(value.cash)||value.cash<0||
    !Number.isSafeInteger(value.bank)||value.bank<0||!value.inventory||!value.clothes||!Array.isArray(value.clothes.slots)||!Array.isArray(value.clothes.owned)||
@@ -134,15 +140,17 @@ function createPlayerNeeds(){
   return value;
  }
  function updateControls(){menuContinue.hidden=!read();}
+ function capture(story=frontEnd.story){
+  return {version:1,location:currentLocation,time:Math.floor(clockElapsedMs/REAL_MS_PER_GAME_MINUTE),
+   spawn:{position:C.position.toArray(),yaw,pitch,feetY,fly:0},story,needs:state.snapshot(),cash:gameCash.balance,bank:clothingStore.balance,
+   inventory:playerInventory.snapshot(),clothes:{equipped:playerClothing.equipped,slots:[...playerClothing.slots],owned:[...playerClothing.owned]},
+   attendance:irinaAttendance.get(),alarm:gamePhone.alarm.snapshot()};
+ }
  function save(manual=false){
   if((window.firstDay?.busy&&!window.firstDay.testing)||gameMode!=='story'||!['game','pause'].includes(frontEnd?.phase)||defeated||pending||sceneLoading.active||renderingRecovery.blocked||
    busTransit.aboard||busTransit.fade||collegeAdmission.pending||window.gameWeather?.ending||window.gameWeather?.falling||activeWorld.dining?.occupied||activeWorld.playground?.occupied)return false;
-  const needs=state.snapshot();
-  if(manual!==true&&!window.firstDay?.active&&Object.values(needs.readings).some(value=>value<=20))return false;
-  const snapshot={version:1,location:currentLocation,time:Math.floor(clockElapsedMs/REAL_MS_PER_GAME_MINUTE),
-   spawn:{position:C.position.toArray(),yaw,pitch,feetY,fly:0},story:frontEnd.story,needs,cash:gameCash.balance,bank:clothingStore.balance,
-   inventory:playerInventory.snapshot(),clothes:{equipped:playerClothing.equipped,slots:[...playerClothing.slots],owned:[...playerClothing.owned]},
-   attendance:irinaAttendance.get(),alarm:gamePhone.alarm.snapshot()};
+  const snapshot=capture();
+  if(manual!==true&&!window.firstDay?.active&&Object.values(snapshot.needs.readings).some(value=>value<=20))return false;
   if(frontEnd.testingStory){
    previewSave=snapshot;lastSavedLocation=currentLocation;return true;
   }
@@ -207,7 +215,7 @@ function createPlayerNeeds(){
  },true);
  addEventListener('keyup',event=>{if(defeated&&!screen.hidden)event.stopImmediatePropagation();},true);
  updateControls();refresh();
- return {arm,advance,showDefeat,restoreProgress,save,stationTarget,useStation,
+ return {arm,advance,showDefeat,restoreProgress,save,capture,stationTarget,useStation,
   tutorial(kind){state.tutorial(kind);refresh();clearWarnings();},
   afterFrame(){if(lastSavedLocation!==currentLocation)save();},
   pauseMenu(){saveButton.hidden=saveStatus.hidden=gameMode!=='story';saveStatus.textContent='';},

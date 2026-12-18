@@ -35,6 +35,43 @@ function createClassPhone(story,advance){
   ['Саня','','Зато двадцать пять кругов у всех зачёт 🏃'],
   ['Кира','kira','Завтра информатика первой, английский второй. Будильники поставьте 😅']
  ];
+ function discussion(){
+  const replies=[
+   ['Кира','kira','Кто тоже успел решить все логарифмы, а потом зашла Лариса? 🙋‍♀️'],
+   ['Алексей','alexey','Я у кабинета математики ещё минут десять стоял. Спасибо, что написали, кстати'],
+   ['Маша','masha','Лёш, мы думали, ты с нами вышел 😭 Любовь заболела. Давайте ей открытку от группы отправим?'],
+   ['Валя','cat2','Я нарисую. Только пусть это не считается моей заявкой в старосты'],
+   ['Соня','sonya','А я как раз хотела спросить. Вы за кого завтра?'],
+   ['Кира','kira','Голосуйте за меня! Сделаю одно сообщение с домашкой по всем парам и закреплю.'],
+   ['Влад','vlad','И будешь менять закреп каждые три минуты, как сегодня?'],
+   ['Ксюша','','Я тоже иду. Если выберете меня, буду узнавать про отмены ДО того, как мы в автобус сядем.'],
+   ['Кира','kira','Ты сегодня сама про отмену у меня спросила 🙃'],
+   ['Ксюша','','Потому что ты создала группу и решила, что уже победила?'],
+   ['Соня','sonya','Так, стоп. По минуте каждой завтра. Потом голосуем, как куратор сказала.'],
+   ['Миша','cat1',story.reputation>0?'Может, Егор соберёт голоса? Ему я бы доверил.':'Давайте лучше анонимно, а то сейчас ещё из-за голосов переругаемся.']
+  ];
+  if(story.choices?.bogdanQuestion?.answer==='asked')replies.push(
+   ['Денис','','Только микрофон Богдану не давайте. А то опять начнётся «А у вас есть парень?» 😂'],
+   ['Маша','masha','У Полины такое лицо было… я до сих пор хихикаю'],
+   ['Богдан','bogdan','Между прочим, First Conditional тоже я сказал. Это вы почему-то забыли'],
+   ['Влад','vlad','If you ask again, you will answer first. Вот тебе и домашка']
+  );
+  replies.push(
+   ['Богдан','bogdan',story.choices?.bogdanGrades?.answer==='help'?'Егор, завтра до пары разберём алгоритмы? Я про твоё предложение помню.':'А по инфе все три вида алгоритмов учить?'],
+   ['Кира','kira','Линейные, ветвящиеся, циклические. И условные по английскому. Всё, закрепила!'],
+   ['Ксюша','','Ладно, за закреп спасибо. Завтра всё равно голосуйте за меня 😌'],
+   ['Валя','cat2','Открытку дорисовала. Утром покажу. Всем спокойной ночи!']
+  );
+  return replies;
+ }
+ function evening(){
+  if(Number.isInteger(story.chatStart3))return;
+  story.group=true;
+  story.chatStart3=story.messages=Math.min(posts.length,story.messages||0);
+  posts.splice(story.chatStart3,posts.length,...discussion());
+  delay=.6;
+ }
+ if(Number.isInteger(story.chatStart3))posts.splice(story.chatStart3,posts.length,...discussion());
  function notice(title,body,destination){
   app=destination;remaining=6;
   alert.replaceChildren();
@@ -61,12 +98,16 @@ function createClassPhone(story,advance){
   notice('WhatsApp · Без куратора','Кира добавила вас в группу.','whatsapp');
  }
  function renderPost(i){
+  if(i===story.chatStart3){
+   const day=document.createElement('div');day.className='groupEvent';day.textContent='3 сентября';
+   chat.append(day);
+  }
   const [name,id,body]=posts[i];
   const row=document.createElement('div');row.className='groupRow';
   const cat=id.startsWith('cat');
   story.postTimes??=[];
   const {hour,minute}=gameTime.get();
-  story.postTimes[i]??=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+  story.postTimes[i]??=i<story.chatStart3?'Вчера':String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
   const photo=id?'<img alt="" src="assets/story/day-two/'+id+(cat?'.jpg':'.webp')+'">':name[0];
   row.innerHTML='<span class="groupPhoto" style="background:hsl('+(i*83%360)+' 43% 34%)">'+photo+
    (cat?'<strong>'+(id==='cat1'?'ЧЕГО':'ОЙ')+'</strong>':'')+'</span><p><b>'+name+'</b>'+body+'<time>'+story.postTimes[i]+'</time></p>';
@@ -88,17 +129,25 @@ function createClassPhone(story,advance){
   alert.hidden=remaining<=0||gamePhone.opened||inventoryUI.opened||document.documentElement.classList.contains('storyScene');
   if(story.messages>=posts.length)return;
   const watching=gamePhone.opened&&gamePhone.app==='whatsapp'&&chat?.isConnected;
-  if(!watching&&story.messages>=3)return;
+  const tonight=Number.isInteger(story.chatStart3);
+  if(!tonight&&!watching&&story.messages>=3)return;
   delay-=dt;
   if(delay>0)return;
   const i=story.messages++;
-  delay=watching?2.05+(i%3)*.42:8;
+  delay=tonight?1.68+(i%3)*.32:watching?2.05+(i%3)*.42:8;
+  if(tonight){
+   const {hour,minute}=gameTime.get();
+   story.postTimes??=[];
+   story.postTimes[i]=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+  }
   if(watching){
    const content=chat.parentElement,follow=content.scrollHeight-content.clientHeight-content.scrollTop<45;
    renderPost(i);
    if(follow)content.scrollTop=content.scrollHeight;
-   if(i>=3&&!story.discussed){story.discussed=true;advance();}
-  }else notice('WhatsApp · Без куратора',posts[i][0]+'. '+posts[i][2],'whatsapp');
+   if(!tonight&&i>=3&&!story.discussed){story.discussed=true;advance();}
+  }else if(!tonight||(i-story.chatStart3)%5===0)notice('WhatsApp · Без куратора',posts[i][0]+'. '+posts[i][2],'whatsapp');
+  if(tonight&&story.messages===posts.length&&story.openedChat3)advance();
+  if(tonight&&(story.messages===posts.length||(i-story.chatStart3)%4===0))playerNeeds.save();
  }
  function diary(slot,tab){
   slot.className='electronicDiary';
@@ -113,12 +162,16 @@ function createClassPhone(story,advance){
    }).join('');
    slot.innerHTML='<b>1–5 сентября · Короткие пары</b>'+render(true)+'<details><summary>8–12 сентября</summary>'+render(false)+'</details>';
   }else if(tab==='tasks'){
-   slot.innerHTML=story.mathDone?'<h4>Математика</h4><section>Повторить определение логарифма. <small>Любовь · к следующей паре</small></section>':'Заданий пока нет.';
+   const tasks=[];
+   if(story.mathDone)tasks.push('<h4>Математика</h4><section>Повторить определение логарифма. <small>Любовь · к следующей паре</small></section>');
+   if(story.algorithmsHomework)tasks.push('<h4>Информатика</h4><section>Изучить алгоритмы и три их основных типа. <small>Екатерина · 3 сентября</small></section>');
+   if(story.englishHomework)tasks.push('<h4>Английский язык</h4><section>Повторить Zero, First и Second Conditional. На следующей паре — устный опрос. <small>Полина · 3 сентября</small></section>');
+   slot.innerHTML=tasks.join('')||'Заданий пока нет.';
   }else if(story.gradesPosted&&Number.isInteger(story.score)){
    const score=story.score;
    slot.innerHTML='<h4>2 сентября · Информатика</h4><section class="result">Входная работа<strong>'+score+' / 100</strong>Оценка «'+schoolGrade(score)+'»<small>Верно '+story.correct+' из 25 · Екатерина</small></section><section>Каждый верный ответ даёт 4 балла.<small>0–50 · 2 &nbsp; 51–69 · 3<br>70–89 · 4 &nbsp; 90–100 · 5</small></section>';
    story.sawGrade=true;advance();
   }else slot.textContent='Оценок пока нет.';
  }
- return {tick,invite,whatsapp,diary,reset(){alert.remove();chat=null;}};
+ return {tick,invite,evening,whatsapp,diary,get caughtUp(){return story.messages>=posts.length;},reset(){alert.remove();chat=null;}};
 }

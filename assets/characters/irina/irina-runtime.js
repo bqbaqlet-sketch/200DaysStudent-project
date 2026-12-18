@@ -106,13 +106,13 @@ function buildIrinaDuty(scene){
  }
  function speak(id='late'){
   pauseDialogue({discard:true});const line=irinaDialogue[id];state.lineCount++;state.lastLine=id;spokenUntil=performance.now()+line.ms;
-  showNotice(line.text,line.ms+650);
+  showSpokenLine(line.text,line.ms+650);
   const spoken=new Audio(line.audio);audio=spoken;spoken.volume=.9;state.voicePlaying=true;
   spoken.addEventListener('playing',()=>{
    if(audio!==spoken)return;
    const remaining=Math.max(0,line.ms-spoken.currentTime*1000);clearRetry();state.voicePlaying=true;spokenUntil=performance.now()+remaining;
    if(id==='uniform')collegeAdmission.waitForSpeech(remaining);
-   showNotice(line.text,remaining+650);
+   showSpokenLine(line.text,remaining+650);
   });
   spoken.addEventListener('ended',()=>{if(audio===spoken){audio=null;state.voicePlaying=false;clearRetry();if(id==='uniform')collegeAdmission.speechEnded();if(notice.textContent===line.text)noticeUntil=Math.max(noticeUntil,performance.now()+650);}},{once:true});
   play(spoken,line);

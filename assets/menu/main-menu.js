@@ -101,7 +101,7 @@ function createGameFrontEnd(){
  const testButton=document.getElementById('testStory');
  testButton.onclick=()=>showPanel('testStory','pause');
  for(const button of panel.querySelectorAll('[data-story-test]')){
-  button.onclick=()=>startGame('story',true,null,Number(button.dataset.storyTest));
+  button.onclick=()=>startGame('story',true,null,Number(button.dataset.storyTest)||button.dataset.storyTest);
  }
  const titles={testStory:'Тест сюжета',settings:'Настройки',support:'Поддержка',advertising:'Реклама',donation:'Пожертвование',pause:'Пауза',chapter:'Первое сентября'};
  function showPanel(name,origin=phase){
@@ -159,27 +159,47 @@ function createGameFrontEnd(){
   busTransit=createBusTransit();busTransit.attach(activeWorld,currentLocation);busTransit.update(0,true);
  }
  function startGame(mode,present=false,saved=null,previewDay=0){
+  const eveningPreview=previewDay==='evening';
+  const englishPreview=previewDay==='english'||eveningPreview;
+  if(englishPreview)previewDay=3;
+  if(saved?.story?.chapter===2 && saved.story.step==='complete'){
+   // The previous build saved after the second night, with the alarm already off.
+   const wake=saved.time>=2880&&saved.time<3480?saved.time:2880+(saved.alarm?.minute??390);
+   saved={...saved,location:'apartment',spawn:undefined,time:wake,attendance:null,
+    story:{...saved.story,chapter:3,step:'dream3',completed:false,tone:saved.alarm?.tone||'classic'}};
+  }
   testingStory=!!previewDay||!!saved?.story?.preview;
   if(!['story','tester'].includes(mode))throw Error('Unknown game mode');
   window.firstDay?.reset();
   stopMusic(true);resetInput();timeControls.close();panel.hidden=true;currentPanel=null;intro.hidden=true;start.style.display='none';
   phase='launching';gameMode=mode;root.dataset.mode=mode;root.dataset.screen='chapter';
   window.playerNeeds?.arm(mode,saved);
-  const location=saved?.location??(mode==='story'?'apartment':'college');
+  const location=englishPreview?'college1':saved?.location??(mode==='story'?'apartment':'college');
   const enter=()=>{
    locations.home?.playground?.resetRider?.();
    irinaAttendance.reset();window.gameWeather?.reset();momFamily.reset();window.gamePhone?.reset();
    playerInventory.reset(mode);playerSprint.reset();clothingStore.reset();window.gameCash?.reset();
    playerClothing.reset();playerAvatar.setOutfit('casual');locations.apartment?.wardrobe.refreshClothes();
    resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
-   const minute=saved?.time??(previewDay===2?1830:mode==='story'?8*60+35:7*60+30);
-   gameTime.set(Math.floor(minute/(24*60))+1,Math.floor(minute/60)%24,minute%60);
+   const minute=saved?.time??(previewDay>=2?(previewDay-1)*1440+390:mode==='story'?8*60+35:7*60+30);
+   if(eveningPreview)gameTime.set(3,9,30);
+   else if(englishPreview)gameTime.set(3,8,50);
+   else gameTime.set(Math.floor(minute/(24*60))+1,Math.floor(minute/60)%24,minute%60);
    // Restore carried items before crossing any key-gated apartment transition.
    if(saved)window.playerNeeds?.restoreProgress(saved);
-   if(previewDay===2){
+   if(previewDay===2||previewDay===3){
     playerInventory.collect('watch');playerInventory.collect('intercomKey');
-    gameCash.credit(150,'test-story');
-    story={chapter:2,dayOne:true,step:'tanya',tone:'classic',preview:true,completed:false,misha:'helped'};
+    gameCash.credit(previewDay===3?100:150,'test-story');
+    story={chapter:previewDay,dayOne:true,step:previewDay===3?'dream3':'tanya',tone:'classic',preview:true,completed:false,misha:'helped'};
+    if(previewDay===3)Object.assign(story,{mathDone:true,group:true,messages:19,discussed:true,
+     gradesPosted:true,sawGrade:true,correct:20,score:80});
+    if(englishPreview){
+     Object.assign(story,{step:'back108',electionAnnounced:true,algorithmsHomework:true});
+     if(eveningPreview)Object.assign(story,{step:'afterEnglish',englishHomework:true,
+       choices:{bogdanQuestion:{day:3,answer:'asked'},bogdanGrades:{day:3,answer:'help',effect:'positive'}}});
+     playerClothing.equipped='uniform';playerClothing.slots[0]='casual';playerAvatar.setOutfit('uniform');
+     playerInventory.equipBackpack();
+    }
    }
    const spawn=saved?.spawn;
    if(currentLocation!==location)switchLocation(location,{fresh:true,spawn,exitingCollege:true,fromApartment:true,exiting:true,deferRender:present,restarting:true});
@@ -210,6 +230,7 @@ function createGameFrontEnd(){
  function focusable(){return Array.from((panel.hidden?start:panel).querySelectorAll('button,input,a')).filter(element=>!element.disabled&&!element.hidden&&element.getClientRects().length);}
  addEventListener('keydown',event=>{
   if(phase==='game'){
+   if(event.target.closest?.('#firstDay .writingName'))return;
    if(clothingStore.opened)return;
    if(gameMode==='story'&&['KeyF','KeyL','KeyT'].includes(event.code)){event.preventDefault();event.stopImmediatePropagation();return;}
    if(event.code==='Escape'&&!event.repeat&&!timeControls.opened&&!choicesOpen()&&!activeWorld.playground?.occupied&&!activeWorld.dining?.occupied){event.preventDefault();event.stopImmediatePropagation();pause();}return;

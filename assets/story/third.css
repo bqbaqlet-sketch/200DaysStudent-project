@@ -1,0 +1,38 @@
+#firstDay .writingName input {
+  display:block; width:100%; margin:0 0 16px; border:1px solid #90aec8; border-radius:7px;
+  background:#0d1927; color:#fff; padding:10px 13px; font:18px/1.4 system-ui,sans-serif;
+  caret-color:#ffd488; touch-action:manipulation; user-select:text; -webkit-user-select:text;
+}
+#firstDay .writingName input:focus { outline:2px solid #ffd488; outline-offset:2px }
+#firstDay .stopBogdan {
+  position:absolute; left:50%; bottom:max(4%,env(safe-area-inset-bottom)); transform:translateX(-50%);
+  padding:11px 20px 14px; overflow:hidden; pointer-events:auto; touch-action:none; white-space:nowrap;
+  background:#162538f5; border:2px solid #ffda93; border-radius:12px; box-shadow:0 6px 28px #0008;
+  font-size:clamp(16px,2.2vw,21px); font-weight:700; line-height:1.3; user-select:none;
+}
+#firstDay .stopBogdan::after {
+  content:""; position:absolute; bottom:0; left:0; right:0; height:6px; background:#ffd084;
+  transform:scaleX(var(--remaining)); transform-origin:left;
+}
+#firstDay .stopBogdan kbd {
+  margin-right:12px; padding:3px 8px; font:600 .78em system-ui; border-radius:5px;
+  color:#162538; background:#ffda93;
+}
+#firstDay .stopBogdan span { margin-left:14px; font-variant-numeric:tabular-nums; color:#ffda93 }
+#firstDay .stopBogdan:focus-visible { outline:3px solid white; outline-offset:3px }
+#firstDay.stopping .subtitle { bottom:calc(6% + 62px) }
+@media(pointer:coarse),(max-width:600px){ #firstDay .stopBogdan kbd {display:none} }
+#firstDay .remember {
+  position:absolute; top:max(6%,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:90vw; padding:9px 18px; color:#ffe2ae; background:#101d2ceb;
+  border-left:3px solid #efc687; border-radius:4px; font-size:clamp(15px,2.1vw,21px);
+  box-shadow:0 4px 20px #0003; pointer-events:none;
+}
+@media(max-height:460px) {
+  #firstDay .question section { padding:14px 18px; max-height:94dvh; overflow:auto }
+  #firstDay .question p { margin-bottom:10px }
+  #firstDay .writingName { align-content:start; padding:5px }
+  #firstDay .writingName section { padding:8px 12px }
+  #firstDay .writingName input { margin-bottom:8px; padding:5px 9px }
+  #firstDay .writingName button { min-height:35px; padding:5px 10px }
+}

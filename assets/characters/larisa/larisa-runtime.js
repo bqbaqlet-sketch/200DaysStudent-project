@@ -6,6 +6,20 @@ function buildDirector110Routine(anchor,chair,crossing,door){
  root.visible=false;anchor.add(root);anchor.updateMatrix();
  const shadow=createClassroomCharacterShadow(anchor);
  const clipboard=buildDirectorClipboard(root.getObjectByName('handR'));
+ // The original sheet lies in the XZ plane. Map its long edge to the fingers,
+ // keep the clip between them and the thumb, and hang the board beside the thigh.
+ const palm=handPalmFrame(1,-.524);
+ palm.radius=.023;
+ const grip=aimPalm(palm,new THREE.Vector3(.035,-1,.04),new THREE.Vector3(1,.035,0));
+ clipboard.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(palm.forward,palm.normal,palm.width));
+ clipboard.position.copy(palm.forward).multiplyScalar(.016).addScaledVector(palm.normal,-.006).addScaledVector(palm.width,-.025);
+ const openHand=model.mesh.geometry;
+ let closedHand=null;
+ function carry(visible){
+  clipboard.visible=visible;
+  if(visible&&!closedHand)closedHand=curlMealHand(openHand,new THREE.Vector3(...director110Asset.joints.find(j=>j[0]==='handR')[2]),palm);
+  model.mesh.geometry=visible?closedHand:openHand;
+ }
  const access=buildDirector110Access(anchor,door);
  const seatX=chair.position.x,chairHome=chair.position.z,restZ=chairHome-.058,aisleX=2.23,pulledZ=chairHome-.43;
  const seated={x:seatX,z:restZ,yaw:0,chairPosition:restZ-.018,gait:0,height:.55,sitting:1,lean:.055};
@@ -86,7 +100,6 @@ function buildDirector110Routine(anchor,chair,crossing,door){
   const {hour,seconds,seated:inOffice}=directorSchedule(clockMs);
   root.visible=shadow.visible=hour>=7;
   if(!root.visible){crossing.release(root,sync);chair.position.z=chairHome;return}
-  clipboard.visible=!inOffice;
   let next=seated;
   if(inOffice)crossing.release(root,sync);
   else if(seconds<depart.duration){
@@ -113,7 +126,11 @@ function buildDirector110Routine(anchor,chair,crossing,door){
   }
   root.position.set(next.x,0,next.z);root.rotation.y=next.yaw;chair.position.z=next.chairPosition;
   shadow.position.set(next.x,.009,next.z);
-  pose({...next,carrying:inOffice?0:1,time:seconds,look:Math.sin(seconds*.48)*.12});
+  const holding=!inOffice&&hour%4===0&&seconds>leaveThrough&&seconds<returnStarts+returnThrough;
+  carry(holding);
+  const sway=.026*Math.sin(2*Math.PI*next.gait)*(next.walking||0);
+  pose({...next,carrying:holding?1:0,time:seconds,look:Math.sin(seconds*.48)*.12,
+   handTargets:holding?[null,{x:.302,y:.887,z:.078+sway,rotation:grip,flex:0}]:null});
  }
- return {name:'Лариса',role:'директриса',voice:characterVoices.larisa,root,model,motion:model.motion,access,update};
+ return {name:'Лариса',role:'директриса',voice:characterVoices.larisa,root,model,motion:model.motion,access,update,carry,shadow};
 }

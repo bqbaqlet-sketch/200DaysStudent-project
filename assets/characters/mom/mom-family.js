@@ -9,12 +9,12 @@ function createMomFamily(){
  function clearRetry(){retry?.remove();retry=null;}
  function pauseSpeech(){speech?.pause();speech=null;lineId=null;carry=false;clearRetry();}
  function stopSnore(){snoreWanted=false;snoreVolume=0;if(snore){snore.pause();snore.volume=0;}}
- function subtitle(){if(speech&&!speech.paused&&lineId){const line=apartmentMomDialogue[lineId];if(notice.textContent!==line.text||noticeUntil<performance.now()+100)showNotice(line.text,Math.max(0,line.ms-speech.currentTime*1000)+650);}}
+ function subtitle(){if(speech&&!speech.paused&&lineId){const line=apartmentMomDialogue[lineId];if(notice.textContent!==line.text||noticeUntil<performance.now()+100)showSpokenLine(line.text,Math.max(0,line.ms-speech.currentTime*1000)+650);}}
  function speak(id,keepOnExit=false){
   if(!playable())return false;
   pauseSpeech();const line=apartmentMomDialogue[id],audio=new Audio(line.audio);speech=audio;lineId=id;carry=keepOnExit;counts[id]++;
-  audio.volume=.94;showNotice(line.text,line.ms+650);
-  audio.addEventListener('playing',()=>{if(speech===audio)showNotice(line.text,Math.max(0,line.ms-audio.currentTime*1000)+650);});
+  audio.volume=.94;showSpokenLine(line.text,line.ms+650);
+  audio.addEventListener('playing',()=>{if(speech===audio)showSpokenLine(line.text,Math.max(0,line.ms-audio.currentTime*1000)+650);});
   audio.addEventListener('ended',()=>{if(speech===audio){if(notice.textContent===line.text)noticeUntil=Math.max(noticeUntil,performance.now()+650);speech=null;lineId=null;carry=false;clearRetry();}},{once:true});
   Promise.resolve(audio.play()).catch(()=>{
    if(speech!==audio||!playable())return;

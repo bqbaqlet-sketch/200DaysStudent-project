@@ -34,7 +34,7 @@ const advance=()=>run('mainMenu.updateStory()');
 const verify=step=>{
  assert.equal(run('mainMenu.story.step'),step);
 };
-const finish=()=>{for(let i=0;i<160&&run('firstDay.busy')&&d.querySelector('.question').hidden;i++)tick();};
+const finish=()=>{for(let i=0;i<240&&run('firstDay.busy')&&d.querySelector('.question').hidden&&!d.querySelector('.washGame');i++)tick();};
 const go=(loc)=>{run("switchLocation('"+loc+"',{fresh:true,exitingCollege:true,fromApartment:true});activeWorld.scene.updateMatrixWorld(true)");advance()};
 const position=(x,z,yaw=0,pitch=0)=>run('C.position.set('+x+',1.7,'+z+');feetY=0;yaw='+yaw+';pitch='+pitch+';C.rotation.set(pitch,yaw,0);C.updateMatrixWorld(true)');
 const act=action=>{
@@ -194,6 +194,6 @@ verify('tanya');
 assert.equal(run('gameTime.get().day'),2);
 assert.equal(run('gameTime.get().minuteOfDay'),420);
 console.log('PASS day one through the second dream');
-require('./check-day-two.cjs')({w,d,run,tick,advance,verify,act,finish,go,position,pick,elapse:ms=>{clock+=ms;}});
-// Let the alarm promise finish before detaching the simulated document.
-setImmediate(()=>w.close());
+require('./check-day-two.cjs')({w,d,run,tick,advance,verify,act,finish,go,position,pick,elapse:ms=>{clock+=ms;}})
+ .catch(error=>{console.error(error);process.exitCode=1;})
+ .finally(()=>setImmediate(()=>w.close()));

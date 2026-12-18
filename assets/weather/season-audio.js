@@ -29,7 +29,13 @@ function createSeasonAudio(){
  function tick(dt,season){
   if(season!==currentSeason){pause();currentSeason=season;current=tracks[season]||null;attempt=null;blocked=false;}
   if(!allowed()||!volume||!current){pause();return;}
-  if(current.paused&&!attempt&&!blocked){const track=current;attempt=Promise.resolve(track.play()).catch(()=>{blocked=true;}).finally(()=>{attempt=null;if(track!==current||!allowed())track.pause();});}
+  if(current.paused&&!attempt&&!blocked){
+   const track=current;
+   attempt=Promise.resolve(track.play()).catch(()=>{blocked=true;}).finally(()=>{
+    attempt=null;
+    if(track!==current||!document?.documentElement||!allowed())track.pause();
+   });
+  }
   fade=Math.min(1,fade+Math.max(0,dt)*.65);apply();
  }
  const wake=()=>{blocked=false;if(window.gameWeather)tick(.02,gameWeather.state.season);};

@@ -591,8 +591,13 @@ html[data-mode="story"] #busStatus{top:calc(205px + var(--st))}
 #firstDay .shade::after { inset:50% -15% -23%; transform:translateY(calc(88% * var(--eyes,0))) }
 #firstDay .shade.solid { background:#000 }
 #firstDay .shade.solid::before,#firstDay .shade.solid::after { display:none }
-#firstDay .subtitle { position:absolute; left:50%; bottom:7%; transform:translateX(-50%); width:max-content; max-width:min(84vw,760px); padding:.6em 1.1em; border:0; background:transparent; text-shadow:0 1px 3px #000,0 2px 7px #000,0 0 12px #000; font-weight:600; font-size:clamp(15px,2.15vw,21px); text-align:center; text-wrap:balance }
-#firstDay .subtitle::before { content:""; position:absolute; z-index:-1; inset:-30px -50vw -10vh; background:linear-gradient(transparent,#09070699 41%,#090706d9); pointer-events:none }
+#firstDay .subtitle, #firstDay .recessTalk, #notice.spokenLine {
+  left:50%; transform:translateX(-50%); width:max-content; max-width:min(84vw,760px);
+  background:transparent; border:0; border-radius:0; box-shadow:none; padding:0;
+  color:#fff; text-shadow:0 1px 2px #000,0 0 4px #000,0 2px 6px #000a;
+  font:650 clamp(15px,2.15vw,21px)/1.4 system-ui,sans-serif; text-align:center; text-wrap:balance;
+}
+#firstDay .subtitle, #firstDay .recessTalk { position:absolute; bottom:max(8%,calc(10px + var(--sb))) }
 .subtitle strong { color:#f7cb80; display:block; font-size:.82em; margin-bottom:.1em }
 #firstDay .question { position:absolute; inset:0; display:grid; place-content:center; background:#050b17aa; pointer-events:auto; padding:12px }
 #firstDay .question section { padding:clamp(16px,3vw,32px); width:min(88vw,460px); background:#142133; border:1px solid #fff3; border-radius:12px; box-shadow:0 15px 65px #0005 }
@@ -612,7 +617,7 @@ html[data-mode="story"] #storyObjective { max-width:min(325px,46vw); text-wrap:p
 @media(max-height:540px) {
  html[data-mode="story"] #storyObjective { font-size:12px; max-width:min(280px,46vw); padding:6px 9px; line-height:1.3 }
  #firstDay .beacon { font-size:11px }
- #firstDay .subtitle { bottom:4% }
+ #firstDay .subtitle, #firstDay .recessTalk { bottom:max(6%,calc(8px + var(--sb))) }
 }
 @media(prefers-reduced-motion:reduce) { .dream::before,.dream .snow { animation:none } }
 html.storyScene #firstDay { pointer-events:auto; touch-action:none }
@@ -704,6 +709,87 @@ html[data-day-one="eat"] #inventoryLauncher {
 .electronicDiary .result strong {font-size:24px;display:block;padding:3px 0;color:#13715b}
 .electronicDiary details {margin:7px 0;color:#3d4f65}
 .electronicDiary summary {cursor:pointer;font-weight:bold}
+#firstDay .writingName input {
+  display:block; width:100%; margin:0 0 16px; border:1px solid #90aec8; border-radius:7px;
+  background:#0d1927; color:#fff; padding:10px 13px; font:18px/1.4 system-ui,sans-serif;
+  caret-color:#ffd488; touch-action:manipulation; user-select:text; -webkit-user-select:text;
+}
+#firstDay .writingName input:focus { outline:2px solid #ffd488; outline-offset:2px }
+#firstDay .stopBogdan {
+  position:absolute; left:50%; bottom:max(4%,env(safe-area-inset-bottom)); transform:translateX(-50%);
+  padding:11px 20px 14px; overflow:hidden; pointer-events:auto; touch-action:none; white-space:nowrap;
+  background:#162538f5; border:2px solid #ffda93; border-radius:12px; box-shadow:0 6px 28px #0008;
+  font-size:clamp(16px,2.2vw,21px); font-weight:700; line-height:1.3; user-select:none;
+}
+#firstDay .stopBogdan::after {
+  content:""; position:absolute; bottom:0; left:0; right:0; height:6px; background:#ffd084;
+  transform:scaleX(var(--remaining)); transform-origin:left;
+}
+#firstDay .stopBogdan kbd {
+  margin-right:12px; padding:3px 8px; font:600 .78em system-ui; border-radius:5px;
+  color:#162538; background:#ffda93;
+}
+#firstDay .stopBogdan span { margin-left:14px; font-variant-numeric:tabular-nums; color:#ffda93 }
+#firstDay .stopBogdan:focus-visible { outline:3px solid white; outline-offset:3px }
+#firstDay.stopping .subtitle { bottom:calc(6% + 62px) }
+@media(pointer:coarse),(max-width:600px){ #firstDay .stopBogdan kbd {display:none} }
+#firstDay .remember {
+  position:absolute; top:max(6%,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:90vw; padding:9px 18px; color:#ffe2ae; background:#101d2ceb;
+  border-left:3px solid #efc687; border-radius:4px; font-size:clamp(15px,2.1vw,21px);
+  box-shadow:0 4px 20px #0003; pointer-events:none;
+}
+@media(max-height:460px) {
+  #firstDay .question section { padding:14px 18px; max-height:94dvh; overflow:auto }
+  #firstDay .question p { margin-bottom:10px }
+  #firstDay .writingName { align-content:start; padding:5px }
+  #firstDay .writingName section { padding:8px 12px }
+  #firstDay .writingName input { margin-bottom:8px; padding:5px 9px }
+  #firstDay .writingName button { min-height:35px; padding:5px 10px }
+}
+#firstDay .remember.familyMemory {
+  top:max(18px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));left:auto;
+  transform:none;font-size:clamp(13px,1.4vw,17px);padding:8px 14px;
+}
+#firstDay .washGame {
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(115deg,#042a3645,#05171f88),radial-gradient(ellipse,#13566449 33%,#000e1699);
+  backdrop-filter:blur(3px);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
+  gap:min(5vw,8vh);color:#f9faf5;
+}
+#firstDay .washBench {width:min(53vw,96vh,720px);aspect-ratio:1}
+#firstDay .crockery {display:block;width:100%;height:100%;touch-action:none;overflow:visible}
+#firstDay .dishArt {filter:drop-shadow(0 13px 11px #031c2580)}
+#firstDay .washGame[data-mode=soap] .dishArt {animation:cleanIn .36s ease-out}
+#firstDay .washGame[data-mode=scrub] .crockery {cursor:crosshair}
+#firstDay .washTool,#firstDay .jet {display:none;pointer-events:none}
+#firstDay [data-mode=scrub] .washTool {display:block;filter:drop-shadow(0 5px 6px #07384766)}
+#firstDay [data-mode=water] .jet {display:block;animation:waterJet 1s ease-in-out both}
+#firstDay [data-mode=water] .suds {animation:rinseFoam .87s ease-out both}
+#firstDay .washGame aside {
+  width:min(34vw,340px);border:1px solid #a8e0df36;box-shadow:0 16px 42px #00141f45;
+  padding:clamp(14px,3.8vh,31px);border-radius:clamp(16px,3.2vh,26px);background:#0b2733f5;
+}
+#firstDay .washCount {color:#86e3d1;font:bold clamp(11px,2.2vh,14px) system-ui;letter-spacing:.14em;text-transform:uppercase}
+#firstDay .washGame h2 {margin:.23em 0 .5em;font-size:clamp(22px,min(3.2vw,6vh),34px);line-height:1.14}
+#firstDay .washMeter {height:6px;overflow:hidden;background:#ffffff24;border-radius:8px}
+#firstDay .washMeter i {display:block;height:100%;background:#7ce3cc;border-radius:inherit;transition:width .22s}
+#firstDay .washGame p {margin:.91em 0 .62em;min-height:2.8em;line-height:1.4;font-size:clamp(13px,min(1.9vw,3.4vh),18px);color:#e4efee}
+#firstDay .washActions {display:grid;grid-template-columns:1fr 1fr;gap:clamp(6px,1.3vw,13px)}
+#firstDay .washActions button {
+  display:flex;flex-direction:column;align-items:center;gap:4px;justify-content:center;min-width:0;
+  padding:clamp(6px,1.9vh,13px) 0;border-radius:14px;color:#fefcf3;background:#205357;
+  border:2px solid #86e3d1;font-weight:650;font-size:clamp(11px,min(1.7vw,3.2vh),16px);transition:background .2s;
+}
+#firstDay .washActions svg {height:clamp(32px,9.5vh,65px);width:auto}
+#firstDay .washActions button:enabled:hover {background:#2d726d}
+#firstDay .washActions button:enabled:active {transform:scale(.96)}
+#firstDay .washActions button:disabled {opacity:.54;cursor:default;border-color:#adfff215;background:#ffffff09}
+#firstDay .washGame small {display:block;margin-top:1em;text-align:center;color:#acbfca}
+@media(pointer:coarse),(max-height:400px){#firstDay .washGame small{display:none}}
+@keyframes cleanIn {from{opacity:0;transform:translateY(25px) rotate(-8deg)}}
+@keyframes waterJet {0%{opacity:0}35%{transform:translateX(54px) scaleY(1.4);opacity:1}75%{transform:translateX(-24px) scaleY(1.5)}100%{opacity:0}}
+@keyframes rinseFoam {to{opacity:0;transform:translateY(90px)}}
 /* END FIRST_DAY */
 </style></head><body>
 <div id="hudPanel"><div id="hud" role="status">Колледж · Въезд</div><button type="button" id="gameClock" aria-label="Игровое время — перемотать" aria-controls="timeControls" aria-expanded="false" title="Скоротать время (T)"><time id="clockTime" datetime="07:30">07:30</time><span id="clockPhase">День 1 · Утро</span><span class="clockAction" aria-hidden="true">↔</span></button></div><button class="fb" id="location" title="Перейти в другую локацию (L)">К дому →</button><button id="runBtn" type="button" aria-label="Бег" title="Бег (Shift)" tabindex="-1" hidden>
@@ -771,9 +857,12 @@ html[data-day-one="eat"] #inventoryLauncher {
   <div data-menu-panel="donation" hidden><p>Спасибо, что хочешь поддержать 200DaysStudent.</p><p class="menuHelp">Способы пожертвования появятся здесь позже.</p></div>
   <div data-menu-panel="pause" hidden><button id="resumeGame" class="dialogAction">Продолжить</button><button id="saveStory" class="dialogAction" type="button" hidden>Сохранить игру</button><p id="saveStoryStatus" class="menuHelp" role="status" hidden></p><button id="testStory" class="dialogAction" type="button" hidden>Тест сюжета</button><button id="pauseSettings" class="dialogAction">Настройки</button><button id="returnMainMenu" class="dialogAction">В главное меню</button></div>
   <div data-menu-panel="testStory" hidden>
-   <p class="menuHelp">Начни с нужного утра. Основное сохранение останется на месте.</p>
+   <p class="menuHelp">Выбери начало сцены. Основное сохранение останется на месте.</p>
    <button type="button" class="dialogAction" data-story-test="1"><strong>01</strong>Первое сентября<small>Знакомство с группой</small></button>
    <button type="button" class="dialogAction" data-story-test="2"><strong>02</strong>Второе сентября<small>Математика, информатика и поле</small></button>
+   <button type="button" class="dialogAction" data-story-test="3"><strong>03</strong>Третье сентября<small>Информатика и разговор с Богданом</small></button>
+   <button type="button" class="dialogAction" data-story-test="english"><strong>03</strong>Английский язык<small>Вторая пара · Полина и Богдан</small></button>
+   <button type="button" class="dialogAction" data-story-test="evening"><strong>03</strong>После занятий<small>Лариса, ужин и чат группы</small></button>
   </div>
   <div data-menu-panel="chapter" hidden><p class="chapterNumber">ГЛАВА 1</p><h3>Первое сентября</h3><p>В первый день в TIMC я умудрился опоздать ещё до того, как открыл глаза.</p><button id="beginChapter" class="dialogAction">Начать день</button></div>
  </section>
@@ -6345,12 +6434,12 @@ function createMomFamily(){
  function clearRetry(){retry?.remove();retry=null;}
  function pauseSpeech(){speech?.pause();speech=null;lineId=null;carry=false;clearRetry();}
  function stopSnore(){snoreWanted=false;snoreVolume=0;if(snore){snore.pause();snore.volume=0;}}
- function subtitle(){if(speech&&!speech.paused&&lineId){const line=apartmentMomDialogue[lineId];if(notice.textContent!==line.text||noticeUntil<performance.now()+100)showNotice(line.text,Math.max(0,line.ms-speech.currentTime*1000)+650);}}
+ function subtitle(){if(speech&&!speech.paused&&lineId){const line=apartmentMomDialogue[lineId];if(notice.textContent!==line.text||noticeUntil<performance.now()+100)showSpokenLine(line.text,Math.max(0,line.ms-speech.currentTime*1000)+650);}}
  function speak(id,keepOnExit=false){
   if(!playable())return false;
   pauseSpeech();const line=apartmentMomDialogue[id],audio=new Audio(line.audio);speech=audio;lineId=id;carry=keepOnExit;counts[id]++;
-  audio.volume=.94;showNotice(line.text,line.ms+650);
-  audio.addEventListener('playing',()=>{if(speech===audio)showNotice(line.text,Math.max(0,line.ms-audio.currentTime*1000)+650);});
+  audio.volume=.94;showSpokenLine(line.text,line.ms+650);
+  audio.addEventListener('playing',()=>{if(speech===audio)showSpokenLine(line.text,Math.max(0,line.ms-audio.currentTime*1000)+650);});
   audio.addEventListener('ended',()=>{if(speech===audio){if(notice.textContent===line.text)noticeUntil=Math.max(noticeUntil,performance.now()+650);speech=null;lineId=null;carry=false;clearRetry();}},{once:true});
   Promise.resolve(audio.play()).catch(()=>{
    if(speech!==audio||!playable())return;
@@ -6468,8 +6557,16 @@ function createApartmentDining(scene,floorScale,chairs,colliders,groundAt){
   placeMealSpoon(spoon,hand.localToWorld(frame.center),model.root.localToWorld(rider.spoonTip.clone()));
  }
  function reset(){rider=null;completed.clear();Object.assign(state,{phase:'standing',progress:0,meal:null,completed:[]});food.scale.setScalar(1);spoon.visible=false;}
- addEventListener('keydown',event=>{if(event.code==='Escape'&&!event.repeat&&rider&&frontEnd?.phase==='game'){event.preventDefault();event.stopImmediatePropagation();act('diningExit');}},true);
- return {chairs,seat,table,plate,food,spoon,state,update,updateSpoon,act,target,reset,freeExit,clearAt,
+ function finishDinner(){
+  rider=null;state.phase='standing';plate.visible=spoon.visible=false;
+  const [x,z]=freeExit()||[4.48,2.15];
+  C.position.set(x,1.7,z);feetY=0;resetInput();
+ }
+ addEventListener('keydown',event=>{if(event.code==='Escape'&&!event.repeat&&rider&&frontEnd?.phase==='game'){
+  event.preventDefault();event.stopImmediatePropagation();
+  if(!window.firstDay?.handle({action:'diningExit'}))act('diningExit');
+ }},true);
+ return {chairs,seat,table,plate,food,spoon,state,update,updateSpoon,act,target,reset,freeExit,clearAt,finishDinner,
   get occupied(){return !!rider;},get avatarPose(){return rider?{position:rider.position,yaw:rider.yaw,height:rider.height,sitting:rider.sitting,lean:.035,hands:rider.hands,grips:rider.grips,handProfile:rider.grips?'spoon':null}:null;}};
 }
 const apartmentMomSchedule=[
@@ -7777,16 +7874,13 @@ function buildApartmentInterior(){
  // Кухня: серые фасады, чёрная мраморная столешница и мойка с высоким тёмным краном.
  startDetail(0,.05,false,true);
  for(let i=0;i<4;i++){
-  const x=1.03+i*.5;box(x,.06,.07,x+.48,.82,.55,p.gray,true);box(x,.82,.06,x+.49,.87,.57,p.counter);
+  const x=1.03+i*.5;box(x,.06,.07,x+.48,i<2?.665:.82,.55,p.gray,true);if(i>=2)box(x,.82,.06,x+.49,.87,.57,p.counter);
   box(x+.025,.12,.553,x+.455,.75,.575,p.gray);box(x+.045,.14,.575,x+.435,.73,.59,p.trim);
   rod([x+.14,.68,.61],[x+.34,.68,.61],.013,p.steel);
  }
  box(1.02,1.45,.075,1.74,2.32,.37,p.gray);
  box(1.8,1.5,.075,2.48,2.31,.37,p.white);
  for(const x of [2.1,2.16])rod([x,1.63,.4],[x,1.84,.4],.012,p.dark);
- // Мойка — металлический борт с тёмной внутренней чашей.
- box(1.14,.868,.16,1.7,.885,.5,p.steel);box(1.18,.886,.2,1.66,.888,.46,p.dark);
- rod([1.39,.88,.14],[1.39,1.2,.14],.022,p.dark);rod([1.39,1.2,.14],[1.55,1.23,.19],.022,p.dark);rod([1.55,1.23,.19],[1.55,1.12,.27],.022,p.dark);
  box(2.28,.875,.13,2.93,.9,.51,p.dark);
  for(const x of [2.43,2.77])for(const z of [.24,.42])add(rodGeo,p.steel,x,.91,z,.11,.018,.11);
  add(rodGeo,p.steel,2.76,1.04,.29,.14,.23,.14);add(rodGeo,p.dark,2.76,1.165,.29,.15,.025,.15);
@@ -7985,6 +8079,7 @@ function buildApartmentInterior(){
  scene.userData={floor:2,entrance:4,door:APARTMENT_DOOR.id,reference:'userPhotos',rooms:rooms.map(r=>r.name),
   kitchenChairCount:2,furniture,layoutReconstructedFromPhotos:true,floorScale,designVersion:2,normalSizeFurniture:true,bathroomDoor:true};
  const mom=buildApartmentMom(scene,floorScale,bathroomDoor,television);
+ const kitchenSink=buildKitchenSink(scene,floorScale,p.counter);
  const dining=createApartmentDining(scene,floorScale,kitchenChairs,colliders,groundAt);
  const livingRoom=createApartmentLivingRoom(scene,floorScale,p,colliders);
  addNeedsStation(scene,'water',1.42*floorScale,0,1.02*floorScale);
@@ -7993,7 +8088,7 @@ function buildApartmentInterior(){
   mom.update(clockElapsedMs,player??{x:C.position.x,z:C.position.z,feet:feetY},sync);
   if(sync)dining.update(0);
  }
- return {name:'Квартира',scene,colliders,groundAt,roomAt,areas,bathroomDoor,bathroomMirror,wardrobe,mom,dining,livingRoom,kitchenChairs,updateCharacters,interactionObjects:[entryDoor,bathroomLeaf,kitchenChairs.player,...wardrobeLeaves.map(leaf=>leaf.leaf)],
+ return {name:'Квартира',scene,colliders,groundAt,roomAt,areas,bathroomDoor,bathroomMirror,wardrobe,mom,dining,kitchenSink,livingRoom,kitchenChairs,updateCharacters,interactionObjects:[entryDoor,bathroomLeaf,kitchenChairs.player,...wardrobeLeaves.map(leaf=>leaf.leaf)],
   dynamicHit:(x,z,feet)=>bathroomDoor.blocksEntrance(x,z,feet)||bathroomDoor.intersects(x,z,feet)||livingRoom.blocks(x,z,feet),
   update(dt,player){updateCharacters(player);bathroomDoor.update(dt,player);wardrobe.update(dt);dining.update(dt);livingRoom.update(dt)},
   pauseMedia:(options)=>{mom.television.pause();momFamily.pause(options);},exitDoor:{x:0,z:2.17*floorScale,radius:1.25},
@@ -8919,6 +9014,20 @@ function buildDirector110Routine(anchor,chair,crossing,door){
  root.visible=false;anchor.add(root);anchor.updateMatrix();
  const shadow=createClassroomCharacterShadow(anchor);
  const clipboard=buildDirectorClipboard(root.getObjectByName('handR'));
+ // The original sheet lies in the XZ plane. Map its long edge to the fingers,
+ // keep the clip between them and the thumb, and hang the board beside the thigh.
+ const palm=handPalmFrame(1,-.524);
+ palm.radius=.023;
+ const grip=aimPalm(palm,new THREE.Vector3(.035,-1,.04),new THREE.Vector3(1,.035,0));
+ clipboard.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(palm.forward,palm.normal,palm.width));
+ clipboard.position.copy(palm.forward).multiplyScalar(.016).addScaledVector(palm.normal,-.006).addScaledVector(palm.width,-.025);
+ const openHand=model.mesh.geometry;
+ let closedHand=null;
+ function carry(visible){
+  clipboard.visible=visible;
+  if(visible&&!closedHand)closedHand=curlMealHand(openHand,new THREE.Vector3(...director110Asset.joints.find(j=>j[0]==='handR')[2]),palm);
+  model.mesh.geometry=visible?closedHand:openHand;
+ }
  const access=buildDirector110Access(anchor,door);
  const seatX=chair.position.x,chairHome=chair.position.z,restZ=chairHome-.058,aisleX=2.23,pulledZ=chairHome-.43;
  const seated={x:seatX,z:restZ,yaw:0,chairPosition:restZ-.018,gait:0,height:.55,sitting:1,lean:.055};
@@ -8999,7 +9108,6 @@ function buildDirector110Routine(anchor,chair,crossing,door){
   const {hour,seconds,seated:inOffice}=directorSchedule(clockMs);
   root.visible=shadow.visible=hour>=7;
   if(!root.visible){crossing.release(root,sync);chair.position.z=chairHome;return}
-  clipboard.visible=!inOffice;
   let next=seated;
   if(inOffice)crossing.release(root,sync);
   else if(seconds<depart.duration){
@@ -9026,9 +9134,13 @@ function buildDirector110Routine(anchor,chair,crossing,door){
   }
   root.position.set(next.x,0,next.z);root.rotation.y=next.yaw;chair.position.z=next.chairPosition;
   shadow.position.set(next.x,.009,next.z);
-  pose({...next,carrying:inOffice?0:1,time:seconds,look:Math.sin(seconds*.48)*.12});
+  const holding=!inOffice&&hour%4===0&&seconds>leaveThrough&&seconds<returnStarts+returnThrough;
+  carry(holding);
+  const sway=.026*Math.sin(2*Math.PI*next.gait)*(next.walking||0);
+  pose({...next,carrying:holding?1:0,time:seconds,look:Math.sin(seconds*.48)*.12,
+   handTargets:holding?[null,{x:.302,y:.887,z:.078+sway,rotation:grip,flex:0}]:null});
  }
- return {name:'Лариса',role:'директриса',voice:characterVoices.larisa,root,model,motion:model.motion,access,update};
+ return {name:'Лариса',role:'директриса',voice:characterVoices.larisa,root,model,motion:model.motion,access,update,carry,shadow};
 }
 // END LARISA_ROUTINE
 
@@ -9317,7 +9429,7 @@ function createMedvedevRoutine(post){
  function pauseDialogue(){audio?.pause();audio=null;playingUntil=0;removeRetry();}
  function playLine(ms,player){
   pauseDialogue();lineCount++;lastLineMs=ms;playingUntil=ms+voice.ms;
-  showNotice(voice.text,voice.ms+650);
+  showSpokenLine(voice.text,voice.ms+650);
   audio=new Audio(voice.audio);audio.volume=Math.min(1,Math.max(.35,1-Math.hypot(player.x-model.root.position.x,player.z-model.root.position.z)/12));
   const spoken=audio;
   spoken.play().catch(()=>{
@@ -9432,8 +9544,33 @@ function playerGripFrame(side,profile){
  const forward=new THREE.Vector3(side*.64,-.768,0).normalize(),normal=new THREE.Vector3(side*.768,.64,0).normalize(),width=new THREE.Vector3(0,0,1),radius=profile==='spoon'?.024:profile==='chain'?.018:profile==='run'?.052:.035;
  return {forward,normal,width,radius,center:forward.clone().multiplyScalar(.072).addScaledVector(normal,-radius).addScaledVector(width,.006)};
 }
+// In the unmirrored player mesh the anatomical left hand is on positive X (joint 11).
+// Narrow the fan of fingers and curve them from the knuckles, preserving the original cuff.
+function relaxedLeftPalm(geometry){
+ const result=geometry.clone(),position=result.attributes.position;
+ const wrist=new THREE.Vector3(...playerCharacterAsset.joints[11][2]);
+ const {forward,normal,width}=playerGripFrame(1),point=new THREE.Vector3();
+ const smooth=THREE.MathUtils.smoothstep;
+ for(let i=0;i<position.count;i++){
+  if(position.getX(i)<.596)continue;
+  point.fromBufferAttribute(position,i).sub(wrist);
+  const u=point.dot(forward),v=point.z,w=point.dot(normal);
+  if(u<=0||Math.abs(w)>.102)continue;
+  const blend=smooth(u,0,.068),thumb=smooth(v,.039,.065)*(1-smooth(u,.077,.104));
+  const hinge=.058,radius=.133,angle=Math.max(0,u-hinge)/radius;
+  const along=angle?hinge+(radius+w)*Math.sin(angle):u;
+  const depth=(radius+w)*Math.cos(angle)-radius+thumb*.024*blend;
+  const across=v*(1-.28*blend)-.009*blend;
+  point.copy(wrist).addScaledVector(forward,along).addScaledVector(normal,depth).addScaledVector(width,across);
+  position.setXYZ(i,point.x,point.y,point.z);
+ }
+ result.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(position.count*3),3));
+ result.computeVertexNormals();
+ return result;
+}
 function playerClosedHands(geometry,profile){
  if(profile==='spoon')return curlMealHand(geometry,new THREE.Vector3(...playerCharacterAsset.joints[11][2]),playerGripFrame(1,'spoon'));
+ if(profile==='palm')return relaxedLeftPalm(geometry);
  // The supplied models have rigid open hands. Bend their existing fingers in
  // bind space; keep the texture, wrist, skin weights and the original open mesh.
  const result=geometry.clone(),position=result.attributes.position,point=new THREE.Vector3(),smooth=THREE.MathUtils.smoothstep;
@@ -9459,7 +9596,9 @@ function applyPlaygroundGrips(model,grips){
   const forward=new THREE.Vector3().crossVectors(normal,axis).multiplyScalar(side),source=new THREE.Matrix4().makeBasis(frame.forward,frame.normal,frame.width.clone().multiplyScalar(side)),destination=new THREE.Matrix4().makeBasis(forward,normal,axis.clone().multiplyScalar(side));
   const orientation=grip.orientation??new THREE.Quaternion().setFromRotationMatrix(destination).multiply(new THREE.Quaternion().setFromRotationMatrix(source).invert());
   const wrist=grip.center.clone().sub(frame.center.clone().applyQuaternion(orientation)),goal=wrist.applyMatrix4(inverse).sub(arm.position),upper=elbow.position.length(),lower=hand.position.length();
-  const distance=THREE.MathUtils.clamp(goal.length(),Math.abs(upper-lower)+.0002,upper+lower-.0002),direction=goal.normalize(),pole=grip.profile==='chain'?new THREE.Vector3(side*.4,-.5,1):new THREE.Vector3(side*.3,-.5,-.5);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
+  const distance=THREE.MathUtils.clamp(goal.length(),Math.abs(upper-lower)+.0002,upper+lower-.0002),direction=goal.normalize();
+  const pole=grip.pole?.clone()??(grip.profile==='chain'?new THREE.Vector3(side*.4,-.5,1):new THREE.Vector3(side*.3,-.5,-.5));
+  pole.addScaledVector(direction,-pole.dot(direction)).normalize();
   const along=(upper*upper+distance*distance-lower*lower)/(2*distance),upperVector=direction.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along))),lowerVector=direction.multiplyScalar(distance).sub(upperVector);
   const upperTurn=new THREE.Quaternion().setFromUnitVectors(elbow.position.clone().normalize(),upperVector.normalize()),lowerTurn=new THREE.Quaternion().setFromUnitVectors(hand.position.clone().normalize(),lowerVector.normalize().applyQuaternion(upperTurn.clone().invert()));
   const handTurn=bodyTurn.clone().invert().multiply(orientation);
@@ -9788,7 +9927,7 @@ function createPlayerAvatar(){
   const look=activity?.look??THREE.MathUtils.clamp(headTurn,-.75,.75),headPitch=activity?.headPitch??THREE.MathUtils.clamp(-C.rotation.x,-.65,.60);
   const breathingLean=recoveryBlend*(.16+.027*Math.sin(now*7.4));
   const lap=rider&&sitting>0?[-1,1].map(sign=>({x:.155*sign,y:height+.125,z:.263,flex:.06,weight:sitting})):null;
-  model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045+breathingLean,leanSide:activity?.leanSide||0,handTargets:activity?.hands??lap,look,headPitch});
+  model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045+breathingLean,leanSide:activity?.leanSide||0,torsoTurn:activity?.torsoTurn??0,handTargets:activity?.hands??lap,look,headPitch});
   if(runBlend>0)applyRunningPose(runGait,runStride,runBlend,look,headPitch,runDirection);
   setGrip(activity?.handProfile||activity?.grips?.find(grip=>grip)?.profile||(runBlend>.65?'run':null));applyPlaygroundGrips(model,activity?.grips);applyPlayerHandRotations(model,activity?.palmRest?restingHands:activity?.handRotations,activity?.palmRest);applyPlaygroundFeet(model,activity?.feet);eyes.sample(now,activity?.sleeping);shadow.visible=!activity&&!fly&&sitting<.15;wasPlayground=!!activity;
   previous.copy(C.position);anchor.updateWorldMatrix(true,true);
@@ -10101,13 +10240,13 @@ function buildIrinaDuty(scene){
  }
  function speak(id='late'){
   pauseDialogue({discard:true});const line=irinaDialogue[id];state.lineCount++;state.lastLine=id;spokenUntil=performance.now()+line.ms;
-  showNotice(line.text,line.ms+650);
+  showSpokenLine(line.text,line.ms+650);
   const spoken=new Audio(line.audio);audio=spoken;spoken.volume=.9;state.voicePlaying=true;
   spoken.addEventListener('playing',()=>{
    if(audio!==spoken)return;
    const remaining=Math.max(0,line.ms-spoken.currentTime*1000);clearRetry();state.voicePlaying=true;spokenUntil=performance.now()+remaining;
    if(id==='uniform')collegeAdmission.waitForSpeech(remaining);
-   showNotice(line.text,remaining+650);
+   showSpokenLine(line.text,remaining+650);
   });
   spoken.addEventListener('ended',()=>{if(audio===spoken){audio=null;state.voicePlaying=false;clearRetry();if(id==='uniform')collegeAdmission.speechEnded();if(notice.textContent===line.text)noticeUntil=Math.max(noticeUntil,performance.now()+650);}},{once:true});
   play(spoken,line);
@@ -18572,7 +18711,7 @@ const isChoiceDoor=target=>target.action==='apartment'||target.action==='classro
  const holdDuration=target=>target.action==='outfit'?OUTFIT_HOLD_DURATION:isCollegeEnter(target)?COLLEGE_HOLD_DURATION:APARTMENT_HOLD_DURATION;
 const doorChoice={target:null,open:undefined,heldPointer:null,ignoreClickUntil:0};
 function choicesOpen(){return !doorActions.hidden}
-function showNotice(text,duration=2500){notice.textContent=text;notice.style.display='block';noticeUntil=performance.now()+duration}
+function showNotice(text,duration=2500,spoken=false){notice.classList.toggle('spokenLine',spoken);notice.textContent=text;notice.style.display='block';noticeUntil=performance.now()+duration}
 function getInteractionTarget(){
  if(window.playerNeeds?.stopped)return null;
  if(window.firstDay?.busy)return null;
@@ -18699,7 +18838,7 @@ function selectedDoor(){
 let directorSpeech=null;
 function playDirectorLine(id){
  const line=director110Dialogue[id];
- showNotice(line.text,line.ms+200);
+ showSpokenLine(line.text,line.ms+200);
  if(directorSpeech)directorSpeech.pause();
  directorSpeech=new Audio(line.audio);
  directorSpeech.play()?.catch(()=>{});
@@ -20481,7 +20620,13 @@ function createSeasonAudio(){
  function tick(dt,season){
   if(season!==currentSeason){pause();currentSeason=season;current=tracks[season]||null;attempt=null;blocked=false;}
   if(!allowed()||!volume||!current){pause();return;}
-  if(current.paused&&!attempt&&!blocked){const track=current;attempt=Promise.resolve(track.play()).catch(()=>{blocked=true;}).finally(()=>{attempt=null;if(track!==current||!allowed())track.pause();});}
+  if(current.paused&&!attempt&&!blocked){
+   const track=current;
+   attempt=Promise.resolve(track.play()).catch(()=>{blocked=true;}).finally(()=>{
+    attempt=null;
+    if(track!==current||!document?.documentElement||!allowed())track.pause();
+   });
+  }
   fade=Math.min(1,fade+Math.max(0,dt)*.65);apply();
  }
  const wake=()=>{blocked=false;if(window.gameWeather)tick(.02,gameWeather.state.season);};
@@ -21675,11 +21820,17 @@ function createPlayerNeeds(){
   refresh();return true;
  }
 
+ function validStory(story){
+  if(!story)return false;
+  if(story.chapter===3)return Object.hasOwn(dayThreeGoals,story.step);
+  if(story.chapter===2)return Object.hasOwn(dayTwoGoals,story.step);
+  return Object.hasOwn(dayOneGoals,story.step)||story.step==='classroom';
+ }
  function read(){
   let value=memory;
   if(!value)try{value=JSON.parse(localStorage.getItem(key));}catch{}
-  if(value?.version!==1||!Object.hasOwn(locations,value.location)||!validNeedsState(value.needs,['restroom','cafeteria','queue','counter','eat'].includes(value.story?.step))||
-   !Number.isSafeInteger(value.time)||value.time<0||!value.story||!(value.story.chapter===2?Object.hasOwn(dayTwoGoals,value.story.step):Object.hasOwn(dayOneGoals,value.story.step)||value.story.step==='classroom')||
+  if(value?.version!==1||!Object.hasOwn(locations,value.location)||!validNeedsState(value.needs,['restroom','cafeteria','queue','counter','eat','restroom3'].includes(value.story?.step))||
+   !Number.isSafeInteger(value.time)||value.time<0||!validStory(value.story)||
    !Array.isArray(value.spawn?.position)||value.spawn.position.length!==3||!value.spawn.position.every(Number.isFinite)||
    ![value.spawn.yaw,value.spawn.pitch,value.spawn.feetY].every(Number.isFinite)||!Number.isSafeInteger(value.cash)||value.cash<0||
    !Number.isSafeInteger(value.bank)||value.bank<0||!value.inventory||!value.clothes||!Array.isArray(value.clothes.slots)||!Array.isArray(value.clothes.owned)||
@@ -21687,15 +21838,17 @@ function createPlayerNeeds(){
   return value;
  }
  function updateControls(){menuContinue.hidden=!read();}
+ function capture(story=frontEnd.story){
+  return {version:1,location:currentLocation,time:Math.floor(clockElapsedMs/REAL_MS_PER_GAME_MINUTE),
+   spawn:{position:C.position.toArray(),yaw,pitch,feetY,fly:0},story,needs:state.snapshot(),cash:gameCash.balance,bank:clothingStore.balance,
+   inventory:playerInventory.snapshot(),clothes:{equipped:playerClothing.equipped,slots:[...playerClothing.slots],owned:[...playerClothing.owned]},
+   attendance:irinaAttendance.get(),alarm:gamePhone.alarm.snapshot()};
+ }
  function save(manual=false){
   if((window.firstDay?.busy&&!window.firstDay.testing)||gameMode!=='story'||!['game','pause'].includes(frontEnd?.phase)||defeated||pending||sceneLoading.active||renderingRecovery.blocked||
    busTransit.aboard||busTransit.fade||collegeAdmission.pending||window.gameWeather?.ending||window.gameWeather?.falling||activeWorld.dining?.occupied||activeWorld.playground?.occupied)return false;
-  const needs=state.snapshot();
-  if(manual!==true&&!window.firstDay?.active&&Object.values(needs.readings).some(value=>value<=20))return false;
-  const snapshot={version:1,location:currentLocation,time:Math.floor(clockElapsedMs/REAL_MS_PER_GAME_MINUTE),
-   spawn:{position:C.position.toArray(),yaw,pitch,feetY,fly:0},story:frontEnd.story,needs,cash:gameCash.balance,bank:clothingStore.balance,
-   inventory:playerInventory.snapshot(),clothes:{equipped:playerClothing.equipped,slots:[...playerClothing.slots],owned:[...playerClothing.owned]},
-   attendance:irinaAttendance.get(),alarm:gamePhone.alarm.snapshot()};
+  const snapshot=capture();
+  if(manual!==true&&!window.firstDay?.active&&Object.values(snapshot.needs.readings).some(value=>value<=20))return false;
   if(frontEnd.testingStory){
    previewSave=snapshot;lastSavedLocation=currentLocation;return true;
   }
@@ -21760,7 +21913,7 @@ function createPlayerNeeds(){
  },true);
  addEventListener('keyup',event=>{if(defeated&&!screen.hidden)event.stopImmediatePropagation();},true);
  updateControls();refresh();
- return {arm,advance,showDefeat,restoreProgress,save,stationTarget,useStation,
+ return {arm,advance,showDefeat,restoreProgress,save,capture,stationTarget,useStation,
   tutorial(kind){state.tutorial(kind);refresh();clearWarnings();},
   afterFrame(){if(lastSavedLocation!==currentLocation)save();},
   pauseMenu(){saveButton.hidden=saveStatus.hidden=gameMode!=='story';saveStatus.textContent='';},
@@ -21898,7 +22051,9 @@ function createDayGuide(layer) {
     if (currentLocation==='apartment'&&step==='wash') return via('Раковина',[...tail(bath,1),[-3.64,1.88]],.93);
     if (currentLocation==='apartment'&&step==='breakfast') return via('Завтрак',[[0,2.05],[2.04,2.05],[2.7,1.54],[4.61,1.54],[4.61,2.27],[3.7,2.26]],.78);
     if (currentLocation==='college1'&&step==='to108') return via('Кабинет 108',tail(classroom,2));
+    if (currentLocation==='college1'&&step==='return108') return via('Кабинет 108',[...reverse(restroom),...classroom.slice(4,-2)]);
     if (currentLocation==='college1'&&step==='field') return via('Выход на поле',[...reverse(classroom),[0,.3]]);
+    if (currentLocation==='college1'&&step==='return') return via('Выход из колледжа',[...reverse(classroom),[0,.3]]);
     if (currentLocation === 'entrance4') {
       const inward = step === 'return' || step === 'home';
       // The landings overlap in plan view. Only consider the flight under Egor's feet.
@@ -22222,6 +22377,8 @@ function createDayActors() {
   return {reset,face,walk,lookAt,lookAtHead,teacher,teacherWalk,bogdan,mom,sit,stand,showQueue,approach,join,waitInLine,seatedLunch,
     get avatarPose(){return seated;},get queue(){return queue;}};
 }
+function showSpokenLine(text,ms){showNotice(text,ms,true);}
+
 function createDayScenes(layer) {
   const dream=layer.querySelector('.dream'), page=dream.querySelector('.page');
   const shade=layer.querySelector('.shade'), subtitle=layer.querySelector('.subtitle');
@@ -22232,6 +22389,7 @@ function createDayScenes(layer) {
   let pages=marchDream,pageIndex=0, lastTurn=0, finish=null, answer=null;
   let lastTick=0,dreamMusic=null,lastMediaTime=-1,stalled=0,retries=0;
   const upcoming=new Map();
+  const automaticPage=()=>pages===marchDream&&pageIndex>=9 || pages===thirdDream&&pageIndex>=pages.length-2;
   const source=task=>task.file||'assets/story/day-one/'+String(task.id).padStart(2,'0')+'.mp3';
   function prime(){
     for(const task of tasks.filter(item=>item.id).slice(0,2)){
@@ -22243,8 +22401,7 @@ function createDayScenes(layer) {
   }
   function startMusic(){
     if(!dreamMusic||document.hidden)return;
-    dreamMusic.volume=(gameWeather.audio.volume??.25)*(audio?.paused===false?.09:.81);
-    dreamMusic.play().catch(()=>{});
+    if(dreamMusic.paused)dreamMusic.play().catch(()=>{});
   }
   function stopMusic(){
     if(!dreamMusic)return;
@@ -22294,6 +22451,8 @@ function createDayScenes(layer) {
     current=answer=finish=null;
     tasks=[];
     question.hidden=dream.hidden=shade.hidden=true;
+    question.querySelector('input')?.remove();
+    question.classList.remove('writingName');
     shade.classList.remove('solid');
     shade.style.opacity='';
     if(root.classList.contains('storyScene'))resetInput();
@@ -22327,8 +22486,8 @@ function createDayScenes(layer) {
     retries=stalled=0;lastMediaTime=-1;
     if(current.sound) {
       audio=new Audio(current.sound);
-      audio.loop=true;
-      audio.volume=.62*(window.gameAudio?.debug?.volumes?.sfx??1);
+      audio.loop=!current.once;
+      audio.volume=(current.volume??.62)*(window.gameAudio?.debug?.volumes?.sfx??1);
       play();
     } else if(current.id) {
       const [name,duration,captions]=current.dialogue||firstDayLines[current.id];
@@ -22350,12 +22509,21 @@ function createDayScenes(layer) {
     finish=done;
     next();
   }
+  // Read the media clock again on input. A slow render must not extend a timed choice.
+  function interrupt(){
+    if(!current?.interrupt||document.hidden||sw<sh||frontEnd.phase!=='game'||
+      renderingRecovery.blocked||paused||!retry.hidden)return;
+    const clock=audio&&!unavailable?audio.currentTime:elapsed;
+    if(!current.interrupt(clock))return;
+    tasks=[];
+    next();
+  }
   function dreamPage() {
     clearSound();
     const [title,body,clip]=pages[pageIndex];
     if(clip){retries=stalled=0;lastMediaTime=-1;audio=new Audio(secondVoice(clip).file);audio.onerror=retrySound;play();}
     startMusic();
-    const fading=pages===marchDream&&pageIndex>=9;
+    const fading=automaticPage();
     page.querySelector('em').textContent=title;
     page.querySelector('span').textContent=body;
     dream.dataset.fading=String(fading);
@@ -22376,7 +22544,10 @@ function createDayScenes(layer) {
   }
   dream.onclick=advancePage;
   function beginDream(done,storyPages=marchDream) {
-    dreamMusic=new Audio('assets/story/dream.mp3');dreamMusic.loop=true;
+    const track=storyPages===thirdDream?'dream-3':storyPages===tanyaDream?'dream-2':'dream';
+    dreamMusic=new Audio('assets/story/'+track+'.mp3');
+    dreamMusic.volume=0;
+    dreamMusic.loop=true;
     pages=storyPages;
     dream.toggleAttribute('data-september',pages!==marchDream);
     lock();
@@ -22407,13 +22578,43 @@ function createDayScenes(layer) {
     }
     answers.querySelector('button:enabled')?.focus({preventScroll:true});
   }
+  function askName(done,back) {
+    const input=document.createElement('input');
+    input.type='text';
+    input.autocomplete='off';
+    input.enterKeyHint='done';
+    input.setAttribute('aria-labelledby','storyQuestion');
+    ask('Имя и фамилия',[[true,'Ответить',true],[false,'Назад']],submit=>{
+      if(submit)done(input.value.trim().replace(/\s+/gu,' '));
+      else back();
+    });
+    question.classList.add('writingName');
+    answers.before(input);
+    input.oninput=()=>{answers.firstChild.disabled=!input.value.trim();};
+    input.focus({preventScroll:true});
+  }
   for(const type of ['pointerdown','pointerup','pointermove','pointercancel','click']) {
     layer.addEventListener(type,event=>event.stopPropagation());
   }
   addEventListener('keydown',event=>{
     if(!root.classList.contains('storyScene'))return;
+    if(current?.key){event.stopImmediatePropagation();event.preventDefault();current.key(event);return;}
     if(layer.querySelector('#computingPaper:not([hidden])'))return;
     event.stopImmediatePropagation();
+    if(current?.interrupt&&['Space','Enter','KeyE'].includes(event.code)){
+      event.preventDefault();
+      if(!event.repeat)interrupt();
+      return;
+    }
+    if(question.classList.contains('writingName')){
+      if(event.isComposing)return;
+      if(event.code==='Escape'){event.preventDefault();answers.lastChild.click();}
+      else if(event.key==='Enter'&&event.target.tagName==='INPUT'){
+        event.preventDefault();
+        if(!event.repeat)answers.firstChild.click();
+      }
+      return;
+    }
     if(!dream.hidden&&['Space','Enter','KeyE','ArrowRight'].includes(event.code)) {
       event.preventDefault();
       if(!event.repeat)advancePage();
@@ -22449,8 +22650,14 @@ function createDayScenes(layer) {
       if(audio&&!paused&&retry.hidden)monitorPlayback(delta);
       if(paused){paused=false;play();}
       if(dreamMusic?.paused)startMusic();
-      if(dreamMusic)dreamMusic.volume=(gameWeather.audio.volume??.25)*(audio&&!audio.ended?.09:.81);
-      if(pages===marchDream&&pageIndex>=9&&now-lastTurn>1150)advancePage();
+      if(dreamMusic){
+        const talking=audio&&!audio.ended&&!unavailable;
+        const ending=automaticPage()&&pageIndex===pages.length-1;
+        const gain=(gameWeather.audio.volume??.25)*(talking?.13:.82);
+        const target=ending?gain*characterEase(1-(now-lastTurn)/1000):gain;
+        dreamMusic.volume+=(target-dreamMusic.volume)*(1-Math.exp(-delta*(talking?14:4)));
+      }
+      if(automaticPage()&&now-lastTurn>1150)advancePage();
       return true;
     }
     if(!current)return true;
@@ -22468,13 +22675,14 @@ function createDayScenes(layer) {
     }
     current.animate?.(Math.min(1,clock/current.duration),clock);
     const done=!current.sound&&audio&&!unavailable?audio.ended:elapsed>=current.duration;
-    if(done && retry.hidden) {
-      current.animate?.(1,Math.max(current.duration,clock));
+    if((done||current.completed?.()) && retry.hidden) {
+      if(done)current.animate?.(1,Math.max(current.duration,clock));
       next();
     }
     if(!shade.classList.contains('solid') || shade.style.opacity!=='1') {
       C.rotation.set(pitch,yaw,0);
       const mask=C.layers.mask;
+      if(currentLocation==='apartment'&&window.firstDay?.step==='reply3')C.layers.disable(2);
       if(actorsInView()){
         C.layers.disable(2);C.layers.enable(1);
       }
@@ -22484,7 +22692,7 @@ function createDayScenes(layer) {
   }
   function actorsInView(){
     const seat=window.firstDay?.avatarPose;
-    return seat?.sitting===1&&currentLocation==='college1'&&C.position.distanceToSquared(seat.position)>2.85;
+    return seat?.sitting===1&&currentLocation==='college1'&&(seat.externalView||C.position.distanceToSquared(seat.position)>2.85);
   }
   function blackout(amount) {
     shade.hidden=false;
@@ -22497,7 +22705,7 @@ function createDayScenes(layer) {
     shade.style.opacity='';
     shade.style.setProperty('--eyes',String(amount));
   }
-  return {reset,tick,ask,beginDream,sequence,wait,line,blackout,eyelids,suspend,
+  return {reset,tick,ask,askName,interrupt,beginDream,sequence,wait,line,blackout,eyelids,suspend,
     get busy(){return root.classList.contains('storyScene');}};
 }
 const tanyaDream=[
@@ -22700,6 +22908,43 @@ function createClassPhone(story,advance){
   ['Саня','','Зато двадцать пять кругов у всех зачёт 🏃'],
   ['Кира','kira','Завтра информатика первой, английский второй. Будильники поставьте 😅']
  ];
+ function discussion(){
+  const replies=[
+   ['Кира','kira','Кто тоже успел решить все логарифмы, а потом зашла Лариса? 🙋‍♀️'],
+   ['Алексей','alexey','Я у кабинета математики ещё минут десять стоял. Спасибо, что написали, кстати'],
+   ['Маша','masha','Лёш, мы думали, ты с нами вышел 😭 Любовь заболела. Давайте ей открытку от группы отправим?'],
+   ['Валя','cat2','Я нарисую. Только пусть это не считается моей заявкой в старосты'],
+   ['Соня','sonya','А я как раз хотела спросить. Вы за кого завтра?'],
+   ['Кира','kira','Голосуйте за меня! Сделаю одно сообщение с домашкой по всем парам и закреплю.'],
+   ['Влад','vlad','И будешь менять закреп каждые три минуты, как сегодня?'],
+   ['Ксюша','','Я тоже иду. Если выберете меня, буду узнавать про отмены ДО того, как мы в автобус сядем.'],
+   ['Кира','kira','Ты сегодня сама про отмену у меня спросила 🙃'],
+   ['Ксюша','','Потому что ты создала группу и решила, что уже победила?'],
+   ['Соня','sonya','Так, стоп. По минуте каждой завтра. Потом голосуем, как куратор сказала.'],
+   ['Миша','cat1',story.reputation>0?'Может, Егор соберёт голоса? Ему я бы доверил.':'Давайте лучше анонимно, а то сейчас ещё из-за голосов переругаемся.']
+  ];
+  if(story.choices?.bogdanQuestion?.answer==='asked')replies.push(
+   ['Денис','','Только микрофон Богдану не давайте. А то опять начнётся «А у вас есть парень?» 😂'],
+   ['Маша','masha','У Полины такое лицо было… я до сих пор хихикаю'],
+   ['Богдан','bogdan','Между прочим, First Conditional тоже я сказал. Это вы почему-то забыли'],
+   ['Влад','vlad','If you ask again, you will answer first. Вот тебе и домашка']
+  );
+  replies.push(
+   ['Богдан','bogdan',story.choices?.bogdanGrades?.answer==='help'?'Егор, завтра до пары разберём алгоритмы? Я про твоё предложение помню.':'А по инфе все три вида алгоритмов учить?'],
+   ['Кира','kira','Линейные, ветвящиеся, циклические. И условные по английскому. Всё, закрепила!'],
+   ['Ксюша','','Ладно, за закреп спасибо. Завтра всё равно голосуйте за меня 😌'],
+   ['Валя','cat2','Открытку дорисовала. Утром покажу. Всем спокойной ночи!']
+  );
+  return replies;
+ }
+ function evening(){
+  if(Number.isInteger(story.chatStart3))return;
+  story.group=true;
+  story.chatStart3=story.messages=Math.min(posts.length,story.messages||0);
+  posts.splice(story.chatStart3,posts.length,...discussion());
+  delay=.6;
+ }
+ if(Number.isInteger(story.chatStart3))posts.splice(story.chatStart3,posts.length,...discussion());
  function notice(title,body,destination){
   app=destination;remaining=6;
   alert.replaceChildren();
@@ -22726,12 +22971,16 @@ function createClassPhone(story,advance){
   notice('WhatsApp · Без куратора','Кира добавила вас в группу.','whatsapp');
  }
  function renderPost(i){
+  if(i===story.chatStart3){
+   const day=document.createElement('div');day.className='groupEvent';day.textContent='3 сентября';
+   chat.append(day);
+  }
   const [name,id,body]=posts[i];
   const row=document.createElement('div');row.className='groupRow';
   const cat=id.startsWith('cat');
   story.postTimes??=[];
   const {hour,minute}=gameTime.get();
-  story.postTimes[i]??=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+  story.postTimes[i]??=i<story.chatStart3?'Вчера':String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
   const photo=id?'<img alt="" src="assets/story/day-two/'+id+(cat?'.jpg':'.webp')+'">':name[0];
   row.innerHTML='<span class="groupPhoto" style="background:hsl('+(i*83%360)+' 43% 34%)">'+photo+
    (cat?'<strong>'+(id==='cat1'?'ЧЕГО':'ОЙ')+'</strong>':'')+'</span><p><b>'+name+'</b>'+body+'<time>'+story.postTimes[i]+'</time></p>';
@@ -22753,17 +23002,25 @@ function createClassPhone(story,advance){
   alert.hidden=remaining<=0||gamePhone.opened||inventoryUI.opened||document.documentElement.classList.contains('storyScene');
   if(story.messages>=posts.length)return;
   const watching=gamePhone.opened&&gamePhone.app==='whatsapp'&&chat?.isConnected;
-  if(!watching&&story.messages>=3)return;
+  const tonight=Number.isInteger(story.chatStart3);
+  if(!tonight&&!watching&&story.messages>=3)return;
   delay-=dt;
   if(delay>0)return;
   const i=story.messages++;
-  delay=watching?2.05+(i%3)*.42:8;
+  delay=tonight?1.68+(i%3)*.32:watching?2.05+(i%3)*.42:8;
+  if(tonight){
+   const {hour,minute}=gameTime.get();
+   story.postTimes??=[];
+   story.postTimes[i]=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+  }
   if(watching){
    const content=chat.parentElement,follow=content.scrollHeight-content.clientHeight-content.scrollTop<45;
    renderPost(i);
    if(follow)content.scrollTop=content.scrollHeight;
-   if(i>=3&&!story.discussed){story.discussed=true;advance();}
-  }else notice('WhatsApp · Без куратора',posts[i][0]+'. '+posts[i][2],'whatsapp');
+   if(!tonight&&i>=3&&!story.discussed){story.discussed=true;advance();}
+  }else if(!tonight||(i-story.chatStart3)%5===0)notice('WhatsApp · Без куратора',posts[i][0]+'. '+posts[i][2],'whatsapp');
+  if(tonight&&story.messages===posts.length&&story.openedChat3)advance();
+  if(tonight&&(story.messages===posts.length||(i-story.chatStart3)%4===0))playerNeeds.save();
  }
  function diary(slot,tab){
   slot.className='electronicDiary';
@@ -22778,14 +23035,18 @@ function createClassPhone(story,advance){
    }).join('');
    slot.innerHTML='<b>1–5 сентября · Короткие пары</b>'+render(true)+'<details><summary>8–12 сентября</summary>'+render(false)+'</details>';
   }else if(tab==='tasks'){
-   slot.innerHTML=story.mathDone?'<h4>Математика</h4><section>Повторить определение логарифма. <small>Любовь · к следующей паре</small></section>':'Заданий пока нет.';
+   const tasks=[];
+   if(story.mathDone)tasks.push('<h4>Математика</h4><section>Повторить определение логарифма. <small>Любовь · к следующей паре</small></section>');
+   if(story.algorithmsHomework)tasks.push('<h4>Информатика</h4><section>Изучить алгоритмы и три их основных типа. <small>Екатерина · 3 сентября</small></section>');
+   if(story.englishHomework)tasks.push('<h4>Английский язык</h4><section>Повторить Zero, First и Second Conditional. На следующей паре — устный опрос. <small>Полина · 3 сентября</small></section>');
+   slot.innerHTML=tasks.join('')||'Заданий пока нет.';
   }else if(story.gradesPosted&&Number.isInteger(story.score)){
    const score=story.score;
    slot.innerHTML='<h4>2 сентября · Информатика</h4><section class="result">Входная работа<strong>'+score+' / 100</strong>Оценка «'+schoolGrade(score)+'»<small>Верно '+story.correct+' из 25 · Екатерина</small></section><section>Каждый верный ответ даёт 4 балла.<small>0–50 · 2 &nbsp; 51–69 · 3<br>70–89 · 4 &nbsp; 90–100 · 5</small></section>';
    story.sawGrade=true;advance();
   }else slot.textContent='Оценок пока нет.';
  }
- return {tick,invite,whatsapp,diary,reset(){alert.remove();chat=null;}};
+ return {tick,invite,evening,whatsapp,diary,get caughtUp(){return story.messages>=posts.length;},reset(){alert.remove();chat=null;}};
 }
 function createTuesdayClass(actors,scene,story,clock,ring){
  const {sequence,wait}=scene,voice=secondVoice;
@@ -22800,6 +23061,7 @@ function createTuesdayClass(actors,scene,story,clock,ring){
  function room(){
   if(props?.world===activeWorld)return props;
   const group=new THREE.Group();group.name='tuesday-class';activeWorld.scene.add(group);
+  group.scale.x=activeWorld.scene.scale.x;
   const laptop=new THREE.Group();group.add(laptop);
   laptop.position.set(22.50,.775,-8.945);laptop.rotation.y=-2.01;
   function block(parent,x,y,z,w,h,d,color,rx=0){
@@ -22829,8 +23091,7 @@ function createTuesdayClass(actors,scene,story,clock,ring){
   const {group,laptop,sheets}=room();group.visible=true;laptop.visible=computing;
   sheets.forEach((p,i)=>p.visible=i<papers);
  }
- function teacher(math,t,sit=1,speaking=true,lookAtDoor=false){
-  const model=math?activeWorld.lyubov110.model:activeWorld.visitor110.model;
+ function teacher(math,t,sit=1,speaking=true,lookAtDoor=false,model=math?activeWorld.lyubov110.model:activeWorld.visitor110.model){
   const {root}=model;
   root.visible=true;
   const x=chair[0],z=mix(-8.93,chair[1],sit);
@@ -22868,8 +23129,7 @@ function createTuesdayClass(actors,scene,story,clock,ring){
    focus(model,[18.9,1.4,-6.89]);
   });
  }
- function exit(math){
-  const model=math?activeWorld.lyubov110.model:activeWorld.visitor110.model;
+ function exit(math,model=math?activeWorld.lyubov110.model:activeWorld.visitor110.model){
   return wait(math?6.9:4.8,(t,s)=>{
    door().setOpen(true,true);actors.walk(model,(math?route:route.slice(0,4)).slice().reverse(),t,s,[25,-3.1]);
    focus(model,[19.12,1.53,-6.55]);if(t===1)model.root.visible=false;
@@ -23053,7 +23313,7 @@ function createTuesdayClass(actors,scene,story,clock,ring){
  function reset(){if(!props)return;
   props.group.parent?.remove(props.group);
   props.group.traverse(n=>{n.geometry?.dispose();n.material?.dispose();});props=null;}
- return {math,computing,collect,testDesk,corridor,animateClass,reset};
+  return {math,computing,collect,testDesk,corridor,animateClass,reset,showDesk,teacher,exit};
 }
 // Coordinates are in the original outdoor pitch, inside the fence and clear of the goals.
 function createClassRun(story,actors,scene,go,clock){
@@ -23564,6 +23824,2023 @@ function createSecondDay(story,layer,scene,actors,guide,interact,go,in108,distan
   reset(){test.close();layer.querySelector('#computingPaper')?.remove();phone.reset();room.reset();sport.reset();bell?.pause();}
  };
 }
+const thirdDream = [
+  ['Опять тот же сон…', 'Надо попросить прощения у Тани.'],
+  ['Хотя…', 'За что извиняться?\nЯ ведь ничего не сделал.'],
+  ['', 'А вообще это просто сон.'],
+  ['', 'Наверное.'],
+  ['', 'Я никому ничего не обязан.'],
+  ['', 'Если захочу, найду Таню.'],
+  ['', 'И жёстко еб…'],
+  ['', 'Е…']
+];
+
+const dayThreeLines = {
+  1: ['Мама', 1.31, 'Егор…'],
+  2: ['Мама', 3.55, 'Почему твой будильник будит не тебя, а невинную меня?'],
+  3: ['Мама', 10.03, [
+    [0, 'Ну же, вставай!'],
+    [1.35, 'От тебя воняет, как от атомной радиостанции,'],
+    [3.92, 'которая взорвалась в Канаде 12 декабря 1952-го!'],
+    [8.47, 'Иди помойся.']
+  ]],
+  4: ['Екатерина', 5.56, [[0, 'Так… Это кто у нас опоздал?'], [3.15, 'Ну-ка, имя и фамилия.']]],
+  5: ['Екатерина', 3.63, 'Позорище… Не позорься.'],
+  6: ['Екатерина', 6.11, [[0, 'В таблице такого студента нет.'], [2.98, 'Я пока разберусь, а ты иди на своё место.']]],
+  7: ['Екатерина', 1.65, 'Все встали!'],
+  8: ['Екатерина', 9.40, [
+    [0, 'Приветствуем стоя.'],
+    [2.10, 'Неужели вас об этом ещё не оповестили?'],
+    [5.18, 'Об этом говорят ещё с первого класса, а вас всё учить.']
+  ]],
+  9: ['Екатерина', 7.47, [
+    [0, 'Так, здравствуйте и сели обратно.'],
+    [3.34, 'Сейчас проверю вас по списку, пока сидите и ожидайте.']
+  ]],
+  10: ['Богдан', 2.51, 'Здарова, брат, как ты вообще?'],
+  11: ['Егор', 2.38, 'Хорошо, сам как?'],
+  12: ['Богдан', 9.40, [
+    [0, 'Да не хорошо.'],
+    [2.22, 'Мама отругала за то, что оценки не получил за два дня.'],
+    [5.90, 'Пары проходят вдвое меньше, шансов нет.']
+  ]],
+  13: ['Егор', 7.39, [
+    [0, 'Я тебе помогу с оценками.'],
+    [2.02, 'Информатика — это как раз твоё любимое.'],
+    [4.84, 'Хотя бы здесь ты должен получить оценку.']
+  ]],
+  14: ['Егор', 3.00, 'Давай не мешай мне, каждый сам за себя.'],
+  15: ['Екатерина', 4.91, 'Итак, сегодняшняя тема — «Алгоритмы».'],
+  16: ['Екатерина', 16.04, [
+    [0, 'Алгоритм — это точная последовательность действий,'],
+    [3.68, 'которая приводит к решению конкретной задачи за конечное число шагов.'],
+    [8.13, 'Проще говоря, это пошаговый план или рецепт,'],
+    [11.38, 'понятный исполнителю — человеку, программе или устройству.']
+  ]],
+  17: ['Екатерина', 34.69, [
+    [0, 'По структуре построения алгоритмы делятся на три основных типа.'],
+    [4.01, 'Первый вид — линейные алгоритмы,'],
+    [6.69, 'в которых все действия выполняются строго одно за другим,'],
+    [9.89, 'без проверок условий и повторений.'],
+    [12.28, 'Второй вид — ветвящиеся алгоритмы,'],
+    [15.06, 'где ход выполнения зависит от конкретного условия.'],
+    [18, 'Например, если на улице идёт дождь, мы берём зонт,'],
+    [21.18, 'а иначе надеваем кепку.'],
+    [23.47, 'Третий вид — циклические алгоритмы,'],
+    [26.16, 'в которых одни и те же действия повторяются много раз подряд'],
+    [29.98, 'до тех пор, пока выполняется или, наоборот, не нарушится заданное условие.']
+  ]],
+  18: ['Айнура', 4.05, 'Извините, дайте кое-что передам своему классу.'],
+  19: ['Айнура', 16.20, [
+    [0, 'Так, класс. У нас уже третий день, а мне бы не помешал помощник.'],
+    [5.14, 'Нам надо выбрать старосту.'],
+    [8.12, 'Я про вас ничего не знаю, поэтому выбор за вами.'],
+    [11.15, 'Завтра уже объявим старосту.'],
+    [13.43, 'Старостой будет тот, за кого больше голосов.']
+  ]],
+  20: ['Айнура', .84, 'Спасибо.'],
+  21: ['Екатерина', 5.80, [
+    [0, 'Ну ладно, как всегда у нас дефицит во времени.'],
+    [3.83, 'Дома изучите алгоритмы.']
+  ]]
+};
+
+function thirdVoice(number, animate) {
+  return {
+    id: 'third-' + number,
+    file: 'assets/story/day-three/' + String(number).padStart(2, '0') + '.mp3',
+    dialogue: dayThreeLines[number],
+    animate
+  };
+}
+// Room 108 faces east. Use the same wall panel and power point as the room builder.
+function createAlgorithmsBoard(world) {
+  const group = new THREE.Group();
+  group.name = 'algorithms-board';
+  // The school scene mirrors its local plan. All prop positions below are in world space.
+  group.scale.x = world.scene.scale.x;
+  world.scene.add(group);
+  const anchor = world.student108.root.parent;
+  const centre = anchor.localToWorld(new THREE.Vector3(9.442, 1.721, 15.195));
+  const socket = anchor.localToWorld(new THREE.Vector3(9.452, .4, 15.24));
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 604;
+  const pen = canvas.getContext('2d');
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.803, .85),
+    new THREE.MeshBasicMaterial({map: texture, toneMapped: false}));
+  screen.name = 'algorithms-screen';
+  screen.position.copy(centre);
+  screen.rotation.y = -Math.PI / 2;
+  screen.visible = false;
+  group.add(screen);
+
+  function block(w, h, d, color) {
+    const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({color}));
+    group.add(part);
+    return part;
+  }
+  const plug = block(.074, .065, .062, 0x303846);
+  const cable = block(.012, .83, .012, 0x252e37);
+  const led = block(.009, .012, .035, 0x42c493);
+  led.position.set(centre.x, 1.276, centre.z + .79);
+  led.material.emissive.setHex(0x15865c);
+  led.visible = false;
+  const jack = new THREE.Vector3(socket.x, 1.27, socket.z);
+  function connect(amount) {
+    plug.position.copy(socket);
+    plug.position.x -= .031 + .17 * (1 - amount);
+    plug.position.y += .033 * (1 - amount);
+    cable.position.copy(plug.position).lerp(jack, .5);
+    cable.rotation.z = -Math.atan2(jack.x-plug.position.x, jack.y-plug.position.y);
+    cable.scale.y = jack.distanceTo(plug.position) / .83;
+    return plug.position;
+  }
+  connect(0);
+  function pixel(x,y) {
+    return new THREE.Vector3(centre.x, centre.y + (.5-y/604)*.85, centre.z + (x/1280-.5)*1.803);
+  }
+  function box(x,y,w,h,fill,r=0) {
+    pen.fillStyle=fill;
+    pen.beginPath();
+    if (r && pen.roundRect) pen.roundRect(x,y,w,h,r);
+    else pen.rect(x,y,w,h);
+    pen.fill();
+  }
+  function text(value,x,y,size,color='#183a54',font='600',align='left') {
+    pen.fillStyle=color;
+    pen.textAlign=align;
+    pen.font=font+' '+size+'px "Segoe UI", Arial, sans-serif';
+    pen.fillText(value,x,y);
+  }
+  function path(points,color,width=5) {
+    pen.beginPath();
+    points.forEach(([x,y],i)=>i ? pen.lineTo(x,y) : pen.moveTo(x,y));
+    pen.strokeStyle=color;
+    pen.lineJoin=pen.lineCap='round';
+    pen.lineWidth=width;
+    pen.stroke();
+  }
+  function desktop() {
+    screen.visible=led.visible=true;
+    const bg=pen.createLinearGradient(0,0,1280,604);
+    bg.addColorStop(0,'#102545');
+    bg.addColorStop(1,'#217c93');
+    box(0,0,1280,604,bg);
+    text('Среда, 3 сентября',640,144,38,'#d9f6fe','400','center');
+    ['Файлы','Доска','Браузер'].forEach((name,i)=>{
+      const x=404+i*236;
+      box(x-64,240,128,128,['#f5bb62','#f5fffb','#3e81d9'][i],30);
+      if (i===0) {
+        box(x-40,280,38,20,'#a86329',5);
+        box(x-40,290,80,48,'#ffefbc',7);
+      } else if (i===1) {
+        path([[x-42,325],[x-19,284],[x-13,314],[x+21,283],[x+9,321],[x+40,306]],'#197e7b',9);
+      } else {
+        pen.beginPath();pen.arc(x,304,37,0,Math.PI*2);pen.strokeStyle='white';pen.lineWidth=5;pen.stroke();
+        path([[x-34,304],[x+34,304]],'white');
+        path([[x,267],[x-15,304],[x,341],[x+15,304],[x,267]],'white',4);
+      }
+      text(name,x,427,36,'#ffffff','600','center');
+    });
+    box(536,564,208,8,'#accdda',4);
+    texture.needsUpdate=true;
+  }
+  // Draw ink from left to right. Each cue has its own writing interval in the recording.
+  const rows=[
+    [0,1.6,74,139,372,'03.09.2025',49],
+    [1.7,4.5,528,144,545,'Алгоритмы',65],
+    [5,8.8,74,228,1084,'Алгоритм — точная последовательность действий,',43],
+    [8.8,13,74,287,1100,'которая за конечное число шагов решает задачу.',43],
+    [13.5,18.2,74,355,922,'Исполнитель: человек, программа или устройство.',37]
+  ];
+  const types=[
+    [25, 'Линейный', 'Шаг за шагом', '#1661b0'],
+    [33.3, 'Ветвящийся', 'Дождь? Зонт или кепка', '#087659'],
+    [44.45, 'Циклический', 'Повтор по условию', '#954617']
+  ];
+  function diagram(i,x,ink) {
+    const arrow=(a,b)=>path([[a,490],[b,490],[b-10,481],[b,490],[b-10,499]],ink,4);
+    if(i===0){
+      for(let j=-1;j<=1;j++){
+        box(x+j*92-21,470,42,40,ink,7);
+        text(String(j+2),x+j*92,499,26,'white','600','center');
+      }
+      arrow(x-65,x-30);arrow(x+27,x+62);
+    } else if(i===1) {
+      path([[x-36,490],[x,461],[x+36,490],[x,519],[x-36,490]],ink,4);
+      text('?',x,501,30,ink,'700','center');
+      path([[x-36,490],[x-97,490]],ink,4);
+      path([[x+36,490],[x+97,490]],ink,4);
+      text('да',x-126,499,26,ink,'600','center');
+      text('нет',x+132,499,26,ink,'600','center');
+    } else {
+      box(x-33,473,66,34,ink,6);
+      path([[x+39,490],[x+84,490],[x+84,462],[x-84,462],[x-84,490],[x-44,490],[x-54,481],[x-44,490],[x-54,499]],ink,4);
+    }
+  }
+  let lastFrame=-1,tip=null;
+  function write(time) {
+    // Avoid uploading a full texture on every display refresh.
+    const frame=Math.floor(time*16);
+    if (lastFrame===frame) return tip;
+    lastFrame=frame;
+    screen.visible=led.visible=true;
+    box(0,0,1280,604,'#fcfbf6');
+    for(let x=20;x<1280;x+=32)for(let y=76;y<604;y+=32)box(x,y,2,2,'#d4e0e2');
+    box(0,0,1280,57,'#16364c');
+    text('Доска',34,39,29,'white');
+    text('Перо',930,37,24,'#d6e4ee');
+    ['#87baff','#5dd4a4','#f9b871'].forEach((color,i)=>box(1015+45*i,15,27,27,color,14));
+    text('1 / 1',1190,37,23,'white');
+    tip=null;
+    for (const [a,b,x,y,width,value,size] of rows) {
+      if(time<a)continue;
+      const f=Math.min(1,(time-a)/(b-a));
+      const edge=width*f;
+      pen.save();pen.beginPath();pen.rect(x-4,y-size-8,edge+5,size+24);pen.clip();
+      pen.font='italic 600 '+size+'px "Segoe UI", Arial, sans-serif';
+      pen.fillStyle=y<200?'#175998':'#203c51';
+      pen.textAlign='left';
+      pen.fillText(value,x,y,width);
+      pen.restore();
+      if(f<1)tip=pixel(x+edge,y-size*.35+Math.sin(time*33)*9);
+    }
+    if(time>4.5)path([[528,158],[867,161],[924,157]],'#e39a42',5);
+    types.forEach(([start,title,example,ink],i)=>{
+      if(time<start)return;
+      const x=234+406*i, f=Math.min(1,(time-start)/4.7);
+      pen.save();pen.beginPath();pen.rect(x-198,384,396*f,216);pen.clip();
+      box(x-193,389,386,191,['#e3effc','#ddf3e9','#fcebd9'][i],18);
+      text(title,x,440,38,ink,'700','center');
+      diagram(i,x,ink);
+      text(example,x,556,30,ink,'600','center');
+      pen.restore();
+      if(f<1)tip=pixel(x-188+376*f,431+Math.sin(time*25)*8);
+    });
+    if(tip && time<55)box((tip.z-centre.z)/1.803*1280+634,(centre.y-tip.y)/.85*604+296,12,12,'#347bb9',6);
+    texture.needsUpdate=true;
+    return tip;
+  }
+  function dispose(){
+    world.scene.remove(group);
+    group.traverse(part=>{part.geometry?.dispose();part.material?.dispose();});
+    texture.dispose();
+  }
+  const notes=createEnglishNotes({pen,box,text,path,pixel});
+  function english(cue,seconds=0) {
+    const frame=cue+':'+Math.floor(seconds*16);
+    if(lastFrame===frame)return tip;
+    lastFrame=frame;
+    screen.visible=led.visible=true;
+    tip=notes(cue,seconds);
+    texture.needsUpdate=true;
+    return tip;
+  }
+  return {centre,socket,connect,desktop,write,english,dispose,app:pixel(640,304)};
+}
+// The cue for the question precedes the second phrase in the recording by 1.2 s.
+const englishStopAt=1.02, englishStopWindow=2;
+const englishLines={
+  1:['Полина',9.665,[
+    [0,'Всем доброго дня. Меня зовут Полина.'],
+    [3.04,'А про вас у меня узнать будет времени ещё куча.'],
+    [6.3,'Сейчас заполню список, пока ожидайте.']]],
+  2:['Богдан',5.721,[[0,'Слышь… Капец она красивая.'],[3.31,'Словно студентка, но из сайта.']]],
+  3:['Егор',2.978,'А у нас девочки тоже огонь.'],
+  4:['Полина',2.116,'А кто такой Богдан?'],
+  5:['Богдан',2.508,[[0,'Это я, Богдан!'],[1.55,"I’m here."]]],
+  6:['Егор',6.975,[[0,'Чувак, ей настолько на тебя плевать…'],[4.08,'Извини меня, конечно.']]],
+  7:['Богдан',7.628,[[0,'В смысле плевать?'],[2.4,'Никто на английском до меня не говорил.'],[5.66,'Да она без ума от меня!']]],
+  8:['Полина',4.519,'Итак, ваши имена увидела, лица буду постепенно запоминать.'],
+  9:['Полина',15.569,[
+    [0,'Сегодняшняя тема у нас — Conditionals,'],
+    [2.35,'или, по-простому, условные предложения.'],
+    [5.12,'Сразу предупреждаю, тема мегаважная.'],
+    [7.56,'Она будет на каждом тесте и на экзамене.'],
+    [10.35,'Но на самом деле она элементарная,'],
+    [12.87,'если понять одну простую логику.']]],
+  10:['Полина',10.789,[
+    [0,'Что такое вообще условие?'],[2.06,'Это когда мы говорим «если случится А, то произойдёт Б».'],
+    [5.84,'В английском языке за слово «если» отвечает малыш if.']]],
+  11:['Полина',13.166,[
+    [0,'Всего в природе существует четыре основных типа —'],
+    [3.04,'от нулевого до третьего.'],
+    [5.08,'Сегодня разберём самые ходовые —'],
+    [7.68,'Zero, First и Second, чтобы у вас в голове каши не было.']]],
+  12:['Полина',10.423,[
+    [0,'Первое — это Zero Conditional. Железный факт.'],
+    [3.23,'Это то, что работает всегда, как законы физики или природы.'],
+    [8.04,'Никаких «авось».']]],
+  13:['Полина',19.252,[
+    [0,'Формула — If + Present Simple, Present Simple.'],
+    [4.2,'Пример на доске.'],[5.56,'If you heat ice, it melts.'],
+    [8.14,'Запомнили?'],[9.44,'Лёд не подумает «ну ладно, сегодня не растаю».'],
+    [12.93,'Он растает всегда.'],[15.1,'Поэтому в обеих частях — простое настоящее время.']]],
+  14:['Полина',13.244,[
+    [0,'Второе — это First Conditional. Первый тип.'],[3.01,'Реальное будущее.'],
+    [5,'Это когда ситуация вполне реальная и относится к будущему.'],
+    [9.32,'Ты что-то сделаешь — получишь результат.']]],
+  15:['Полина',10.371,[
+    [0,'Формула — If + Present Simple, will + V1.'],
+    [5.88,'Пример.'],[6.91,'If it rains tomorrow, I will stay at home.']]],
+  16:['Полина',16.823,[
+    [0,'А вот здесь внимание!'],
+    [2.15,'Любимая ловушка всех учителей и составителей тестов!'],
+    [6.31,'По-русски мы говорим «если завтра пойдёт дождь».'],
+    [10.73,'И вы так и норовите написать…'],[14.2,'If it will rain.']]],
+  17:['Полина',12.696,[
+    [0,'Так делать нельзя!'],[1.95,'Запомните железное правило.'],
+    [4.47,'После IF слово WILL не живёт!'],
+    [8.43,'Выгоняем его во вторую часть предложения.']]],
+  18:['Полина',12.513,[
+    [0,'И третье у нас — это Second Conditional.'],[2.88,'Мечты и фантазии.'],
+    [4.71,'Это когда мы мечтаем о чём-то маловероятном'],
+    [7.22,'или нереальном прямо сейчас.'],[9.67,'Эх, вот если бы…']]],
+  19:['Полина',10.893,[
+    [0,'Формула — If + Past Simple, would + V1.'],
+    [5.88,'Пример.'],[6.94,'If I won a million dollars, I would buy a car.']]],
+  20:['Полина',11.755,[
+    [0,'Тут тоже есть нюанс.'],[1.56,'Прошедшее время won мы ставим не потому, что это было вчера,'],
+    [6.24,'а чтобы показать, что это нереально.'],[9.07,'Это просто воображение.']]],
+  21:['Полина',6.896,[
+    [0,'А вместо will приходит его более вежливый'],[3.27,'и мечтательный брат would.']]],
+  22:['Полина',11.546,[
+    [0,'Так, быстрая проверка!'],[2.04,'Кто слушал, а кто в окно смотрел?'],
+    [4.69,'Если я скажу «если я буду хорошо учиться, я сдам экзамен» —'],
+    [9.48,'это какой тип?']]],
+  23:['Богдан',1.306,'First Conditional.'],
+  24:['Полина',4.65,'Правильно, First Conditional, потому что это вполне реально.'],
+  25:['Полина',1.515,'Вопросы есть?'],
+  26:['Богдан',3.788,[[0,'У меня есть.'],[englishStopAt,'А у вас есть парень?']]],
+  27:['Егор',4.389,[[0,'Ты что, с ума сошёл?'],[2.2,'Это не здравая мысль.']]],
+  28:['Полина',8.647,[
+    [0,'Вот так… Комедия наблюдений.'],[3.59,'Ладно, подучите сегодняшнюю тему.'],
+    [6.15,'В следующий раз опрошу каждого.']]],
+  29:['Полина',5.042,[
+    [0,'Ладно, подучите сегодняшнюю тему.'],[2.61,'В следующий раз опрошу каждого.']]]
+};
+function englishVoice(number,animate){
+  return {id:'english-'+number,file:'assets/story/english/'+String(number).padStart(2,'0')+'.mp3',
+    dialogue:englishLines[number],animate};
+}
+// Reuse the live panel from the first lesson. Cue 11.5 is the pause for ruling the columns.
+function createEnglishNotes({pen,box,text,path,pixel}){
+  const columns=[
+    {cue:12,name:'Zero',label:'Железный факт',ink:'#126b5e',tint:'#d7f1e7',
+      rows:['If + Present Simple,','Present Simple','If you heat ice,','it melts.']},
+    {cue:14,name:'First',label:'Реальное будущее',ink:'#1856a5',tint:'#dfecff',
+      rows:['If + Present Simple,','will + V1','If it rains tomorrow,','I will stay at home.']},
+    {cue:18,name:'Second',label:'Мечты и фантазии',ink:'#854618',tint:'#ffead1',
+      rows:['If + Past Simple,','would + V1','If I won a million dollars,','I would buy a car.']}
+  ];
+  return (cue,s)=>{
+    let tip=null;
+    const progress=(id,a,b)=>cue>id?1:cue<id?0:THREE.MathUtils.clamp((s-a)/(b-a),0,1);
+    const ink=(value,x,y,width,size,color,f,style='italic 600')=>{
+      if(f===0)return;
+      pen.save();
+      pen.beginPath();pen.rect(x-3,y-size-7,width*f+7,size+22);pen.clip();
+      pen.font=style+' '+size+'px "Segoe UI", Arial, sans-serif';
+      pen.textAlign='left';pen.fillStyle=color;pen.fillText(value,x,y,width);
+      pen.restore();
+      if(f<1)tip=pixel(x+width*f,y-size*.35+7*Math.sin(31*s));
+    };
+    box(0,0,1280,604,'#fffcf6');
+    for(let x=16;x<1280;x+=32)for(let y=82;y<604;y+=32)box(x,y,2,2,'#cedcde');
+    box(0,0,1280,55,'#16364c');
+    text('Доска',36,37,28,'white');
+    text('03.09.2025',1045,37,26,'#d3e4ed');
+    text('2 / 2',1190,37,22,'#ffdda2');
+    ink('Conditionals',36,131,375,62,'#183e56',progress(9,3,7));
+    ink('if   =   если',826,126,285,44,'#17665c',progress(10,6,10));
+    if(cue<11.5){
+      ink('Если случится А,',145,297,510,55,'#17599b',progress(10,2.2,4.1));
+      ink('произойдёт Б.',692,297,449,55,'#186959',progress(10,4.1,5.9));
+      if(cue===11){
+        ['Zero','First','Second'].forEach((name,i)=>{
+          const x=274+i*360;
+          if(s>=7.5+i*.76){
+            box(x-136,372,272,93,columns[i].tint,18);
+            text(name,x,435,49,columns[i].ink,'700','center');
+          }
+        });
+      }
+      return tip;
+    }
+    path([[32,159],[1248,159]],'#a5b9c1',3);
+    for(let i=0;i<2;i++){
+      const f=progress(11.5,i*1.38,i*1.38+1.05);
+      if(f===0)continue;
+      const x=433+414*i,y=174+398*f;
+      path([[x,174],[x+1,y]],'#7397a1',4);
+      if(f<1)tip=pixel(x,y);
+    }
+    for(const [i,col] of columns.entries()){
+      const x=39+414*i;
+      if(cue<col.cue)continue;
+      const f=progress(col.cue,0,2.7);
+      box(x-3,183,372*f,77,col.tint,12);
+      ink(col.name+' Conditional',x+10,235,343,39,col.ink,f,'700');
+      ink(col.label,x+9,302,345,32,col.ink,progress(col.cue,2.9,5.55),'600');
+      const formula=col.cue+1;
+      if(cue<formula)continue;
+      const times=i===0?[[0,2.45],[2.45,3.9],[4.7,6.4],[6.4,7.89]]:[[0,3.27],[3.3,5.64],[6,8.35],[8.4,10.24]];
+      col.rows.forEach((row,j)=>{
+        const y=[369,415,498,544][j];
+        ink(row,x+8,y,353,j<2?36:34,j<2?'#182e40':col.ink,progress(formula,...times[j]),j<2?'600':'italic 600');
+      });
+      if((cue===13&&s>14&&i===0)||(cue===24&&s>.6&&i===1)){
+        path([[x+7,565],[x+351,562]],col.ink,6);
+      }
+      if(i===2&&(cue===20||cue===21)){
+        const left=x+(cue===20?70:29),y=cue===20?508:554;
+        path([[left,y],[left+70,y]],'#dc7e17',6);
+      }
+    }
+    if(cue===16&&s>=13.7||cue===17){
+      box(863,183,380,378,'#fff1e8',16);
+      text('If it will rain',1053,274,47,'#9f3227','600','center');
+      const strike=progress(17,0,.68);
+      if(strike)path([[1006,252],[1006+88*strike,265]],'#d6372d',8);
+      if(cue===17&&s>=3.8){
+        text('If it rains,',1053,385,48,'#126b5e','700','center');
+        if(s>=8.25){
+          text('I will stay at home.',1053,452,38,'#126b5e','600','center');
+          path([[927,465],[982,465]],'#126b5e',5);
+        }
+      }
+    }
+    return tip;
+  };
+}
+// Seated reach across the desk. Feet stay under Egor's chair while the shoulders turn.
+function coverBogdan(actors,model,s,reach){
+  const pose=actors.avatarPose,head=model.names.head;
+  const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const release=characterEase((s-2.18)/.73);
+  const nod=characterEase((s-2.55)/.37)*(1-characterEase((s-2.93)/.56));
+  pose.externalView=true;
+  pose.yaw=Math.PI/2-.31*reach;
+  pose.torsoTurn=-1.02*reach;
+  pose.lean=.05+.16*reach;
+  pose.leanSide=.111*reach;
+  pose.look=-.75+.56*reach-.37*release;
+  pose.headPitch=.02+.031*reach+.08*nod;
+  const up=vec(0,1,0),inverseYaw=new THREE.Quaternion().setFromAxisAngle(up,-pose.yaw);
+  const normal=vec(0,0,1).transformDirection(head.matrixWorld);
+  const along=normal.clone().cross(up).normalize();
+  const target=head.localToWorld(vec(0,.023,.145)).addScaledVector(along,-.09);
+  const relative=target.sub(pose.position);
+  // Lift clear of the desktop before approaching the cheek. Pull forwards before returning.
+  const rest=vec(.13,.979,-.13);
+  const wrist=rest.lerp(relative,reach);
+  wrist.x+=.149*Math.sin(reach*Math.PI)+.021*Math.sin(Math.PI*reach**4);
+  wrist.y+=.101*Math.sin(reach*Math.PI);
+  wrist.applyQuaternion(inverseYaw);
+  const fwd=vec(.83,-.11,.44).lerp(along,reach).normalize().applyQuaternion(inverseYaw);
+  const dorsal=vec(.12,.98,-.12).lerp(normal,reach).normalize().applyQuaternion(inverseYaw);
+  const frame=playerGripFrame(1);
+  const rotation=aimPalm(frame,fwd,dorsal);
+  pose.handProfile='palm';
+  pose.hands=[{x:-.11,y:.642,z:.15,flex:.04},null];
+  pose.grips=[null,{profile:'palm',axis:fwd.cross(dorsal),normal:dorsal,orientation:rotation,
+    center:wrist.add(frame.center.applyQuaternion(rotation)),
+    pole:vec(.41,-1.42,-1.5).lerp(vec(.42,-1,-.20),reach)}];
+  const push=characterEase(s/2.36);
+  C.position.set(17.443-.078*push,1.264,-7.638-.04*push);
+  actors.lookAt(16.73,1.152,-7.643-.012*push);
+}
+function createEnglishLesson({story,go,actors,scene,layer,equipment,board,students,advance,ring,recess,finished}){
+  const {wait,sequence}=scene;
+  const voice=englishVoice;
+  const {lerp,clamp}=THREE.MathUtils;
+  const ease=characterEase;
+  const world=activeWorld, polina=world.polina110.model, bogdan=world.bogdan108;
+  const front=[22.33,-6.71],focus=[16.69,-7.65],desk=[23.01,-8.93];
+  const aisle=[[23.76,-3.16],[21.61,-3.16],[21.61,-5.34],front];
+  const {x,z}=board.centre;
+  const boardSide=[x-.65,z+1.1];
+  const door=world.interactiveClassroomDoors.find(d=>d.number==='108');
+  const pen=new THREE.Group();
+  pen.name='polina-marker';
+  polina.names.handR.add(pen);
+  for(const [radius,height,offset,color] of [[.009,.146,0,0xf9e2ae],[.010,.043,.073,0x1a4164],[.006,.023,-.083,0x203341]]){
+    const part=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,height,10),
+      new THREE.MeshStandardMaterial({color}));
+    part.position.y=offset;
+    pen.add(part);
+  }
+  pen.position.set(.072,-.006,.006);
+  pen.rotation.z=-.22;
+  pen.visible=false;
+
+  const stop=document.createElement('button');
+  stop.className='stopBogdan';
+  stop.type='button';
+  stop.hidden=true;
+  stop.setAttribute('aria-label','Остановить Богдана');
+  stop.innerHTML='<kbd>Пробел</kbd>Остановить Богдана<span aria-hidden="true"></span>';
+  const counter=stop.querySelector('span');
+  stop.onpointerdown=e=>{if(e.button===0){e.preventDefault();scene.interrupt();}};
+  stop.onclick=scene.interrupt;
+  layer.append(stop);
+  function hideStop(){
+    stop.hidden=true;
+    layer.classList.remove('stopping');
+  }
+  function dispose(){
+    hideStop();
+    stop.remove();
+    pen.parent?.remove(pen);
+    for(const mesh of pen.children){mesh.geometry.dispose();mesh.material.dispose();}
+  }
+
+  function shot(model,from,offset=0){
+    C.position.set(...from);
+    const head=model.names.head.getWorldPosition(new THREE.Vector3());
+    actors.lookAt(head.x,head.y+.045+offset,head.z);
+  }
+  function laptop(s,sit=1,talking=false){
+    equipment.teacher(false,s,sit,talking,talking,polina);
+  }
+  function address(s,gesture=false){
+    actors.face(polina,...front,...focus,s,0,0,0,!gesture);
+    if(gesture){
+      const wag=Math.sin(6*s);
+      polina.pose({classroom:true,time:s,look:.14*Math.sin(s),lean:.04,headPitch:.045*Math.sin(4*s),
+        handTargets:[null,{x:.22+.09*wag,y:1.43+.06*Math.cos(5*s),z:.31+.056*Math.sin(s*3),flex:.24}]});
+    }
+  }
+  function talk(t,s){
+    address(s);
+    shot(polina,[20.72+.06*Math.sin(s*.44),1.44,-6.21],-.11);
+  }
+  function toClass(s){
+    actors.face(polina,...boardSide,...focus,s,0,0,0,true);
+    shot(polina,[20.88,1.5,-7.52+.06*Math.sin(s*.5)],-.09);
+  }
+  function display(column){
+    const detail=Number.isInteger(column);
+    const offset=detail?(column-1)*.345:0;
+    const distance=Math.max(detail?.82:.99,(detail?.94:1.53)/C.aspect);
+    C.position.set(x-distance,detail?1.676:1.77,z+offset);
+    actors.lookAt(x,detail?1.56:1.604,z+offset);
+    polina.root.visible=false;
+  }
+  function atBoard(cue,s,close=false,column){
+    const target=board.english(cue,s);
+    if(target){
+      const side=target.z-z;
+      const handZ=clamp(side+.25,-.68,.96);
+      actors.face(polina,x-.397,z+handZ,x,z+handZ,s);
+      const tip=polina.root.worldToLocal(target.clone());
+      tip.z-=.075;
+      polina.pose({classroom:true,time:s,look:.14,lean:.05,headPitch:clamp(.55*(1.5-target.y),-.34,.29),
+        handTargets:[null,{x:tip.x,y:tip.y,z:tip.z,flex:-.16}]});
+      // The marker is attached to the moving hand. Aim its nib at the line of ink.
+      const local=pen.parent.worldToLocal(target.clone()).sub(pen.position);
+      if(local.lengthSq()>.00001)pen.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),local.normalize());
+      C.position.set(x-1.96,1.66,z-.33);
+      actors.lookAt(x,1.51,z+.12);
+    }else{
+      pen.rotation.set(0,0,-.24);
+      toClass(s);
+    }
+    if(close)display(column);
+  }
+  function warning(cue,s){
+    pen.rotation.set(.18,0,-.23+.19*Math.sin(6*s));
+    if(cue===16&&s<1.45){
+      actors.walk(polina,[boardSide,front],s/1.45,s,focus);
+    }else address(s,true);
+    shot(polina,[20.89+.075*Math.sin(s*.56),1.51,-6.61-.15*Math.cos(.71*s)],-.095);
+    if(cue===16&&s>13.7||cue===17&&(s<1.3||s>4.1)){
+      board.english(cue,s);
+      display(2);
+    }
+  }
+  function student(s,raise=0,turn=0){
+    const model=bogdan.model;
+    const state=bogdan.sequence.sample(bogdan.schedule.duration,bogdan.seated);
+    const local=model.root.worldToLocal(actors.avatarPose.position.clone());
+    const angle=clamp(Math.atan2(local.x,local.z),-1.44,1.44)*turn;
+    model.pose({...state,time:s,sitting:.999,lean:.052+.016*Math.cos(s*2.4),
+      torsoTurn:angle*.32,look:angle*.68,headPitch:.025*Math.sin(4*s),
+      handTargets:[{x:-.15,y:.82,z:.27},{x:.15+.14*raise,y:.82+.72*raise,
+        z:.27-.13*raise+.094*Math.sin(Math.PI*raise),flex:-1.37*raise}]});
+    model.root.updateWorldMatrix(true,true);
+  }
+  function aside(s,raise=0,turn=1,wide=false){
+    student(s,raise,turn);
+    const head=bogdan.model.names.head.getWorldPosition(new THREE.Vector3());
+    const pose=actors.avatarPose;
+    pose.externalView=wide;
+    pose.look=wide?-.68:0;
+    C.position.copy(pose.position);
+    C.position.x+=(wide?1.04:.25)+.017*Math.sin(s*1.2);
+    C.position.y=wide?1.36:1.306;
+    C.position.z+=Math.sign(C.position.z-head.z)*(wide?.275:.14);
+    actors.lookAt(head.x+.018,head.y+(wide?.145:.064),head.z);
+  }
+  function chat(t,s){
+    laptop(s);
+    aside(s);
+  }
+  function introduce(){
+    ring(true);
+    sequence([
+      wait(1.8,(t,s)=>{
+        C.position.set(16.72,1.28,-7.94);
+        actors.lookAt(22,1.45,-6.76+1.26*ease(t));
+      }),
+      wait(5.4,(t,s)=>{
+        door.setOpen(true,true);
+        actors.walk(polina,aisle,t,s,focus);
+        shot(polina,[19.34,1.42,-6.77],-.19);
+      }),
+      wait(1.65,(t,s)=>{
+        actors.face(polina,...front,...focus,s);
+        shot(polina,[20.59,1.52,-6.15],-.11);
+      }),
+      voice(1,talk),
+      wait(2.75,(t,s)=>{
+        actors.walk(polina,[front,[22.96,-7.73],desk],t,s,focus);
+        shot(polina,[20.23,1.55,-6.72],-.17);
+      }),
+      wait(2.24,(t,s)=>{
+        laptop(s,ease(s/1.45));
+        shot(polina,[21.57,1.38,-7.77],-.1);
+      }),
+      voice(2,(t,s)=>{laptop(s);aside(s,0,ease(s/.64));}),
+      voice(3,(t,s)=>{
+        if(s<2.13)chat(t,s);
+        else{
+          laptop(s,1,true);
+          shot(polina,[21.59,1.36,-7.82]);
+        }
+      }),
+      voice(4,(t,s)=>{
+        laptop(s,1,true);student(s,0,1-ease(s/.72));
+        shot(polina,[21.59,1.36,-7.82]);
+      }),
+      voice(5,(t,s)=>{laptop(s,1,true);aside(s,ease(s/.45),0,true);}),
+      wait(1.12,(t,s)=>{
+        laptop(s);
+        aside(s,1-ease(s/.54),ease((s-.41)/.61),true);
+      }),
+      voice(6,chat),voice(7,chat),
+      voice(8,(t,s)=>{
+        student(s,0,1-ease(s/.58));
+        laptop(s,1-ease((s-2.94)/1.49),true);
+        shot(polina,[21.3,1.51,-7.77],-.12);
+      }),
+      ...lecture(9,11)
+    ],()=>{go('englishNotes');examples();});
+  }
+  function examples(){
+    sequence([...lecture(12,21),wait(3.5,()=>{
+      board.english(22);
+      display();
+    })],()=>{go('englishCheck');check();});
+  }
+  function lecture(from,to){
+    const lines=[];
+    const minutes={9:535,12:540,14:546,16:551,18:556,20:561};
+    for(let n=from;n<=to;n++){
+      const task=voice(n,(t,s)=>{
+        if(n===9&&s<3){
+          actors.walk(polina,[desk,[22.68,-7.94],[x-.46,z-.08]],s/3,s,[x,z]);
+          shot(polina,[20.48,1.53,-7.32],-.13);
+        }else if(n===16||n===17)warning(n,s);
+        else if(n===18&&s<1.07){
+          board.english(n,s);
+          actors.walk(polina,[front,boardSide],s/1.07,s,[x,z]);
+          shot(polina,[20.48,1.53,-7.32],-.13);
+        }else{
+          const col=n<=13?0:n<=15?1:2;
+          const example=[13,15,19].includes(n);
+          const close=n===9&&s>6.95&&s<11||n===10&&s>3.8||n===11&&s>7.2||
+            example&&s>1.44&&(s<11||s>14.4)||n===20&&s<8||n===21&&s>2.7||
+            [12,14,18].includes(n)&&s>2.63&&s<6.76;
+          atBoard(n,s,close,example||n>=20?col:null);
+        }
+      });
+      task.start=()=>{
+        if(minutes[n])advance(minutes[n]);
+        pen.visible=true;
+      };
+      lines.push(task);
+      if(n===11)lines.push(wait(2.64,(t,s)=>atBoard(11.5,s,s>1)));
+    }
+    return lines;
+  }
+  function check(){
+    advance(565);
+    pen.visible=true;
+    board.english(22);
+    sequence([
+      voice(22,(t,s)=>{
+        if(s<1.45)actors.walk(polina,[boardSide,front],s/1.45,s,focus);
+        else address(s);
+        shot(polina,[20.1+.21*t,1.52,-7.29],-.16);
+        if(s>5&&s<9.5){
+          C.position.set(21.93,1.84,-6.32);
+          actors.lookAt(16.7,1.28,-7.58+.23*Math.cos(s*.7));
+        }
+        if(s>11)student(s,ease((s-11)/.72));
+      }),
+      voice(23,(t,s)=>{address(s);aside(s,ease((s+.54)/.72),0,true);}),
+      voice(24,(t,s)=>{
+        student(s,1-ease(s/.68));talk(t,s);
+        board.english(24,s);
+        if(s>1.57&&s<3.64)display(1);
+      })
+    ],()=>{go('englishQuestion');question();});
+  }
+  function question(){
+    advance(568);
+    pen.visible=false;
+    board.english(25);
+    let stopped=false;
+    const during=s=>s>=englishStopAt&&s<englishStopAt+englishStopWindow;
+    const ask=voice(26,(t,s)=>{
+      address(s);
+      aside(s,ease(s/.32)*(1-ease((s-.58)/.44)),0,true);
+      if(!during(s)){hideStop();return;}
+      const left=englishStopAt+englishStopWindow-s;
+      layer.classList.add('stopping');
+      stop.hidden=false;
+      stop.style.setProperty('--remaining',String(left/englishStopWindow));
+      counter.textContent=(Math.ceil(left*10)/10).toFixed(1).replace('.',',')+' с';
+    });
+    ask.interrupt=s=>{
+      if(stop.hidden||!during(s))return false;
+      stopped=true;
+      return true;
+    };
+    sequence([voice(25,talk),wait(.48,talk),ask],()=>{
+      hideStop();
+      story.choices={...story.choices,bogdanQuestion:{day:3,answer:stopped?'stopped':'asked'}};
+      go('englishReply');
+      reply();
+    });
+  }
+  function cover(s,strength){
+    student(s,0,.13*ease((s-.42)/.51)+.64*ease((s-1.78)/.78));
+    coverBogdan(actors,bogdan.model,s,strength);
+  }
+  function laugh(t,s){
+    const target=bogdan.model.names.head.getWorldPosition(new THREE.Vector3());
+    const player=actors.avatarPose;
+    player.look=.85*Math.sign(player.position.z-target.z);
+    for(const [i,a] of students.entries()){
+      if(a===bogdan)continue;
+      const p=a.root.worldToLocal(target.clone());
+      const turn=Math.atan2(p.x,p.z);
+      const amount=ease((s-.035*(i%8))/.53)*(1-ease((s-3.15)/.7));
+      const angle=turn*amount,burst=amount*Math.sin(16.5*s+i*1.4);
+      const {body,head}=a.model.names;
+      body.rotation.y=clamp(angle*.48,-1.14,1.14);
+      head.rotation.y=clamp(angle-body.rotation.y,-1.22,1.22);
+      head.rotation.x=-.14*amount+.091*burst;
+      body.rotation.x=.06+.085*burst;
+      body.scale.y=1+.021*burst;
+    }
+    student(s,0,.75*ease(s/1.34));
+    if(s<2.52){
+      C.position.set(21.81,1.96,-6.53-.33*t);
+      actors.lookAt(16.5,1.22,-7.32-.65*t);
+    }else{
+      shot(bogdan.model,[18.7,1.51,-8.47],-.08);
+    }
+  }
+  function reply(){
+    pen.visible=false;
+    address(0);
+    board.english(29);
+    const stopped=story.choices.bogdanQuestion.answer==='stopped';
+    const reaction=stopped?[
+      wait(.48,(t,s)=>cover(s,ease(t))),
+      voice(27,(t,s)=>cover(s+.48,1-ease((s-1.12)/.69)))
+    ]:[{...wait(3.89,laugh),sound:'assets/story/english/class-laugh.mp3',volume:.97,once:true}];
+    const assignment=voice(stopped?29:28,talk);
+    assignment.start=()=>{actors.sit();student(0);};
+    const end=wait(1.93,(t,s)=>{
+      actors.face(polina,...front,...focus,s);
+      shot(polina,[20.59,1.43,-6.32],-.16);
+    });
+    end.start=()=>{advance(570);ring(false);recess.start();};
+    sequence([...reaction,assignment,recess.noisy(end,0),recess.noisy(equipment.exit(false,polina),end.duration)],finished);
+  }
+  function start(){
+    actors.sit();
+    door.setOpen(true,true);
+    for(const a of students){
+      const state=a.sequence.sample(a.schedule.duration,a.seated);
+      a.root.visible=true;
+      a.root.position.set(state.x,0,state.z);
+      a.root.rotation.y=state.yaw;
+      a.chair.position.x=state.chairPosition;
+      a.model.pose({...state,time:0});
+    }
+    student(0);
+    if(story.step==='englishReply')reply();
+    else if(story.step==='englishQuestion')question();
+    else if(story.step==='englishCheck')check();
+    else if(story.step==='englishNotes')examples();
+    else introduce();
+  }
+  return {start,dispose};
+}
+// The school bell and Polina's exit overlap the first six seconds of recess.
+function createClassRecess(layer,scene,actors,classmates){
+  const route=[[23.6,-3.16],[21.61,-3.16],[21.61,-5.34],[22.16,-6.42]];
+  const {wait}=scene;
+  const bubble=document.createElement('div');
+  bubble.className='recessTalk';bubble.hidden=true;layer.append(bubble);
+  let room=null,director=null,seats=[];
+  function start(){
+    seats=classmates().map(a=>{
+      const pose=a.sequence.sample(a.schedule.duration,a.seated);
+      a.root.visible=true;
+      a.root.position.set(pose.x,0,pose.z);
+      a.root.rotation.y=pose.yaw;
+      a.chair.position.x=pose.chairPosition;
+      return pose;
+    });
+    room=new Audio('assets/story/evening/recess.mp3');
+    room.loop=true;
+    room.volume=0;
+    room.play().catch(()=>{});
+  }
+  function chatter(s,strength=1){
+    if(room){
+      room.volume=.65*characterEase(s/.9)*strength*(gameAudio?.debug.volumes.sfx??1);
+      if(room.paused&&strength>0)room.play().catch(()=>{});
+    }
+    classmates().forEach((a,i)=>{
+      const side=i%2?1:-1;
+      const wave=s*(3.3+i%4)+i*1.4,active=strength*(.62+.38*Math.sin(wave*.49));
+      const arms=[null,null];
+      arms[i%2]={x:side*(.21+.082*Math.cos(wave)),y:1+.09*Math.sin(wave),z:.32,
+        weight:active*(i%3?.84:.16),flex:-.11};
+      a.model.pose({...seats[i],time:s+i*.43,sitting:.999,
+        lean:.063+.048*active*Math.sin(wave),torsoTurn:side*.47*strength,
+        look:side*(.46+.21*Math.cos(wave*.63))*strength,headPitch:.08*Math.sin(wave)*strength,handTargets:arms});
+    });
+    const words=s<.52?'':s<2.7?'Эй, верни пенал!':s<4.8?'Да у тебя под тетрадкой!':
+      s<6.72?'А кто мне на парте нарисовал?!':s<8.85?'Сам же рисовал на первой паре!':'';
+    bubble.hidden=!words;
+    if(bubble.textContent!==words)bubble.textContent=words;
+  }
+  function wide(t){
+    C.position.set(21.8,1.86,-6.6-.43*t);
+    actors.lookAt(16.57,1.19,-7.52);
+  }
+  function noisy(task,offset){
+    return {...task,animate(t,s){
+      task.animate(t,s);
+      chatter(offset+s);
+      if(!offset||t>.6)wide(t);
+    }};
+  }
+  function announcement(done,replay=false){
+    director=activeWorld.director110;
+    director.carry(false);
+    director.shadow.visible=false;
+    const model=director.model;
+    function follow(x,z){
+      C.position.set(x,1.52,z);
+      actors.lookAtHead(model);
+      pitch-=.085;
+    }
+    scene.sequence([
+      ...(replay?[noisy(wait(6.73,wide),0)]:[]),
+      wait(4.56,(t,s)=>{
+        chatter(6.73+s,1-characterEase((s-2.94)/1.62));
+        actors.walk(model,route,t,s,[16.7,-7.6]);
+        if(s<.86)wide(1);
+        else if(t<.6)follow(19.62,-3.65);
+        else follow(19.46,-6.53);
+      }),
+      {...eveningVoice(1,(t,s)=>{
+        actors.face(model,22.16,-6.42,16.7,-7.6+.81*Math.sin(.88*s),s,0,0,.02,true);
+        if(s>8.06&&s<10.54){
+          wide(.56);
+          chatter(20+s,Math.sin((s-8.06)*Math.PI/2.48)*.61);
+        }else follow(20.21+.15*t,-6.99);
+      }),start(){chatter(19,0);room.pause();room=null;}},
+      wait(4.42,(t,s)=>{
+        actors.walk(model,route.slice().reverse(),t,s,[24.4,-3.16]);
+        follow(19.2,-6.16);
+        if(t===1)model.root.visible=false;
+      })
+    ],()=>{director.shadow.visible=true;director=null;done();});
+  }
+  return {start,noisy,announcement,suspend(){room?.pause();},dispose(){
+    room?.pause();bubble.remove();if(director)director.shadow.visible=true;
+  }};
+}
+// All dimensions below are in metres, independent of the apartment floor scale.
+function buildKitchenSink(scene,scale,counter){
+  const V=THREE.Vector3;
+  const root=new THREE.Group();
+  root.name='kitchen-sink';root.scale.set(1/scale,1,1/scale);
+  root.position.set(1.42,0,.36/scale);scene.add(root);
+  const material=(color,shine=15)=>new THREE.MeshPhongMaterial({color,shininess:shine,specular:0x777777});
+  const steel=material(0x9daeb3,82),rim=material(0xc3cfd1,94),graphite=material(0x263238,67);
+  const ceramic=material(0xfbf9ef,44),blue=material(0x278492),soap=material(0x3cad89),yellow=material(0xffbd47);
+  const water=new THREE.MeshBasicMaterial({color:0xbfeaff,transparent:true,opacity:.67,depthWrite:false});
+  function mesh(group,geometry,mat,x,y,z){
+    const item=new THREE.Mesh(geometry,mat);
+    item.position.set(x,y,z);group.add(item);return item;
+  }
+  const box=(x,y,z,w,h,d,mat,parent=root)=>mesh(parent,new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+  const round=(x,y,z,r,h,mat,parent=root)=>mesh(parent,new THREE.CylinderGeometry(r,r,h,24),mat,x,y,z);
+  function tube(points,r,mat){
+    const path=new THREE.CatmullRomCurve3(points.map(p=>new V(...p)));
+    return mesh(root,new THREE.TubeGeometry(path,32,r,10,false),mat,0,0,0);
+  }
+  // The cut-out runs through the stone, down to the drain.
+  const left=(1.03-1.42)*scale,right=(2.02-1.42)*scale;
+  box((left-.34)/2,.845,-.0175,-.34-left,.05,.51,counter);
+  box((right+.34)/2,.845,-.0175,right-.34,.05,.51,counter);
+  box(0,.845,-.21125,.68,.05,.1225,counter);
+  box(0,.845,.21375,.68,.05,.0475,counter);
+  box(0,.686,.02,.69,.016,.35,steel);
+  for(const k of [-1,1]){
+    box(k*.34,.781,.02,.012,.184,.35,steel);
+    box(0,.781,.02+k*.17,.68,.184,.012,steel);
+    box(k*.35,.873,.02,.03,.009,.386,rim);
+    box(0,.873,.02+k*.18,.68,.009,.026,rim);
+  }
+  round(0,.696,0,.052,.006,graphite);round(0,.701,0,.037,.005,rim);
+  for(let i=-2;i<=2;i++)box(.011*i,.704,0,.004,.001,.047,graphite);
+  round(0,.882,-.208,.047,.027,steel);
+  tube([[0,.89,-.208],[0,1.21,-.208],[0,1.29,-.174],[0,1.31,-.083],[0,1.28,-.014],[0,1.19,.015]],.019,graphite);
+  round(0,1.185,.015,.022,.047,steel);
+  round(.046,.93,-.208,.02,.05,graphite);
+  box(.075,.951,-.207,.109,.014,.02,rim);
+  round(-.437,.953,-.123,.048,.164,soap);
+  round(-.437,.95,-.123,.0487,.081,ceramic);
+  round(-.437,1.05,-.123,.025,.034,graphite);
+  box(-.412,1.077,-.123,.086,.016,.023,graphite);
+  const sponge=new THREE.Group();root.add(sponge);
+  box(0,.003,0,.094,.03,.067,yellow,sponge);box(0,-.015,0,.094,.009,.067,soap,sponge);
+  // Ribbed drainage mat and slotted rack.
+  box(.627,.877,.014,.444,.013,.38,blue);
+  for(let i=0;i<8;i++)box(.439+i*.053,.887,.01,.01,.008,.352,steel);
+  for(let i=0;i<5;i++){
+    const x=.49+i*.058;
+    tube([[x,.893,.153],[x,.97,.125],[x,.974,-.121],[x,.893,-.15]],.004,rim);
+  }
+  const items=[];
+  for(let i=0;i<4;i++){
+    const item=new THREE.Group();root.add(item);items.push(item);
+    if(i<2){
+      const dish=mesh(item,new THREE.LatheGeometry([[0,0],[.074,0],[.103,.008],[.128,.024],[.132,.021],[.108,.002],[.075,-.007],[0,-.007]].map(p=>new THREE.Vector2(...p)),40),ceramic,0,0,0);
+      dish.material.side=THREE.DoubleSide;
+      mesh(item,new THREE.TorusGeometry(.125,.0026,6,48),blue,0,.023,0).rotation.x=Math.PI/2;
+    }else{
+      box(.015,0,0,.145,.006,.014,rim,item);
+      mesh(item,new THREE.SphereGeometry(.024,16,12),steel,-.079,0,0).scale.set(1.4,.34,1);
+    }
+  }
+  const flow=round(0,0,.015,.008,1,water);
+  const foam=new THREE.Group();root.add(foam);
+  const bead=new THREE.SphereGeometry(.008,7,5);
+  for(let i=0;i<25;i++)mesh(foam,bead,i%3?water:ceramic,0,0,0);
+  function reset(){
+    flow.visible=foam.visible=false;
+    sponge.position.set(-.446,.895,.104);sponge.rotation.set(0,.13,0);
+    for(const item of items)item.visible=false;
+  }
+  reset();
+  function scrub(seconds){
+    const index=Math.min(3,Math.floor(seconds/2.9)),part=Math.min(1,seconds/2.9-index);
+    const plate=index<2,rinse=characterEase((part-.55)/.26),lift=characterEase(part/.16);
+    const place=characterEase((part-.81)/.19);
+    items.forEach((item,i)=>{
+      item.visible=true;
+      const at=i===index;
+      const up=i<index?1:at?place:0;
+      const raised=i<index?1:at?lift:0;
+      const reach=i<2?.519+.058*i:.757+(i-2)*.034;
+      item.position.set(THREE.MathUtils.lerp(-.15+i*.071,-.042,raised)+up*(reach+.042),
+        .716+i*.018+raised*(.957-.716-i*.018)+up*(i<2?.056:-.049)+.08*Math.sin(Math.PI*up),.098-.075*up);
+      item.rotation.set(.18*raised*(1-up),i<2?0:up*Math.PI/2,i<2?.12*raised-1.48*up:0);
+    });
+    const item=items[index];
+    const a=seconds*10;
+    sponge.position.set(-.045+.046*Math.sin(a)-.142*rinse,.996+.009*Math.cos(a),.097+.041*Math.cos(a));
+    sponge.rotation.set(.19,.22*Math.sin(a),.11);
+    flow.visible=foam.visible=part>.06&&part<.91;
+    const level=.776+.181*lift*(1-place);
+    flow.scale.y=1.16-level;flow.position.y=(1.16+level)/2;
+    foam.children.forEach((drop,i)=>{
+      const t=(seconds*3.6+i*.24)%1;
+      drop.position.set(.083*Math.cos(i*7.3)*t,level+.06*Math.sin(t*Math.PI),.015+.081*Math.sin(i*7.3)*t);
+      drop.scale.setScalar(.35+.64*(1-t));
+    });
+    // In root space the mother faces -Z. Her left hand supports the rim, her right hand scrubs.
+    return {left:item.position.clone().add(new V(plate?.105:.073,0,.016)),right:sponge.position.clone()};
+  }
+  return {root,scrub,reset,items,flow};
+}
+
+function sinkSound(){
+  let node=null;
+  function stop(){if(node){node.stop();node.disconnect();node=null;}}
+  function play(duration=.8,gain=.038){
+    stop();
+    const audio=window.gameAudio,c=audio?.context;
+    if(!c?.createBufferSource||c.state!=='running'||audio.debug.muted)return;
+    const sr=c.sampleRate,buffer=c.createBuffer(1,Math.ceil(sr*duration),sr),x=buffer.getChannelData(0);
+    let low=0;
+    for(let i=0;i<x.length;i++){
+      const t=i/sr;
+      low=low*.84+.16*(2*Math.random()-1);
+      x[i]=gain*audio.debug.volumes.sfx*(3*low+.22*(Math.random()-.5))*
+        Math.min(1,t*18,(duration-t)*7)*(.83+.12*Math.sin(t*17)+.05*Math.sin(t*39));
+    }
+    node=c.createBufferSource();node.buffer=buffer;node.connect(c.destination);node.start();
+  }
+  return {play,stop};
+}
+
+function createKitchenScene(actors){
+  let mother=null,sink=null,base=null,stern=null;
+  const running=sinkSound();
+  // Lower the inner brows and pull down the corners of the mouth on the original textured mesh.
+  function frown(){
+    const geo=base.clone(),p=geo.attributes.position;
+    const eyes=apartmentMomEyeProfile.centers;
+    const mid=eyes[0].map((v,i)=>(v+eyes[1][i])*.5);
+    for(let i=0;i<p.count;i++){
+      const x=Math.abs(p.getX(i)-mid[0]),y=p.getY(i)-mid[1],z=p.getZ(i)-mid[2];
+      if(x>.069||y>.053||y<-.097||z<-.023)continue;
+      const brow=Math.exp(-(((y-.021)/.013)**2+((x-.021)/.023)**2));
+      const mouth=Math.exp(-(((y+.064)/.014)**2+((x-.026)/.012)**2));
+      p.setY(i,p.getY(i)+brow*(x-.043)*.27-.006*mouth);
+    }
+    p.needsUpdate=true;
+    return geo;
+  }
+  function table(){
+    mother=activeWorld.mom;sink=activeWorld.kitchenSink;
+    const {model,props}=mother;
+    base=model.mesh.geometry;
+    props.spoon.visible=false;
+    const seat=mother.stations.eat.seat;
+    model.root.position.set(seat.x,0,seat.z);
+    model.root.rotation.set(0,seat.yaw,0);
+    C.position.set(3.71,1.342,2.42);feetY=0;
+  }
+  function talk(s,anger,listening=false){
+    const {model,eyes}=mother;
+    if(anger>.26&&!stern)stern=frown();
+    model.mesh.geometry=anger>.26?stern:base;
+    const breath=Math.sin(s*2.12);
+    model.pose({sitting:1,time:s,height:.593,lean:.026+.05*anger+.01*breath,
+      headPitch:.033+.09*anger+(listening?.008:.034)*Math.sin(s*3.52),
+      torsoTurn:.19,look:.396+.044*Math.sin(s*1.3)+anger*.064*Math.sin(5.3*s),
+      handTargets:[{x:-.145,y:.806,z:.297,flex:.08},
+        {x:.163,y:.805+(listening?0:.074*Math.max(0,breath)),z:.34,flex:.05}]});
+    eyes.sample(s);
+    actors.lookAtHead(model);pitch-=.082;
+  }
+  function approach(t){
+    const {model,props}=mother;
+    model.mesh.geometry=base;
+    props.meal.visible=false;activeWorld.dining.plate.visible=false;
+    actors.walk(model,[[2.7925,2.39],[2.65,1.76],[2.201,1.25],[2.201,.939]],t,t*2.48,[2.201,.25]);
+    C.position.set(3.72,1.53,2.57);
+    actors.lookAtHead(model);pitch-=.17;
+  }
+  function scrub(s){
+    if(s===0)running.play(11.6);
+    const {model,eyes}=mother;
+    const {left,right}=sink.scrub(s);
+    function grip(point,side){
+      const forward=new THREE.Vector3(-side*.14,-.37,1);
+      const q=aimPalm(handPalmFrame(side,-.524),forward,new THREE.Vector3(0,side===1?1:-1,0));
+      const wrist=model.root.worldToLocal(sink.root.localToWorld(point)).addScaledVector(forward.normalize(),-.077);
+      wrist.y+=side===1?.022:-.013;
+      return {x:wrist.x,y:wrist.y,z:wrist.z,rotation:q,flex:0};
+    }
+    model.pose({time:s,lean:.22+.019*Math.sin(s*5),headPitch:.59,look:.09*Math.sin(s*2),
+      handTargets:[grip(left,-1),grip(right,1)]});
+    eyes.sample(s);
+    if(s<3.1||s>9.4){
+      C.position.set(3.56,1.53,1.57);
+      actors.lookAt(2.22,1.18,.66);
+    }else{
+      C.position.set(2.83,1.372,.788);
+      actors.lookAt(2.22,.955,.39);
+    }
+  }
+  function clear(){
+    running.stop();sink?.reset();
+    if(mother&&base)mother.model.mesh.geometry=base;
+    stern?.dispose();mother=sink=base=stern=null;
+  }
+  function placePlayer(){
+    C.position.set(2.201,1.7,1.14);feetY=0;
+    actors.lookAt(2.201,.906,.35);
+  }
+  return {table,talk,approach,scrub,placePlayer,clear,suspend:running.stop};
+}
+function createDishwashing(layer,story,scene){
+  const water=sinkSound();
+  let view=null,svg,art,foam,tool,soap,rinse,progress,message,mode,spots,previous,held,clock,until;
+  const count=()=>story.washed3||0;
+  const plate=()=>count()<2;
+  const plateArt=`
+    <circle r="190" fill="url(#porcelain)" stroke="#c6d9d8" stroke-width="3"/>
+    <circle r="181" fill="none" stroke="#227b8e" stroke-width="5"/>
+    <circle r="171" fill="none" stroke="#529a9e" stroke-dasharray="1 14.35" stroke-width="5" stroke-linecap="round"/>
+    <circle r="161" fill="none" stroke="#78b5b6" stroke-width="1.4"/>
+    <circle r="148" fill="url(#rimShade)"/><circle r="132" fill="#fffcf3"/>
+    <path d="M-129 -68 A146 146 0 0 1 43 -139" fill="none" stroke="white" stroke-width="6" stroke-linecap="round"/>`;
+  const spoonArt=`
+    <g transform="rotate(22)"><path d="M-11 -43 C-16 -67 -74 -67 -74 -132 C-74 -184 -36 -211 0 -211 C40 -211 74 -178 74 -132 C74 -65 16 -67 11 -43 Q11 65 22 169 C29 229 -29 229 -22 169 Q-11 65 -11 -43Z"
+     fill="url(#silver)" stroke="#e1efef" stroke-width="3"/>
+    <ellipse cy="-136" rx="64" ry="65" fill="url(#metalBowl)"/>
+    <path d="M-41 -177 Q-75 -119 -13 -85 M-12 188 Q-7 165 -5 78" fill="none" stroke="#fff" opacity=".64" stroke-linecap="round" stroke-width="4"/></g>`;
+  const defs=`<defs>
+    <linearGradient id="porcelain" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fff"/><stop offset=".57" stop-color="#f4f4ec"/><stop offset="1" stop-color="#cfdddb"/></linearGradient>
+    <linearGradient id="rimShade" x2=".15" y2="1">
+      <stop stop-color="#b9cece"/><stop offset=".4" stop-color="#e7ece7"/><stop offset="1" stop-color="#fffef9"/></linearGradient>
+    <linearGradient id="silver"><stop stop-color="#98b6c0"/><stop offset=".17" stop-color="white"/>
+      <stop offset=".28" stop-color="#c2d2d3"/><stop offset=".7" stop-color="#7b939f"/><stop offset="1" stop-color="#f3feff"/></linearGradient>
+    <linearGradient id="metalBowl" x1=".2" y1="0" x2=".76" y2="1">
+      <stop stop-color="#546b77"/><stop offset=".48" stop-color="#b5c7cb"/><stop offset=".7" stop-color="#f4fdff"/><stop offset="1" stop-color="#94b0b7"/></linearGradient>
+    <radialGradient id="suds" cx=".33" cy=".27" r=".8">
+      <stop stop-color="#fff"/><stop offset=".18" stop-color="#fdffff"/><stop offset=".52" stop-color="#c4f1f9" stop-opacity=".8"/><stop offset="1" stop-color="#fff"/></radialGradient>
+    <g id="smear"><path d="M-31 -10 Q-22 -26 -1 -14 T31 0 Q40 16 15 22 T-15 10 T-31 -10" fill="#bc5e23" opacity=".77"/>
+      <path d="M-20 -7 Q-7 6 19 9" fill="none" stroke-width="5" stroke-linecap="round" stroke="#f7ab43"/>
+      <circle fill="#b86929" cx="18" cy="-17" r="5"/><circle fill="#8c4924" cx="-18" cy="21" r="4"/>
+      <path fill="#6c8b2d" d="M3 11 Q13 -11 21 -2 Q22 7 3 11Z"/></g>
+    </defs>`;
+  function show(){
+    view=document.createElement('section');view.className='washGame';
+    view.setAttribute('aria-label','Мытьё посуды');
+    view.innerHTML=`<div class="washBench">
+      <svg class="crockery" viewBox="-240 -240 480 480" aria-label="Грязная посуда">${defs}
+       <g class="dishArt"></g><g class="suds"></g>
+       <g class="jet"><path d="M-73 -262 Q-93 -83 -27 58 M-44 -252 Q-66 -73 -2 71 M-17 -248 Q-25 -81 28 39"
+        fill="none" stroke="#a5e6fa" stroke-width="21" stroke-linecap="round" opacity=".83"/></g>
+       <g class="washTool"><g transform="rotate(-24)">
+        <rect x="-48" y="-29" width="96" height="68" rx="15" fill="#19765d"/>
+        <rect x="-48" y="-38" width="96" height="66" rx="15" fill="#ffc33f" stroke="#ffdc76" stroke-width="3"/>
+        <path d="M-33 -16H22M-15 4H34M-34 17H0" stroke="#e79323" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12"/>
+        <g fill="url(#suds)"><circle cx="-40" cy="-31" r="16"/><circle cx="-22" cy="-34" r="11"/><circle cx="-36" cy="-48" r="9"/></g>
+       </g></g>
+      </svg></div>
+      <aside><div class="washCount"></div><h2></h2><div class="washMeter"><i></i></div>
+      <p role="status"></p>
+      <div class="washActions">
+       <button type="button" class="detergent"><svg viewBox="0 0 64 64"><path d="M27 13V5H50V9H35V13" fill="#dafbf4"/>
+        <rect x="23" y="12" width="16" height="8" rx="2" fill="#ffcf67"/>
+        <path d="M23 19H39L47 28L49 53Q49 59 44 59H19Q14 59 14 53L16 28Z" fill="#43cca2"/>
+        <path d="M17 31Q29 24 46 31L47 47Q32 52 16 47Z" fill="#fff9e7"/><path d="M31 31Q18 45 31 45Q44 45 31 31" fill="#139572"/></svg>Средство</button>
+       <button type="button" class="rinse"><svg viewBox="0 0 64 64"><path d="M31 3Q28 10 14 30A21 21 0 1 0 49 30Q42 21 31 3Z" fill="#63d1ff"/>
+       <path d="M20 34Q15 45 27 50" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/></svg>Смыть</button>
+      </div><small>Пробел или E</small></aside>`;
+    layer.append(view);
+    const q=s=>view.querySelector(s);
+    svg=q('.crockery');art=q('.dishArt');foam=q('.suds');tool=q('.washTool');
+    soap=q('.detergent');rinse=q('.rinse');progress=q('.washMeter i');message=q('p');
+    soap.onclick=apply;
+    rinse.onclick=flush;
+    svg.onpointerdown=e=>{
+      if(mode!=='scrub'||!e.isPrimary||e.button!==0)return;
+      held=e.pointerId;svg.setPointerCapture?.(held);move(e);
+    };
+    svg.onpointermove=e=>{if(held===e.pointerId)move(e);};
+    svg.onlostpointercapture=svg.onpointercancel=svg.onpointerup=()=>{held=previous=null;};
+    clock=0;
+    prepare();
+  }
+  function stage(next,text){
+    mode=next;view.dataset.mode=next;message.textContent=text;
+    soap.disabled=next!=='soap';rinse.disabled=next!=='rinse';
+    held=previous=null;
+  }
+  function prepare(){
+    const i=count(),flip=i%2?-1:1;
+    view.querySelector('.washCount').textContent='Чисто   ·   '+i+' из 4';
+    view.querySelector('h2').textContent=(plate()?'Тарелка ':'Ложка ')+(i%2+1);
+    const layout=plate()?[[-72,-77],[33,-84],[92,-14],[2,6],[-87,29],[-18,92],[63,65]]:
+      [[39,-149],[73,-113],[31,-101],[6,-21],[-24,60],[-58,145]];
+    spots=layout.map(([x,y],j)=>({x:plate()?x*flip:x,y,r:plate()?43:30,clean:false,
+      art:'<use href="#smear" transform="translate('+(plate()?x*flip:x)+' '+y+') rotate('+(plate()?j*61+i*30:112)+') scale('+
+        (plate()?1:j<3?.67:.43)+')"/>'}));
+    art.innerHTML=(plate()?plateArt:spoonArt)+spots.map(a=>a.art).join('');
+    foam.replaceChildren();progress.style.width='0%';
+    stage('soap','Нанеси средство на губку.');
+  }
+  function apply(){
+    if(mode!=='soap')return;
+    stage('scrub','Проведи губкой по пятнам.');
+    tool.setAttribute('transform','translate(140 123)');
+    water.play(.16,.023);
+  }
+  function move(e){
+    const box=svg.getBoundingClientRect();
+    if(!box.width)return;
+    wipe((e.clientX-box.left)*480/box.width-240,(e.clientY-box.top)*480/box.height-240);
+  }
+  function wipe(x,y){
+    tool.setAttribute('transform','translate('+x+' '+y+')');
+    const dx=x-(previous?.x??x),dy=y-(previous?.y??y);
+    let changed=false;
+    spots.forEach((spot,i)=>{
+      if(spot.clean)return;
+      const rx=x-spot.x,ry=y-spot.y;
+      const k=THREE.MathUtils.clamp((rx*dx+ry*dy)/(dx*dx+dy*dy||1),0,1);
+      if(Math.hypot(rx-dx*k,ry-dy*k)>spot.r)return;
+      changed=spot.clean=true;
+      art.querySelectorAll('use')[i].style.display='none';
+      let suds='';
+      for(let n=0;n<20;n++){
+        const a=n*2.399,d=spot.r*Math.sqrt(n/19)*.93;
+        suds+='<circle fill="url(#suds)" cx="'+(spot.x+Math.cos(a)*d)+'" cy="'+(spot.y+Math.sin(a)*d)+'" r="'+(6+n%9)+'"/>';
+      }
+      foam.insertAdjacentHTML('beforeend',suds);
+    });
+    previous={x,y};
+    if(!changed)return;
+    water.play(.22,.019);
+    const clean=spots.filter(a=>a.clean).length;
+    progress.style.width=(clean/spots.length*100)+'%';
+    if(clean===spots.length)stage('rinse','Пятен больше нет. Смой пену.');
+  }
+  function flush(){
+    if(mode!=='rinse')return;
+    stage('water','Смываем пену…');until=clock+1.04;water.play(1.02,.062);
+  }
+  function frame(t,s){
+    clock=s;
+    if(mode==='water'&&s>=until){
+      story.washed3=count()+1;
+      if(count()<4){
+        prepare();playerNeeds.save();
+      }else{
+        view.querySelector('.washCount').textContent='Чисто   ·   4 из 4';
+        stage('done','Вся посуда чистая!');until=s+.84;
+        foam.replaceChildren();
+      }
+    }
+  }
+  function key(e){
+    if(e.repeat||!['Space','Enter','KeyE'].includes(e.code))return;
+    if(mode==='soap')apply();
+    else if(mode==='scrub'){
+      const spot=spots.find(a=>!a.clean);
+      if(spot){previous=null;wipe(spot.x,spot.y);}
+    }else if(mode==='rinse')flush();
+  }
+  return {get active(){return !!view;},suspend:water.stop,
+    task(){return {duration:Infinity,start:show,animate:frame,key,completed:()=>mode==='done'&&clock>=until};},
+    close(){water.stop();view?.remove();view=null;}};
+}
+const eveningLines=[
+ null,
+ ['Лариса',15.883,[[.43,'Так, группа…'],[2.25,'Меня зовут Лариса. Я директор колледжа.'],
+  [5.53,'К сожалению или к счастью, математичка ваша заболела.'],
+  [10.47,'Так что сегодня мне придётся отпустить вас домой.'],[14.13,'Всего вам хорошего.']]],
+ ['Мама',6.192,[[0,'Сына, там начинается мой любимый сериал.'],[3.23,'Будь добр и помой, пожалуйста, посуду.']]],
+ ['Егор',3.031,'Хорошо, мам. Ничего трудного.'],
+ ['Егор',5.408,[[0,'Нет, мам. Я мужчина…'],[2.61,'И таким заниматься не собираюсь!']]],
+ ['Мама',4.99,[[0,'Настоящие мужчины помогают маме.'],[2.81,'Я тебя услышала, сынок.']]]
+];
+function eveningVoice(i,animate){
+  return {id:'evening-'+i,file:'assets/story/evening/0'+i+'.mp3',dialogue:eveningLines[i],animate};
+}
+
+function createThirdEvening(story,layer,scene,actors,guide,go,phone,advance){
+  const {wait,sequence,blackout}=scene;
+  const stages=['return3','unpack3','casual3','dinner3','reply3','dishes3','chat3','alarm3','sleep3'];
+  const heading=document.querySelector('#storyObjective span');
+  const toast=document.createElement('div');
+  toast.className='remember familyMemory';toast.setAttribute('role','status');toast.hidden=true;layer.append(toast);
+  const ease=characterEase;
+  const kitchen=createKitchenScene(actors);
+  const dishes=createDishwashing(layer,story,scene);
+  let fare=null;
+  function start(){
+    if(story.step==='dinner3'){
+      activeWorld.dining.reset();
+      activeWorld.updateCharacters(null,true);
+    }
+    if(story.step==='reply3')answer();
+    if(story.step==='dishes3')wash();
+  }
+  function guideHome(){
+    let text=dayThreeGoals.return3,route=null;
+    const world=currentLocation;
+    if(busTransit.aboard)text='Дождись остановки у дома и выйди из автобуса.';
+    else if(world==='college'&&gameCash.balance<BUS_ROUTE.fare){
+      if(!fare?.parent){
+        fare=gameMoney.nearestDrop(activeWorld);
+        for(const [x,z] of [[3.2,44.48],[8,44.48],[45.2,44.48],[63,50]]){
+          if(fare)break;
+          fare=gameMoney.dropFrom(activeWorld,world,{id:'return-fare',root:{position:{x,z}},heading:0})?.root;
+        }
+      }
+      if(fare){
+        text='Не хватает на проезд домой. Подбери купюру на тротуаре.';
+        route={name:'Купюра',path:[[fare.position.x,fare.position.z]],height:.12};
+      }
+    }else if(world==='home'||world==='entrance4')text='Возвращайся в квартиру 33, подъезд 4.';
+    heading.textContent='ПОСЛЕ ЗАНЯТИЙ';
+    guide.render({step:'return',route},null,text);
+  }
+  function dinner(){
+    guide.hide();
+    sequence([wait(.52,blackout),{...wait(.36,()=>blackout(1)),start(){
+      advance(1130);
+      activeWorld.dining.reset();
+      activeWorld.updateCharacters(null,true);
+    }},wait(.63,t=>blackout(1-ease(t)))],()=>go('dinner3'));
+  }
+  function request(){
+    guide.hide();
+    kitchen.table();
+    sequence([eveningVoice(2,(_,s)=>kitchen.talk(s,0))],()=>{
+      scene.ask('Помыть посуду?',[[true,'Да'],[false,'Нет']],yes=>{
+        story.choices={...story.choices,momDishes:{day:3,answer:yes?'help':'refuse',effect:yes?'positive':'negative'}};
+        // Save from an accessible floor position. The conversation camera stays seated.
+        activeWorld.dining.finishDinner();
+        go('reply3');
+        answer();
+      });
+    });
+  }
+  function answer(){
+    const yes=story.choices.momDishes.answer==='help';
+    kitchen.table();
+    const response=eveningVoice(yes?3:4,(_,s)=>kitchen.talk(6.19+s,yes?0:ease((s-1.6)/1.4),true));
+    const shots=[response];
+    if(!yes)shots.push(eveningVoice(5,(_,s)=>kitchen.talk(11.6+s,1)));
+    const memory=wait(2.36,(t,s)=>{
+      kitchen.talk(yes?9.22+s:16.6+s,yes?0:1-ease(t),true);
+      toast.style.opacity=ease(t*6)*ease((1-t)*6);
+    });
+    memory.start=()=>{toast.textContent='Мама это запомнила';toast.hidden=false;};
+    shots.push(memory,wait(.55,t=>{toast.hidden=true;blackout(ease(t));}));
+    if(!yes){
+      shots.push(wait(.62,t=>{kitchen.approach(t*.25);blackout(1-ease(t));}),
+        wait(1.86,t=>kitchen.approach(.25+t*.75)),
+        wait(11.6,(_,s)=>kitchen.scrub(s)),wait(.53,t=>blackout(ease(t))));
+    }
+    sequence(shots,()=>{
+      kitchen.clear();
+      if(yes){
+        kitchen.placePlayer();
+        go('dishes3');
+        wash();
+      }else finishDishes();
+    });
+  }
+  function wash(){
+    advance(1159);
+    activeWorld.updateCharacters(null,true);
+    kitchen.placePlayer();
+    sequence([wait(.75,t=>blackout(1-ease(t))),wait(.44),dishes.task()],()=>{
+      dishes.close();
+      sequence([wait(.45,t=>blackout(ease(t)))],finishDishes);
+    });
+  }
+  function finishDishes(){
+    const help=story.choices.momDishes.answer==='help';
+    advance(1170);
+    activeWorld.updateCharacters(null,true);
+    if(help)kitchen.placePlayer();
+    else{
+      C.position.set(4.48,1.7,2.15);feetY=0;
+      actors.lookAt(2.2,1,.38);
+    }
+    sequence([wait(.62,t=>blackout(1-ease(t)))],()=>{
+      phone.evening();
+      go('chat3');
+    });
+  }
+  function readChat(){
+    if(story.step!=='chat3')return;
+    story.openedChat3=true;
+    heading.textContent='БЕЗ КУРАТОРА';
+    guide.render({step:'chat3'},null,phone.caughtUp?'Поставь будильник на завтра.':'В группе обсуждают выборы старосты.');
+    playerNeeds.save();
+  }
+  function update(){
+    if(story.step==='return3'){
+      if(currentLocation!=='apartment')return guideHome();
+      go(playerInventory.backpackEquipped?'unpack3':'casual3');
+    }
+    if(story.step==='unpack3'&&!playerInventory.backpackEquipped)go('casual3');
+    if(story.step==='casual3'&&playerClothing.equipped==='casual'&&!inventoryUI.opened)return dinner();
+    if(story.step==='dinner3'){
+      const dining=activeWorld.dining;
+      if(dining.occupied&&dining.state.progress===1)return request();
+      if(dining.occupied){guide.hide();return;}
+    }
+    if(story.step==='chat3'&&story.openedChat3&&phone.caughtUp){
+      advance(1320);
+      go('alarm3');
+    }
+    const alarm=gamePhone.alarm.snapshot().enabled;
+    if(story.step==='alarm3'&&alarm)go('sleep3');
+    if(story.step==='sleep3'&&!alarm)go('alarm3');
+    const step=story.step;
+    const pointer=({unpack3:'unpack',casual3:'casual',dinner3:'dinner',sleep3:'sleep'})[step]||step;
+    heading.textContent='ДОМА  ·  3 СЕНТЯБРЯ';
+    const text=step==='chat3'&&story.openedChat3?'В «Без куратора» спорят о выборах. Дождись конца переписки.':dayThreeGoals[step];
+    guide.render({step:pointer},null,text);
+  }
+  function handle({action,outfit}){
+    const step=story.step;
+    if(action==='sleepOnSofa'&&(step!=='sleep3'||!gamePhone.alarm.snapshot().enabled)||
+       action==='exitApartment'||action==='equipBackpack'||action==='outfit'&&outfit!=='casual'||
+       action==='diningSit'&&step!=='dinner3'||action==='diningExit'&&step==='dinner3'){
+      showNotice(dayThreeGoals[step],2450);return true;
+    }
+    return false;
+  }
+  return {start,update,handle,readChat,
+    get active(){return stages.includes(story.step);},
+    get washing(){return dishes.active;},
+    momTime(ms){
+      if(!['dinner3','reply3'].includes(story.step))return ms;
+      const day=1440*REAL_MS_PER_GAME_MINUTE;
+      return Math.floor(ms/day)*day+Math.min(ms%day,1154*REAL_MS_PER_GAME_MINUTE);
+    },
+    clockLimit(){
+      if(story.completed||busTransit.aboard)return Infinity;
+      const i=stages.indexOf(story.step);
+      const until=i<=2?1124:i<=4?1154:i<=6?1319:1439;
+      return ((gameTime.get().day-1)*1440+until)*REAL_MS_PER_GAME_MINUTE;
+    },
+    suspend(){dishes.suspend();kitchen.suspend();},
+    dispose(){toast.remove();kitchen.clear();dishes.close();}
+  };
+}
+function createWednesdayClass(story,layer,scene,actors,go,restart) {
+  const {sequence,wait,ask,askName}=scene;
+  const {lerp,clamp}=THREE.MathUtils;
+  const voice=thirdVoice;
+  const front=[22.33,-6.71], focus=[17.2,-7.6];
+  const toLaptop=[front,[22.96,-7.73],[23.01,-8.93]];
+  const equipment=createTuesdayClass(actors,scene,story,advance,ring);
+  const recess=createClassRecess(layer,scene,actors,()=>students);
+  const remembered=document.createElement('div');
+  remembered.className='remember';
+  remembered.setAttribute('role','status');
+  remembered.hidden=true;
+  layer.append(remembered);
+  let board=null,bell=null,students=[],lesson=null;
+  const teacher=()=>activeWorld.visitor110.model;
+  const door=()=>activeWorld.interactiveClassroomDoors.find(item=>item.number==='108');
+
+  // An arrival after the scheduled end still gets the story, without rewinding the player's clock.
+  function advance(minute) {
+    if(gameTime.get().minuteOfDay>=minute)return;
+    clockElapsedMs=((gameTime.get().day-1)*1440+minute)*REAL_MS_PER_GAME_MINUTE;
+    clockFrame=null;
+    publishGameClock();
+    applyGameLighting(activeWorld);
+  }
+  function ring(start) {
+    bell?.pause();
+    bell=new Audio('assets/audio/school-bells/classic-'+(start?'start':'end')+'.mp3');
+    bell.volume=.42*(window.gameAudio?.debug?.volumes?.sfx??1);
+    bell.play().catch(()=>{});
+  }
+  function camera(position,model) {
+    C.position.set(...position);
+    actors.lookAtHead(model);
+  }
+  function speaking(t,seconds) {
+    const model=teacher();
+    actors.face(model,...front,21.6,-4.9,seconds,0,0,0,true);
+    camera([20.96,1.58,-5.33],model);
+  }
+  function prepareClass() {
+    const w=activeWorld;
+    students=[w.student108,w.sanya108,w.alexey108,w.misha108,w.frontStudent108,
+      w.kira108,w.ksyusha108,w.sonya108,w.valya108,w.masha108,w.eva108,w.boris108,
+      w.andrey108,w.alan108,w.denis108,w.vlad108,w.bogdan108];
+    equipment.showDesk(true);
+  }
+  function greeting() {
+    // Reverse each student's own chair and hip animation. The offsets keep the class in sync
+    // with the command without making all seventeen students move on the same frame.
+    function stand(amount,seconds) {
+      students.forEach((student,i)=>{
+        const {sequence,seated,schedule,root,model,chair}=student;
+        const rise=characterEase((amount-(i*7%17)*.01)/.84);
+        const state=sequence.sample(lerp(schedule.duration,schedule.sitAt,rise),seated);
+        root.visible=true;
+        root.position.set(state.x,0,state.z);
+        root.rotation.y=state.yaw;
+        chair.position.x=state.chairPosition;
+        model.pose({...state,time:seconds+i*.52,look:.06*Math.sin(seconds+i)});
+      });
+    }
+    function classroom(seconds) {
+      C.position.set(21.96,1.96,-6.78);
+      actors.lookAt(16.55,1.27,-7.12-.30*Math.sin(seconds*.6));
+    }
+    sequence([
+      voice(7,(t,s)=>{
+        speaking(t,s);
+        stand((s-.4)/1.65,s);
+        if(s>.5)classroom(s);
+      }),
+      voice(8,(t,s)=>{
+        stand((s+1.25)/1.65,s+1.65);
+        speaking(t,s);
+        if(s<4.4)classroom(s+1.65);
+      }),
+      voice(9,(t,s)=>{
+        stand(1-(s-2.16)/1.7,s+11);
+        speaking(t,s);
+        if(s>1.95&&s<4.48)classroom(s);
+      })
+    ],takeSeat);
+  }
+  function giveName(value) {
+    const normalized=value.normalize('NFKC').toLocaleLowerCase('ru').trim().replace(/\s+/gu,' ');
+    const words=normalized.split(/[^\p{L}\p{N}]+/u);
+    if(words.some(word=>['голда','коч','кобилджон','кабелджон'].includes(word))){
+      sequence([voice(5,speaking)],restart);
+      return;
+    }
+    story.rollCallName=value;
+    story.toldTruth=normalized==='егор соколов';
+    if(story.toldTruth)takeSeat();
+    else sequence([voice(6,speaking)],takeSeat);
+  }
+  function rollCall() {
+    ask('Как представиться Екатерине?',[
+      ['truth','Егор Соколов'],['custom','Свой вариант']
+    ],choice=>{
+      if(choice==='truth')giveName('Егор Соколов');
+      else askName(giveName,rollCall);
+    });
+  }
+  function enter() {
+    story.arrival108=gameTime.get().minuteOfDay;
+    story.late3=story.arrival108>480;
+    advance(480);
+    activeWorld.updateCharacters(null,true);
+    door().setOpen(true,true);
+    prepareClass();
+    if(story.late3)sequence([voice(4,speaking)],rollCall);
+    else {
+      ring(true);
+      greeting();
+    }
+  }
+  function atLaptop(seconds,sitting=1) {
+    const model=equipment.teacher(false,seconds,sitting,false);
+    if(sitting===1){
+      model.names.head.rotation.y=.07*Math.sin(seconds*1.2);
+      model.names.head.rotation.x=.29+.056*Math.sin(seconds*1.6);
+      for(const [i,hand] of [model.names.handL,model.names.handR].entries()){
+        hand.rotation.x+=.105*Math.sin(11*seconds+i*2.7);
+      }
+    }
+    return model;
+  }
+  function talkToBogdan(t,seconds) {
+    atLaptop(seconds);
+    actors.bogdan(1,seconds);
+    actors.lookAtHead(activeWorld.bogdan108.model);
+  }
+  function takeSeat() {
+    // Travel down the clear aisle in first person, then lower the view onto Egor's chair.
+    const path=[[21.6,-5.2],[21.6,-6.6],[16.18,-6.6],[16.18,-7.92]];
+    const eye=PLAYER_CHARACTER.eyeHeight-playerAvatar.model.standingHeight+.535;
+    sequence([
+      wait(5.36,(t,s)=>{
+        if(s<2.45)actors.walk(teacher(),toLaptop,s/2.45,s,focus);
+        else atLaptop(s,characterEase((s-2.45)/1.32));
+        const p=t*8.14;
+        const i=p<1.4?0:p<6.82?1:2;
+        const f=(p-[0,1.4,6.82][i])/[1.4,5.42,1.32][i];
+        const [x,z]=path[i], [endX,endZ]=path[i+1];
+        C.position.set(lerp(x,endX,f),1.68+.018*Math.sin(s*10),lerp(z,endZ,f));
+        actors.lookAt(16.18,1.24,-6.6-1.55*characterEase((t-.53)/.28));
+      }),
+      wait(1.32,(t,s)=>{
+        const sit=characterEase(t);
+        C.position.set(lerp(16.18,16.665+PLAYER_CHARACTER.eyeForward,sit),lerp(1.68,eye,sit),-7.945);
+        actors.lookAt(16.9+3.9*sit,1.17,-8.2+.9*sit);
+        atLaptop(s+5.36);
+      }),
+      {...wait(2.12,(_,s)=>camera([21.67,1.37,-7.78],atLaptop(s+6.68))),start:actors.sit}
+    ],()=>{
+      actors.sit();
+      advance(484);
+      sequence([voice(10,talkToBogdan),voice(11,talkToBogdan),voice(12,talkToBogdan)],()=>{
+        ask('Что ответить Богдану?',[
+          ['help','Я тебе помогу с оценками.'],
+          ['refuse','Не мешай. Каждый сам за себя.']
+        ],choice=>{
+          story.choices={...story.choices,bogdanGrades:{day:3,answer:choice,
+            effect:choice==='help'?'positive':'negative'}};
+          go('algorithms');
+          teach();
+        });
+      });
+    });
+  }
+  function restoreBoard() {
+    board??=createAlgorithmsBoard(activeWorld);
+    board.connect(1);
+    if(story.englishHomework)board.english(29);
+    else board.write(56);
+  }
+  function english() {
+    if(!board)restoreBoard();
+    advance(530);
+    activeWorld.updateCharacters(null,true);
+    prepareClass();
+    lesson=createEnglishLesson({story,go,actors,scene,layer,equipment,board,students,advance,ring,recess,
+      finished(){
+        lesson.dispose();
+        lesson=null;
+        story.englishHomework=true;
+        go('afterEnglish');
+        dismissal();
+      }});
+    lesson.start();
+  }
+  function dismissal(){
+    const replay=!students.length;
+    if(replay){
+      restoreBoard();
+      prepareClass();
+      actors.sit();
+      ring(false);
+      recess.start();
+    }
+    door().setOpen(true,true);
+    recess.announcement(()=>{
+      students=[];
+      equipment.reset();
+      actors.stand();
+      story.mathCancelled=true;
+      go('return3');
+    },replay);
+  }
+  function touchScreen(position,seconds,strength=1,crouch=0) {
+    const model=teacher();
+    const {x,z}=board.centre;
+    const lateral=clamp(position.z-z+.31,-.58,.92);
+    actors.face(model,x-.415,z+lateral,x,z+lateral,seconds);
+    const wrist=model.root.worldToLocal(position.clone());
+    wrist.z-=.065;
+    const lean=crouch*.72;
+    model.pose({classroom:true,time:seconds,height:model.standingHeight-.32*crouch,
+      lean,headPitch:.48*crouch-.38*(position.y-1.48),look:.13,
+      handTargets:[null,{x:wrist.x,y:wrist.y,z:wrist.z,weight:strength,flex:-.16}]});
+  }
+  function boardView() {
+    const {x,y,z}=board.centre;
+    const distance=Math.max(.99,1.53/C.aspect);
+    C.position.set(x-distance,y+.05,z);
+    actors.lookAt(x,y-.117,z);
+  }
+  function write(time) {
+    const {x,z}=board.centre;
+    const tip=board.write(time);
+    if(tip)touchScreen(tip,time);
+    else actors.face(teacher(),x-.53,z+1.02,...focus,time,0,0,0,true);
+    // Cut to the display itself for small text, keeping its bottom edge above the subtitles.
+    const close=time>=8.8&&time<20.8||time>=26.8;
+    if(close){
+      teacher().root.visible=false;
+      boardView();
+    } else {
+      C.position.set(x-1.78,1.67,z-.31);
+      actors.lookAt(x,1.48,z+.09);
+    }
+  }
+  function animateClass(now) {
+    if(currentLocation!=='college1'||!scene.busy)return;
+    for(const [i,student] of students.entries()){
+      if(!student.root.visible||student===activeWorld.bogdan108)continue;
+      const time=now/1000+i*1.51;
+      const {head,body}=student.model.names;
+      head.rotation.y=.13*Math.sin(time*.83)+.05*Math.cos(time*1.7);
+      head.rotation.x=.05*Math.sin(time*1.22);
+      body.scale.y=1+.003*Math.sin(time*1.68);
+    }
+  }
+  function plugIn() {
+    const {x,z}=board.centre;
+    return [
+      wait(2.2,(t,s)=>{
+        actors.walk(teacher(),[[23.01,-8.93],[22.92,-7.83],[x-.415,z+.265]],t,s,[x,z+.265]);
+        C.position.set(20.75,1.49,-6.78);
+        actors.lookAt(x-.46,1.22,z);
+      }),
+      wait(2.65,(t,s)=>{
+        const bend=characterEase(t/.32)*characterEase((1-t)/.33);
+        const plug=board.connect(characterEase((t-.33)/.26));
+        touchScreen(plug,s,bend,bend);
+        C.position.set(x-1.41,.86,z-.98);
+        actors.lookAt(x-.19,.73,z);
+        if(t>.64)board.desktop();
+      }),
+      wait(2.58,(t,s)=>{
+        const press=characterEase((t-.3)/.37)*characterEase((1-t)/.23);
+        touchScreen(board.app,s,press);
+        C.position.set(x-1.44,1.71,z-.55);
+        actors.lookAt(x,1.59,z);
+        if(t>.73)board.write(0);
+      })
+    ];
+  }
+  function visitors() {
+    const curator=activeWorld.teacher110.model;
+    const route=[[23.3,-3.17],[21.6,-3.17],[21.6,-5.18],[21.84,-6.17]];
+    function address(t,s) {
+      actors.face(curator,21.84,-6.17,...focus,s,0,0,0,true);
+      camera([19.94,1.55,-6.84],curator);
+    }
+    const entrance=voice(18,(t,s)=>{
+      actors.walk(curator,route,t,s,focus);
+      camera(t<.48?[19.98,1.55,-3.4]:[19.6,1.52,-6.52],curator);
+    });
+    entrance.start=()=>{
+      advance(517);
+      door().setOpen(true,true);
+      actors.face(teacher(),22.71,-7.94,21.6,-5.1,0);
+    };
+    const announcement=voice(19,address);
+    announcement.start=()=>{story.electionAnnounced=true;};
+    const bellTask=wait(2.18,(t,s)=>{
+      actors.face(teacher(),22.71,-7.94,...focus,s);
+      camera([20.47,1.5,-7.33],teacher());
+    });
+    bellTask.start=()=>{
+      advance(520);
+      ring(false);
+      playerNeeds.tutorial('toilet');
+    };
+    return [
+      entrance,announcement,voice(20,address),
+      wait(4.1,(t,s)=>{
+        actors.walk(curator,route.slice().reverse(),t,s,[24,-3.17]);
+        camera([19.72,1.56,-6.31],curator);
+        if(t===1)curator.root.visible=false;
+      }),
+      bellTask,
+      voice(21,(t,s)=>{
+        actors.face(teacher(),lerp(22.71,front[0],t),lerp(-7.94,front[1],t),...focus,s,0,0,0,true);
+        camera([20.32,1.53,-6.65],teacher());
+      }),
+      equipment.exit(false)
+    ];
+  }
+  function teach() {
+    board??=createAlgorithmsBoard(activeWorld);
+    if(!students.length)prepareClass();
+    actors.sit();
+    const reply=story.choices.bogdanGrades.answer==='help'?13:14;
+    sequence([
+      voice(reply,talkToBogdan),
+      {...wait(2.46,(t,s)=>{
+        talkToBogdan(t,s);
+        remembered.style.opacity=String(characterEase(t*6)*characterEase((1-t)*5));
+      }),start:()=>{
+        remembered.hidden=false;
+        remembered.textContent='Богдан запомнил это';
+      }},
+      {...voice(15,(t,s)=>{
+        const sit=1-characterEase(s/1.44);
+        const model=equipment.teacher(false,s,sit,true);
+        camera([20.89,1.54,-7.67],model);
+      }),start:()=>{
+        remembered.hidden=true;
+        actors.bogdan(0,0);
+        advance(490);
+      }},
+      ...plugIn(),
+      wait(5,(_,s)=>write(s)),
+      voice(16,(_,s)=>write(5+s)),
+      {...voice(17,(_,s)=>write(21.04+s)),start:()=>advance(501)},
+      ...visitors()
+    ],()=>{
+      actors.stand();
+      students=[];
+      equipment.reset();
+      story.algorithmsHomework=true;
+      go('restroom3');
+    });
+  }
+  return {
+    enter,teach,english,restoreBoard,animateClass,dismissal,advance,
+    suspend(){bell?.pause();recess.suspend();},
+    reset(){bell?.pause();recess.dispose();lesson?.dispose();equipment.reset();board?.dispose();remembered.remove();}
+  };
+}
+const dayThreeGoals = {
+  dream3: '',
+  shower3: 'Прими душ в ванной.',
+  dress3: 'Надень школьную форму.',
+  bag3: 'Возьми рюкзак с полки над телевизором.',
+  leave3: 'Выходи из квартиры. Первая пара в 08:00.',
+  commute3: 'Езжай на автобусе № 1 в TIMC.',
+  computing3: 'Иди в кабинет 108. Первая пара — информатика.',
+  algorithms: 'Информатика · Алгоритмы',
+  restroom3: 'Сходи в туалет на первом этаже.',
+  return108: 'Вернись в кабинет 108.',
+  back108: 'Английский язык · Conditionals',
+  englishNotes: 'Английский язык · Условные предложения',
+  englishCheck: 'Английский язык · Устный опрос',
+  englishQuestion: 'Английский язык · Вопросы',
+  englishReply: 'Английский язык · Конец пары',
+  afterEnglish: 'Вернись в кабинет 108.',
+  return3: 'Математику отменили. Возвращайся домой на автобусе № 1.',
+  unpack3: 'Поставь рюкзак на полку над телевизором.',
+  casual3: 'Переоденься в домашнюю одежду.',
+  dinner3: 'Поужинай с мамой. Сядь на свободный стул за столом на кухне.',
+  reply3: 'Ответь маме.',
+  dishes3: 'Помой две тарелки и две ложки.',
+  chat3: 'Открой группу «Без куратора» в WhatsApp.',
+  alarm3: 'Поставь будильник на завтра.',
+  sleep3: 'Пора спать. Ложись на диван в гостиной.',
+  complete: ''
+};
+
+function createThirdDay(story,layer,scene,actors,guide,go,in108) {
+  const phone=createClassPhone(story,()=>evening.readChat());
+  const heading=document.querySelector('#storyObjective span');
+  const {sequence,wait,blackout}=scene;
+  const classroom=createWednesdayClass(story,layer,scene,actors,go,restart);
+  const evening=createThirdEvening(story,layer,scene,actors,guide,go,phone,classroom.advance);
+  const morning=['shower3','dress3','bag3','leave3','commute3','computing3'];
+  let retryOffered=false;
+  let fareNote=null;
+  function findFare() {
+    if(fareNote?.parent)return fareNote;
+    fareNote=gameMoney.nearestDrop(activeWorld);
+    if(fareNote||story.foundFare3)return fareNote;
+    // Early buses run before pedestrians appear. Leave one lost note on the walk from entrance 4.
+    for(const [x,z] of [[14.8,8.5],[16.8,8.5],[23,8.5]]){
+      const source={id:'morning-fare',root:{position:{x,z}},heading:0};
+      const note=gameMoney.dropFrom(activeWorld,'home',source);
+      if(note){fareNote=note.root;break;}
+    }
+    return fareNote;
+  }
+  function pickedUp(event) {
+    if(fareNote&&!fareNote.parent&&event.detail.reason==='pickup'){
+      story.foundFare3=true;
+      playerNeeds.save();
+    }
+  }
+  addEventListener('game:cash-change',pickedUp);
+
+  function restart() {
+    const checkpoint=story.dayThreeStart;
+    // Use the original pockets, wallet, previous choices and wake time, including in tester mode.
+    frontEnd.start('story',true,checkpoint);
+  }
+  function wake() {
+    const mother=offset=>(t,seconds)=>actors.mom(true,offset+seconds);
+    const first=thirdVoice(1,(t,seconds)=>{
+      actors.mom(true,seconds);
+      scene.eyelids(characterEase(t*1.3)*(.81+.19*Math.cos(t*4*Math.PI)));
+    });
+    first.start=()=>gamePhone.alarm.ring(story.tone||gamePhone.alarm.snapshot().tone);
+    sequence([
+      first,thirdVoice(2,mother(1.31)),thirdVoice(3,mother(4.86)),
+      wait(.44,blackout),
+      wait(.4,()=>{
+        blackout(1);
+        activeWorld.updateCharacters(null,true);
+        C.position.set(-3.7,1.7,-4.94);
+        feetY=0;
+        actors.lookAt(-2.36,1.46,-4.24);
+      }),
+      wait(.74,t=>blackout(1-characterEase(t)))
+    ],()=>go('shower3'));
+  }
+  function start() {
+    if(story.completed)return;
+    if(story.step==='dream3') {
+      // Take the snapshot before attaching it to the story to avoid recursive saves.
+      story.dayThreeStart=JSON.parse(JSON.stringify(playerNeeds.capture({...story})));
+      scene.beginDream(wake,thirdDream);
+    }
+    if(story.step==='algorithms')classroom.teach();
+    if(story.algorithmsHomework&&currentLocation==='college1')classroom.restoreBoard();
+    if(story.step==='afterEnglish'&&currentLocation==='college1')classroom.dismissal();
+    if(evening.active)evening.start();
+    if(['back108','englishNotes','englishCheck','englishQuestion','englishReply'].includes(story.step)){
+      if(currentLocation==='college1')classroom.english();
+      else go('return108');
+    }
+  }
+  function taskAtHome() {
+    if(!story.showered3)return 'shower3';
+    if(playerClothing.equipped!=='uniform')return 'dress3';
+    if(!playerInventory.backpackEquipped)return 'bag3';
+    return 'leave3';
+  }
+  function route() {
+    const step=story.step;
+    let pointer=step, text=dayThreeGoals[step];
+    const world=currentLocation;
+    if(world==='apartment'){
+      pointer=({shower3:'shower',dress3:'dress',bag3:'bag',leave3:'leave'})[step];
+    } else if(world==='entrance4'){
+      pointer='stairs';
+      text='Спустись на первый этаж и выйди из подъезда.';
+    } else if(busTransit.aboard) {
+      text='Дождись остановки у колледжа и выйди из автобуса.';
+    } else if(world==='home'){
+      const short=gameCash.balance<BUS_ROUTE.fare;
+      pointer=short?'cash':'bus';
+      if(short)text='Не хватает денег на проезд. Осмотрись на тротуаре и подбери купюру.';
+    } else if(world==='college2'){
+      pointer='return';
+      text='Выйди из второго корпуса и иди в первый.';
+    } else if(world==='college1'){
+      if(step==='computing3')pointer='to108';
+      if(step==='restroom3')pointer='restroom';
+    }
+    heading.textContent=morning.includes(step)?'ТРЕТЬЕ СЕНТЯБРЯ':'ПЕРЕМЕНА';
+    guide.render({step:pointer},pointer==='cash'?findFare()?.position:null,text);
+  }
+  function update() {
+    const world=currentLocation;
+    if(evening.active)return evening.update();
+    if(story.step==='afterEnglish'&&in108())return classroom.dismissal();
+    if(irinaAttendance.blocked()&&world==='college'&&!collegeAdmission.pending){
+      if(!retryOffered){
+        retryOffered=true;
+        guide.hide();
+        scene.ask(irinaAttendance.restriction(),[[true,'Начать третий день заново']],restart);
+      }
+      return;
+    }
+    if(morning.includes(story.step)){
+      if(world==='apartment')go(taskAtHome());
+      else if(world==='home'||world==='entrance4'||busTransit.aboard)go('commute3');
+      else go('computing3');
+      if(in108()){
+        guide.hide();
+        classroom.enter();
+        return;
+      }
+    }
+    if(story.step==='restroom3'&&world==='college1'&&playerNeeds.readings.toilet===100)go('return108');
+    if(story.step==='return108'&&in108()){
+      go('back108');
+      classroom.english();
+      return;
+    }
+    if(!scene.busy)route();
+  }
+  function handle(target) {
+    if(story.completed)return false;
+    if(evening.active)return evening.handle(target);
+    if(target.action==='sleepOnSofa'){
+      showNotice(dayThreeGoals[story.step],2800);
+      return true;
+    }
+    if(target.action==='exitCollege1'&&['return108','restroom3'].includes(story.step)){
+      showNotice(dayThreeGoals[story.step],2700);
+      return true;
+    }
+    return false;
+  }
+  return {
+    start,update,handle,phone,
+    target(){return null;},
+    showered(){story.showered3=true;update();playerNeeds.save();},
+    momTime(ms){return evening.momTime(ms);},
+    get testing(){return evening.washing;},
+    frame(now){phone.tick(now);classroom.animateClass(now);return false;},
+    clockLimit(){return evening.clockLimit();},
+    canBoard(origin){return story.completed||(evening.active?story.step==='return3'&&origin==='college':origin==='home');},
+    suspend(){classroom.suspend();evening.suspend();},
+    reset(){removeEventListener('game:cash-change',pickedUp);phone.reset();classroom.reset();evening.dispose();}
+  };
+}
 function createFirstDay() {
   const layer=document.createElement('div');
   layer.id='firstDay';
@@ -23593,7 +25870,7 @@ function createFirstDay() {
   const door108=()=>activeWorld.interactiveClassroomDoors?.find(door=>door.number==='108');
   const steps=Object.keys(dayOneGoals);
   const isBefore=step=>!!story&&steps.indexOf(story.step)<steps.indexOf(step);
-  const lesson=()=>story&&['restroom','cafeteria','queue','counter','eat'].includes(story.step);
+  const lesson=()=>story&&['restroom','cafeteria','queue','counter','eat','restroom3'].includes(story.step);
   const setTime=(hour,minute)=>gameTime.set(gameTime.get().day,hour,minute);
 
   let sleepPose=null,bedtimeView=null;
@@ -23675,10 +25952,24 @@ function createFirstDay() {
     second.start();
     return story;
   }
+  function thirdDay(tone) {
+    second?.reset();
+    if(story.chapter!==3) {
+      Object.assign(story,{chapter:3,completed:false,tone});
+      go('dream3');
+    }
+    document.documentElement.dataset.dayOne=story.step;
+    second=createThirdDay(story,layer,scene,actors,guide,go,in108);
+    second.start();
+    return story;
+  }
   function start(saved) {
     reset();
     layer.hidden=false;
     story={chapter:1,dayOne:true,step:'dream',rodeBus:false,completed:false,...saved};
+    updateReputation();
+    if(story.completed&&story.chapter===3)document.getElementById('storyObjective').hidden=true;
+    if(story.chapter===3)return thirdDay(story.tone);
     if(story.chapter===2||(story.step==='complete'&&currentLocation==='apartment'&&gameTime.get().day===2))return nextDay();
     if(saved&&!saved.dayOne) {
       // Existing players already received their starting cash in the older chapter.
@@ -23700,10 +25991,18 @@ function createFirstDay() {
     if(story.step==='dream')scene.beginDream(wakeUp);
     return story;
   }
+  function updateReputation(){
+    // Derive from unique decisions, including older saves. Replays cannot farm points.
+    if(story.misha&&!story.choices?.mishaLunch)story.choices={...story.choices,
+      mishaLunch:{day:1,answer:story.misha,effect:story.misha==='helped'?'positive':'negative'}};
+    story.reputation=Object.values(story.choices||{}).reduce((sum,c)=>
+      sum+(c.effect==='positive'?1:c.effect==='negative'?-1:0),0);
+  }
   function go(next) {
     if(!story||story.step===next)return;
     const previous=story.step;
     story.step=next;
+    updateReputation();
     document.documentElement.dataset.dayOne=next;
     story.completed=next==='complete';
     story.rodeBus=false;
@@ -23959,7 +26258,7 @@ function createFirstDay() {
     return {id:'day-one-'+action,action,icon:icons[action]||(action==='washFace'?icons.shower:icons.daySeat),caption,hint:hint+' · E или кнопка',allowed:true};
   }
   function target() {
-    if(currentLocation==='apartment'&&playerInventory.backpackEquipped&&['shelve','unpack'].includes(story?.step)&&distance(-3.19,-.46)<1.72)
+    if(currentLocation==='apartment'&&playerInventory.backpackEquipped&&['shelve','unpack','unpack3'].includes(story?.step)&&distance(-3.19,-.46)<1.72)
       return interact('putBag','Положить','Оставить рюкзак на полке над телевизором');
     const custom=second?.target();if(custom)return custom;
     if(currentLocation==='apartment'&&activeWorld.roomAt(C.position.x,C.position.z)==='Ванная'&&
@@ -24071,7 +26370,8 @@ function createFirstDay() {
     },
     slept(wake){
       if(story?.step==='sleep'){nextDay(wake.tone);return true;}
-      if(story?.step==='night')go('complete');
+      if(story?.step==='night'){thirdDay(wake.tone);return true;}
+      if(story?.step==='sleep3')go('complete');
       return false;
     },
     suspend(){scene.suspend();second?.suspend();}};
@@ -24182,7 +26482,7 @@ function createGameFrontEnd(){
  const testButton=document.getElementById('testStory');
  testButton.onclick=()=>showPanel('testStory','pause');
  for(const button of panel.querySelectorAll('[data-story-test]')){
-  button.onclick=()=>startGame('story',true,null,Number(button.dataset.storyTest));
+  button.onclick=()=>startGame('story',true,null,Number(button.dataset.storyTest)||button.dataset.storyTest);
  }
  const titles={testStory:'Тест сюжета',settings:'Настройки',support:'Поддержка',advertising:'Реклама',donation:'Пожертвование',pause:'Пауза',chapter:'Первое сентября'};
  function showPanel(name,origin=phase){
@@ -24240,27 +26540,47 @@ function createGameFrontEnd(){
   busTransit=createBusTransit();busTransit.attach(activeWorld,currentLocation);busTransit.update(0,true);
  }
  function startGame(mode,present=false,saved=null,previewDay=0){
+  const eveningPreview=previewDay==='evening';
+  const englishPreview=previewDay==='english'||eveningPreview;
+  if(englishPreview)previewDay=3;
+  if(saved?.story?.chapter===2 && saved.story.step==='complete'){
+   // The previous build saved after the second night, with the alarm already off.
+   const wake=saved.time>=2880&&saved.time<3480?saved.time:2880+(saved.alarm?.minute??390);
+   saved={...saved,location:'apartment',spawn:undefined,time:wake,attendance:null,
+    story:{...saved.story,chapter:3,step:'dream3',completed:false,tone:saved.alarm?.tone||'classic'}};
+  }
   testingStory=!!previewDay||!!saved?.story?.preview;
   if(!['story','tester'].includes(mode))throw Error('Unknown game mode');
   window.firstDay?.reset();
   stopMusic(true);resetInput();timeControls.close();panel.hidden=true;currentPanel=null;intro.hidden=true;start.style.display='none';
   phase='launching';gameMode=mode;root.dataset.mode=mode;root.dataset.screen='chapter';
   window.playerNeeds?.arm(mode,saved);
-  const location=saved?.location??(mode==='story'?'apartment':'college');
+  const location=englishPreview?'college1':saved?.location??(mode==='story'?'apartment':'college');
   const enter=()=>{
    locations.home?.playground?.resetRider?.();
    irinaAttendance.reset();window.gameWeather?.reset();momFamily.reset();window.gamePhone?.reset();
    playerInventory.reset(mode);playerSprint.reset();clothingStore.reset();window.gameCash?.reset();
    playerClothing.reset();playerAvatar.setOutfit('casual');locations.apartment?.wardrobe.refreshClothes();
    resetTrip();for(const world of Object.values(locations))if(world)world.state=null;
-   const minute=saved?.time??(previewDay===2?1830:mode==='story'?8*60+35:7*60+30);
-   gameTime.set(Math.floor(minute/(24*60))+1,Math.floor(minute/60)%24,minute%60);
+   const minute=saved?.time??(previewDay>=2?(previewDay-1)*1440+390:mode==='story'?8*60+35:7*60+30);
+   if(eveningPreview)gameTime.set(3,9,30);
+   else if(englishPreview)gameTime.set(3,8,50);
+   else gameTime.set(Math.floor(minute/(24*60))+1,Math.floor(minute/60)%24,minute%60);
    // Restore carried items before crossing any key-gated apartment transition.
    if(saved)window.playerNeeds?.restoreProgress(saved);
-   if(previewDay===2){
+   if(previewDay===2||previewDay===3){
     playerInventory.collect('watch');playerInventory.collect('intercomKey');
-    gameCash.credit(150,'test-story');
-    story={chapter:2,dayOne:true,step:'tanya',tone:'classic',preview:true,completed:false,misha:'helped'};
+    gameCash.credit(previewDay===3?100:150,'test-story');
+    story={chapter:previewDay,dayOne:true,step:previewDay===3?'dream3':'tanya',tone:'classic',preview:true,completed:false,misha:'helped'};
+    if(previewDay===3)Object.assign(story,{mathDone:true,group:true,messages:19,discussed:true,
+     gradesPosted:true,sawGrade:true,correct:20,score:80});
+    if(englishPreview){
+     Object.assign(story,{step:'back108',electionAnnounced:true,algorithmsHomework:true});
+     if(eveningPreview)Object.assign(story,{step:'afterEnglish',englishHomework:true,
+       choices:{bogdanQuestion:{day:3,answer:'asked'},bogdanGrades:{day:3,answer:'help',effect:'positive'}}});
+     playerClothing.equipped='uniform';playerClothing.slots[0]='casual';playerAvatar.setOutfit('uniform');
+     playerInventory.equipBackpack();
+    }
    }
    const spawn=saved?.spawn;
    if(currentLocation!==location)switchLocation(location,{fresh:true,spawn,exitingCollege:true,fromApartment:true,exiting:true,deferRender:present,restarting:true});
@@ -24291,6 +26611,7 @@ function createGameFrontEnd(){
  function focusable(){return Array.from((panel.hidden?start:panel).querySelectorAll('button,input,a')).filter(element=>!element.disabled&&!element.hidden&&element.getClientRects().length);}
  addEventListener('keydown',event=>{
   if(phase==='game'){
+   if(event.target.closest?.('#firstDay .writingName'))return;
    if(clothingStore.opened)return;
    if(gameMode==='story'&&['KeyF','KeyL','KeyT'].includes(event.code)){event.preventDefault();event.stopImmediatePropagation();return;}
    if(event.code==='Escape'&&!event.repeat&&!timeControls.opened&&!choicesOpen()&&!activeWorld.playground?.occupied&&!activeWorld.dining?.occupied){event.preventDefault();event.stopImmediatePropagation();pause();}return;

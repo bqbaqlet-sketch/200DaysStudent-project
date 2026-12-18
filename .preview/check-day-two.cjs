@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 // Uses the state produced by check-day-one.cjs, including money, choices and alarm.
-module.exports=function checkDayTwo({w,d,run,tick,advance,verify,act,finish,go,position,pick,elapse}){
+module.exports=async function checkDayTwo({w,d,run,tick,advance,verify,act,finish,go,position,pick,elapse}){
  for(let i=0;i<11;i++){elapse(1250);d.querySelector('#firstDay .dream').click();}
  finish();advance();verify('wash');
  assert(!run('gamePhone.alarm.snapshot().enabled'));
@@ -98,8 +98,9 @@ module.exports=function checkDayTwo({w,d,run,tick,advance,verify,act,finish,go,p
  run('gamePhone.close()');advance();
  position(-3.64,-4.97,.76,-.63);act('sleepOnSofa');assert(!run('firstDay.busy'));
  run("gamePhone.open();gamePhone.show('alarm')");d.querySelector('#phoneAlarmToggle').click();run('gamePhone.close()');advance();verify('night');
- position(-3.64,-4.97,.76,-.63);act('sleepOnSofa');finish();advance();verify('complete');
+ position(-3.64,-4.97,.76,-.63);act('sleepOnSofa');finish();advance();verify('dream3');
  assert.equal(run('gameTime.get().day'),3);
+ await require('./check-day-three.cjs')({w,d,run,tick,advance,verify,act,finish,go,position,pick,elapse});
  // A second attempt from the same checkpoint tests automatic collection on timeout.
  run("mainMenu.start('story',false,window.restorePoint)");
  elapse(839000);run('firstDay.frame(performance.now())');
@@ -110,7 +111,7 @@ module.exports=function checkDayTwo({w,d,run,tick,advance,verify,act,finish,go,p
  console.log('PASS day two, checkpoint, early hand-in and timeout');
  const originalCheckpoint=w.localStorage.getItem('200daysstudent.checkpoint.v1');
  assert(originalCheckpoint);
- for(const [day,dream,step] of [[1,'dream','shower'],[2,'tanya','wash']]){
+ for(const [day,dream,step] of [[1,'dream','shower'],[2,'tanya','wash'],[3,'dream3','shower3']]){
   run("mainMenu.start('tester');mainMenu.pause()");
   const test=d.querySelector('#testStory');
   assert(!test.hidden);test.click();
@@ -125,5 +126,5 @@ module.exports=function checkDayTwo({w,d,run,tick,advance,verify,act,finish,go,p
   assert(run('playerNeeds.save()'));
   assert.equal(w.localStorage.getItem('200daysstudent.checkpoint.v1'),originalCheckpoint);
  }
- console.log('PASS both day previews preserve the main checkpoint');
+ console.log('PASS all three day previews preserve the main checkpoint');
 };

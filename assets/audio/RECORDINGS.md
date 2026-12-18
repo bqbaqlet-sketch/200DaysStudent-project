@@ -1,6 +1,12 @@
 # Звук в игре
 
-Для проекта написаны две самостоятельные инструментальные темы. «Сон» (`assets/story/dream.mp3`) звучит при чтении обоих снов, «Осень» (`assets/weather/music/autumn.mp3`) играет в сентябре, октябре и ноябре. Обе темы созданы без сторонних сэмплов и цитат.
+На английском 3 сентября звучат 29 авторских записей. Для реакции группы смонтированы
+[small group laugh 2.flac](https://freesound.org/people/tim.kahn/sounds/30039/) автора tim.kahn
+и [group_laugh_short.aif](https://freesound.org/people/thanvannispen/sounds/30282/) автора thanvannispen.
+Обе записи доступны по [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Информация об обработке и лицензии включена в [CREDITS.txt](../story/english/CREDITS.txt).
+
+Для трёх снов написаны три вариации одной инструментальной темы. В [первом сне](../story/dream.mp3) слышны мягкие клавиши, во [втором](../story/dream-2.mp3) ярче звучат струнные, в [третьем](../story/dream-3.mp3) усиливается низкий пульс. При звучании реплик громкость музыки снижается. «Осень» (`assets/weather/music/autumn.mp3`) играет в сентябре, октябре и ноябре. Обе темы созданы без сторонних сэмплов и цитат.
 
 В игре используются фрагменты записей Freesound под [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 

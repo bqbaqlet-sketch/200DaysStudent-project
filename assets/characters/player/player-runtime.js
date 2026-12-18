@@ -38,8 +38,33 @@ function playerGripFrame(side,profile){
  const forward=new THREE.Vector3(side*.64,-.768,0).normalize(),normal=new THREE.Vector3(side*.768,.64,0).normalize(),width=new THREE.Vector3(0,0,1),radius=profile==='spoon'?.024:profile==='chain'?.018:profile==='run'?.052:.035;
  return {forward,normal,width,radius,center:forward.clone().multiplyScalar(.072).addScaledVector(normal,-radius).addScaledVector(width,.006)};
 }
+// In the unmirrored player mesh the anatomical left hand is on positive X (joint 11).
+// Narrow the fan of fingers and curve them from the knuckles, preserving the original cuff.
+function relaxedLeftPalm(geometry){
+ const result=geometry.clone(),position=result.attributes.position;
+ const wrist=new THREE.Vector3(...playerCharacterAsset.joints[11][2]);
+ const {forward,normal,width}=playerGripFrame(1),point=new THREE.Vector3();
+ const smooth=THREE.MathUtils.smoothstep;
+ for(let i=0;i<position.count;i++){
+  if(position.getX(i)<.596)continue;
+  point.fromBufferAttribute(position,i).sub(wrist);
+  const u=point.dot(forward),v=point.z,w=point.dot(normal);
+  if(u<=0||Math.abs(w)>.102)continue;
+  const blend=smooth(u,0,.068),thumb=smooth(v,.039,.065)*(1-smooth(u,.077,.104));
+  const hinge=.058,radius=.133,angle=Math.max(0,u-hinge)/radius;
+  const along=angle?hinge+(radius+w)*Math.sin(angle):u;
+  const depth=(radius+w)*Math.cos(angle)-radius+thumb*.024*blend;
+  const across=v*(1-.28*blend)-.009*blend;
+  point.copy(wrist).addScaledVector(forward,along).addScaledVector(normal,depth).addScaledVector(width,across);
+  position.setXYZ(i,point.x,point.y,point.z);
+ }
+ result.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(position.count*3),3));
+ result.computeVertexNormals();
+ return result;
+}
 function playerClosedHands(geometry,profile){
  if(profile==='spoon')return curlMealHand(geometry,new THREE.Vector3(...playerCharacterAsset.joints[11][2]),playerGripFrame(1,'spoon'));
+ if(profile==='palm')return relaxedLeftPalm(geometry);
  // The supplied models have rigid open hands. Bend their existing fingers in
  // bind space; keep the texture, wrist, skin weights and the original open mesh.
  const result=geometry.clone(),position=result.attributes.position,point=new THREE.Vector3(),smooth=THREE.MathUtils.smoothstep;
@@ -65,7 +90,9 @@ function applyPlaygroundGrips(model,grips){
   const forward=new THREE.Vector3().crossVectors(normal,axis).multiplyScalar(side),source=new THREE.Matrix4().makeBasis(frame.forward,frame.normal,frame.width.clone().multiplyScalar(side)),destination=new THREE.Matrix4().makeBasis(forward,normal,axis.clone().multiplyScalar(side));
   const orientation=grip.orientation??new THREE.Quaternion().setFromRotationMatrix(destination).multiply(new THREE.Quaternion().setFromRotationMatrix(source).invert());
   const wrist=grip.center.clone().sub(frame.center.clone().applyQuaternion(orientation)),goal=wrist.applyMatrix4(inverse).sub(arm.position),upper=elbow.position.length(),lower=hand.position.length();
-  const distance=THREE.MathUtils.clamp(goal.length(),Math.abs(upper-lower)+.0002,upper+lower-.0002),direction=goal.normalize(),pole=grip.profile==='chain'?new THREE.Vector3(side*.4,-.5,1):new THREE.Vector3(side*.3,-.5,-.5);pole.addScaledVector(direction,-pole.dot(direction)).normalize();
+  const distance=THREE.MathUtils.clamp(goal.length(),Math.abs(upper-lower)+.0002,upper+lower-.0002),direction=goal.normalize();
+  const pole=grip.pole?.clone()??(grip.profile==='chain'?new THREE.Vector3(side*.4,-.5,1):new THREE.Vector3(side*.3,-.5,-.5));
+  pole.addScaledVector(direction,-pole.dot(direction)).normalize();
   const along=(upper*upper+distance*distance-lower*lower)/(2*distance),upperVector=direction.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,upper*upper-along*along))),lowerVector=direction.multiplyScalar(distance).sub(upperVector);
   const upperTurn=new THREE.Quaternion().setFromUnitVectors(elbow.position.clone().normalize(),upperVector.normalize()),lowerTurn=new THREE.Quaternion().setFromUnitVectors(hand.position.clone().normalize(),lowerVector.normalize().applyQuaternion(upperTurn.clone().invert()));
   const handTurn=bodyTurn.clone().invert().multiply(orientation);
@@ -394,7 +421,7 @@ function createPlayerAvatar(){
   const look=activity?.look??THREE.MathUtils.clamp(headTurn,-.75,.75),headPitch=activity?.headPitch??THREE.MathUtils.clamp(-C.rotation.x,-.65,.60);
   const breathingLean=recoveryBlend*(.16+.027*Math.sin(now*7.4));
   const lap=rider&&sitting>0?[-1,1].map(sign=>({x:.155*sign,y:height+.125,z:.263,flex:.06,weight:sitting})):null;
-  model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045+breathingLean,leanSide:activity?.leanSide||0,handTargets:activity?.hands??lap,look,headPitch});
+  model.pose({height,sitting,gait:activity?.gait??gait,walking,time:now,lean:activity?.lean??walking*.045+breathingLean,leanSide:activity?.leanSide||0,torsoTurn:activity?.torsoTurn??0,handTargets:activity?.hands??lap,look,headPitch});
   if(runBlend>0)applyRunningPose(runGait,runStride,runBlend,look,headPitch,runDirection);
   setGrip(activity?.handProfile||activity?.grips?.find(grip=>grip)?.profile||(runBlend>.65?'run':null));applyPlaygroundGrips(model,activity?.grips);applyPlayerHandRotations(model,activity?.palmRest?restingHands:activity?.handRotations,activity?.palmRest);applyPlaygroundFeet(model,activity?.feet);eyes.sample(now,activity?.sleeping);shadow.visible=!activity&&!fly&&sitting<.15;wasPlayground=!!activity;
   previous.copy(C.position);anchor.updateWorldMatrix(true,true);

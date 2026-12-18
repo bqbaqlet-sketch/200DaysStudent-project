@@ -68,7 +68,15 @@ function createApartmentDining(scene,floorScale,chairs,colliders,groundAt){
   placeMealSpoon(spoon,hand.localToWorld(frame.center),model.root.localToWorld(rider.spoonTip.clone()));
  }
  function reset(){rider=null;completed.clear();Object.assign(state,{phase:'standing',progress:0,meal:null,completed:[]});food.scale.setScalar(1);spoon.visible=false;}
- addEventListener('keydown',event=>{if(event.code==='Escape'&&!event.repeat&&rider&&frontEnd?.phase==='game'){event.preventDefault();event.stopImmediatePropagation();act('diningExit');}},true);
- return {chairs,seat,table,plate,food,spoon,state,update,updateSpoon,act,target,reset,freeExit,clearAt,
+ function finishDinner(){
+  rider=null;state.phase='standing';plate.visible=spoon.visible=false;
+  const [x,z]=freeExit()||[4.48,2.15];
+  C.position.set(x,1.7,z);feetY=0;resetInput();
+ }
+ addEventListener('keydown',event=>{if(event.code==='Escape'&&!event.repeat&&rider&&frontEnd?.phase==='game'){
+  event.preventDefault();event.stopImmediatePropagation();
+  if(!window.firstDay?.handle({action:'diningExit'}))act('diningExit');
+ }},true);
+ return {chairs,seat,table,plate,food,spoon,state,update,updateSpoon,act,target,reset,freeExit,clearAt,finishDinner,
   get occupied(){return !!rider;},get avatarPose(){return rider?{position:rider.position,yaw:rider.yaw,height:rider.height,sitting:rider.sitting,lean:.035,hands:rider.hands,grips:rider.grips,handProfile:rider.grips?'spoon':null}:null;}};
 }
