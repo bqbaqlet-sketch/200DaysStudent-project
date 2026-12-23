@@ -79,6 +79,8 @@ function createDayActors() {
     head.updateWorldMatrix(true,true);
   }
   function sit() {
+    const chair=activeWorld.bogdan108.root.parent.getObjectByName('egor-108-chair');
+    window.playerBackpack.place(chair);
     seated={position:seat,yaw:Math.PI/2,height:.535,sitting:1,lean:.045};
     document.documentElement.classList.add('storySeated');
     resetInput();
@@ -90,6 +92,7 @@ function createDayActors() {
   }
   function stand() {
     if(!seated)return;
+    window.playerBackpack.place(null);
     seated=null;
     document.documentElement.classList.remove('storySeated');
     if(currentLocation!=='college1')return;

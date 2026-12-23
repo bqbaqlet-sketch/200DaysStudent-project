@@ -1,5 +1,7 @@
 function createInventoryInterface(){
  const icons={
+  notebook:'<rect x="5" y="3" width="23" height="26" rx="3" fill="#68bcb2" stroke="#a4e4d6"/><path d="M9 4v24" stroke="#216c72"/><rect x="12" y="8" width="13" height="8" rx="1" fill="#fffbe9" stroke="none"/><path d="M14 11h8m-8 2h6" stroke="#445464" stroke-width=".9"/>',
+  ballpen:'<path d="m4 28 2-7L23 4q2-2 5 1l-1 4L10 26Z" fill="#589ae4" stroke="#bddffc"/><path d="m18 6 4 4m-15 11 4 4M4 28l3-3" stroke="#fff"/>',
   food:'<path d="M3 18h26m-24 4h22l-2 5H7zM5 14a11 8 0 0 1 22 0zM11 10h1m7-2h1"/>',
   drink:'<path d="M6 10h20l-3 18H9zm-1 0h22M17 10l3-7h6"/>',
   inventory:'<path d="M9 10V8a7 7 0 0 1 14 0v2M8 10h16l3 5v14H5V15zM9 21h14v8M9 15h14"/>',
@@ -41,9 +43,10 @@ function createInventoryInterface(){
  function available(){return frontEnd?.phase==='game'&&!document.hidden&&sw>=sh&&!renderingRecovery.blocked;}
  function refresh(){
   const data=playerInventory.slots,equipped=playerInventory.backpackEquipped;
+  const lesson=window.firstDay?.step==='tools4'?firstDay.second.stationery:null;
   if(selected!==null&&(selected>=data.length||!data[selected]))selected=null;
   panel.dataset.capacity=String(data.length);count.textContent=data.filter(Boolean).length+' / '+data.length;
-  bagLabel.textContent=equipped?'Рюкзак надет':'Рюкзак дома';
+  bagLabel.textContent=!equipped?'Рюкзак дома':window.playerBackpack?.onChair()?'Рюкзак на спинке стула':'Рюкзак надет';
   bagStatus.textContent=equipped?'5 карманов + 15 ячеек рюкзака':playerInventory.storedItems.length?'На полке · Внутри: '+playerInventory.storedItems.length:'На полке над телевизором';
   remove.hidden=!equipped;remove.disabled=currentLocation!=='apartment';remove.title=remove.disabled?'Снять рюкзак можно только в квартире':'Вернуть рюкзак на полку вместе с его содержимым';
   slots.replaceChildren();
@@ -51,10 +54,15 @@ function createInventoryInterface(){
    const button=document.createElement('button');button.type='button';button.className='inventorySlot';button.dataset.inventorySlot=String(index);button.dataset.empty=String(!id);button.dataset.bag=String(index>=5);
    button.setAttribute('aria-pressed',String(selected===index));
    const item=id?playerInventory.describe(id):null;button.setAttribute('aria-label','Ячейка '+(index+1)+': '+(item?.name||'пусто'));
+   if(lesson){
+    button.disabled=!lesson.matches(id);
+    button.dataset.take=String(!button.disabled);
+   }
    const number=document.createElement('span');number.className='inventorySlotNumber';number.textContent=String(index+1);button.append(number);
    if(item){const image=document.createElement('span');button.dataset.item=id;image.innerHTML=id.startsWith('food-')?foodIllustration(id.slice(5)):svg(item.icon);const name=document.createElement('span');name.className='inventorySlotName';name.textContent=id==='intercomKey'?'Ключ':item.name;button.append(image,name);button.title=item.name;}
-   button.draggable=!!id&&!item.fixed;
+   button.draggable=!lesson&&!!id&&!item.fixed;
    press(button,()=>{
+    if(lesson){if(lesson.matches(id)){selected=index;refresh();}return;}
     if(selected===null){if(!id)return;selected=index;refresh();}
     else if(selected===index){selected=null;refresh();}
     else{const from=selected;selected=null;if(!playerInventory.move(from,index))refresh();}
@@ -70,6 +78,18 @@ function createInventoryInterface(){
   }
   else help.textContent=window.firstDay?.step==='eat'?'Выбери булочку или воду. Здесь появится кнопка действия.':equipped?'Последние 15 ячеек останутся в рюкзаке, если его снять.':'Нажмите на предмет, затем на ячейку, чтобы переместить его.';
   const item=selected===null?null:playerInventory.describe(data[selected]);
+  if(lesson){
+   const ready=lesson.matches(item?.id);
+   help.textContent=ready?item.description:lesson.prompt;
+   if(ready||lesson.loan){
+    const take=document.createElement('button');
+    take.type='button';take.className='inventoryUseItem';take.dataset.supply=lesson.kind;
+    take.textContent=lesson.loan?'Взять со стола':'Достать';
+    press(take,()=>{selected=null;lesson.take(ready?item.id:null);refresh();});
+    help.append(take);
+   }
+   return;
+  }
   if(item?.useLabel){
    const use=document.createElement('button'),slot=selected;use.type='button';use.className='inventoryUseItem';use.textContent=item.useLabel;
    press(use,()=>{if(playerInventory.use(slot))slots.querySelector('[data-inventory-slot="'+slot+'"]')?.focus({preventScroll:true});});help.append(use);

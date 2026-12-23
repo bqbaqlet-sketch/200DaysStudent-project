@@ -2,8 +2,12 @@ function createGameWeather(){
  const worlds=new Map(),audio=createSeasonAudio();let state=seasonalState(gameTime.get().absoluteMinute),previousLocation=null,fall=0,cooldown=0,iceTime=0,slips=0,drop=0,ending=false;
  const velocity=new THREE.Vector2(),motion=new THREE.Vector2();
  const badge=document.createElement('div');badge.id='weatherBadge';badge.setAttribute('aria-label','Сезон и погода');document.getElementById('hudPanel').append(badge);
- const final=document.createElement('div');final.id='seasonEnding';final.hidden=true;final.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="seasonEndingTitle"><span>15 ИЮЛЯ</span><h2 id="seasonEndingTitle">До встречи, студент</h2><p>История завершается в середине лета.<br>Спасибо за этот учебный год.</p><button type="button">В главное меню</button></section>';document.body.append(final);
- final.querySelector('button').onclick=()=>{ending=false;final.hidden=true;audio.pause();mainMenu.returnToMenu();};
+ const final=makeGameDialogue('seasonEndingTitle','До встречи, студент');
+ final.id='seasonEnding';final.hidden=true;
+ final.querySelector('.dialoguePrompt').insertAdjacentHTML('afterend','<p class="dialogueDetail">15 июля · История завершается в середине лета.<br>Спасибо за этот учебный год.</p>');
+ dialogueButtons(final,[[true,'В главное меню']],()=>{ending=false;final.hidden=true;audio.pause();mainMenu.returnToMenu();});
+ final.addEventListener('keydown',event=>gameDialogueKey(final,event));
+ document.body.append(final);
  const preview=document.createElement('div');preview.id='seasonPreview';preview.innerHTML='<p>Проверка сезонов</p><div>'+[['Первый снег',11,1],['Зима',11,15],['Весна',3,22],['Лето',6,10],['Осень',9,18]].map(([label,month,date])=>'<button type="button" data-season-date="'+month+','+date+'">'+label+'</button>').join('')+'</div>';
  document.querySelector('#timeControls .timeCard').append(preview);
  for(const button of preview.querySelectorAll('button'))inventoryUI.bindPress(button,()=>{if(gameMode!=='tester')return;const [month,date]=button.dataset.seasonDate.split(',').map(Number);window.gameWeather.preview(month,date);const clock=gameTime.get();document.getElementById('timeDay').value=clock.day;document.getElementById('timeValue').value=String(clock.hour).padStart(2,'0')+':'+String(clock.minute).padStart(2,'0');document.getElementById('timeReadout').textContent=gameDate().label+' · '+SEASON_NAMES[gameWeather.state.season];});

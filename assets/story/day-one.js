@@ -11,10 +11,12 @@ function createFirstDay() {
     </button>
     <div class="shade" hidden></div>
     <div class="subtitle" role="status" hidden><strong></strong><span></span></div>
-    <div class="question" role="dialog" aria-modal="true" aria-labelledby="storyQuestion" hidden>
-      <section><p id="storyQuestion"></p><div class="answers"></div></section>
-    </div>
     <button class="soundRetry" hidden>Включить звук</button>`;
+  const question=makeGameDialogue('storyQuestion');
+  question.classList.add('question');
+  question.querySelector('.dialogueButtons').classList.add('answers');
+  question.hidden=true;
+  layer.append(question);
   document.body.append(layer);
   const scene=createDayScenes(layer);
   const actors=createDayActors();
@@ -120,12 +122,23 @@ function createFirstDay() {
     second.start();
     return story;
   }
+  function fourthDay(tone){
+    second?.reset();
+    if(story.chapter!==4){
+      Object.assign(story,{chapter:4,completed:false,tone});
+      go('dream4');
+    }
+    document.documentElement.dataset.dayOne=story.step;
+    second=createFourthDay(story,layer,scene,actors,guide,go,in108);
+    second.start();
+    return story;
+  }
   function start(saved) {
     reset();
     layer.hidden=false;
     story={chapter:1,dayOne:true,step:'dream',rodeBus:false,completed:false,...saved};
     updateReputation();
-    if(story.completed&&story.chapter===3)document.getElementById('storyObjective').hidden=true;
+    if(story.chapter===4)return fourthDay(story.tone);
     if(story.chapter===3)return thirdDay(story.tone);
     if(story.chapter===2||(story.step==='complete'&&currentLocation==='apartment'&&gameTime.get().day===2))return nextDay();
     if(saved&&!saved.dayOne) {
@@ -415,7 +428,7 @@ function createFirstDay() {
     return {id:'day-one-'+action,action,icon:icons[action]||(action==='washFace'?icons.shower:icons.daySeat),caption,hint:hint+' · E или кнопка',allowed:true};
   }
   function target() {
-    if(currentLocation==='apartment'&&playerInventory.backpackEquipped&&['shelve','unpack','unpack3'].includes(story?.step)&&distance(-3.19,-.46)<1.72)
+    if(currentLocation==='apartment'&&playerInventory.backpackEquipped&&['shelve','unpack','unpack3','unpack4'].includes(story?.step)&&distance(-3.19,-.46)<1.72)
       return interact('putBag','Положить','Оставить рюкзак на полке над телевизором');
     const custom=second?.target();if(custom)return custom;
     if(currentLocation==='apartment'&&activeWorld.roomAt(C.position.x,C.position.z)==='Ванная'&&
@@ -528,7 +541,8 @@ function createFirstDay() {
     slept(wake){
       if(story?.step==='sleep'){nextDay(wake.tone);return true;}
       if(story?.step==='night'){thirdDay(wake.tone);return true;}
-      if(story?.step==='sleep3')go('complete');
+      if(story?.step==='sleep3'){fourthDay(wake.tone);return true;}
+      if(story?.step==='sleep4'){story.finishedDay4=true;go('complete');playerNeeds.save();return true;}
       return false;
     },
     suspend(){scene.suspend();second?.suspend();}};

@@ -1,13 +1,17 @@
 function createPlayerNeeds(){
  const state=createNeedsState(),key='200daysstudent.checkpoint.v1';
- const hud=document.createElement('div'),warning=document.createElement('div'),screen=document.createElement('div');
+ const hud=document.createElement('div'),warning=document.createElement('div'),screen=makeGameDialogue('needsDefeatTitle','Поражение');
  hud.id='needsHUD';hud.setAttribute('aria-label','Состояние героя');hud.hidden=true;document.getElementById('hudPanel').append(hud);
  warning.id='needsWarning';warning.hidden=true;warning.setAttribute('role','status');document.body.append(warning);
- screen.id='needsDefeat';screen.hidden=true;screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');screen.setAttribute('aria-labelledby','needsDefeatTitle');
- screen.innerHTML=`<img class="needsDefeatBackdrop" alt="" decoding="async"><section class="needsDefeatCard"><h2 id="needsDefeatTitle">Поражение</h2><p class="needsCause"></p><p class="needsCheckpoint"></p>
-  <div class="needsDefeatButtons"><button type="button" id="needsLoad">Загрузить сохранение</button><button type="button" id="needsRestart">Начать заново</button></div></section>`;
+ screen.id='needsDefeat';screen.hidden=true;
+ screen.insertAdjacentHTML('afterbegin','<img class="needsDefeatBackdrop" alt="" decoding="async">');
+ screen.querySelector('.dialoguePrompt').insertAdjacentHTML('afterend','<p class="dialogueDetail needsCause"></p><p class="dialogueDetail needsCheckpoint"></p>');
+ const [loadButton,restartButton]=dialogueButtons(screen,[[true,'Загрузить сохранение'],[false,'Начать заново']],load=>{
+  if(load)beginFromSave();
+  else if(!sceneLoading.active){screen.hidden=true;frontEnd.start('story',true,null,frontEnd.testingStory?frontEnd.story.chapter:0);}
+ });
+ loadButton.id='needsLoad';restartButton.id='needsRestart';
  document.body.append(screen);
- const loadButton=screen.querySelector('#needsLoad'),restartButton=screen.querySelector('#needsRestart');
  const menuContinue=document.getElementById('continueStory'),saveButton=document.getElementById('saveStory'),saveStatus=document.getElementById('saveStoryStatus');
  const indicators={};
  for(const [name,label] of Object.entries(NEEDS_NAMES)){
@@ -124,6 +128,7 @@ function createPlayerNeeds(){
 
  function validStory(story){
   if(!story)return false;
+  if(story.chapter===4)return Object.hasOwn(dayFourGoals,story.step);
   if(story.chapter===3)return Object.hasOwn(dayThreeGoals,story.step);
   if(story.chapter===2)return Object.hasOwn(dayTwoGoals,story.step);
   return Object.hasOwn(dayOneGoals,story.step)||story.step==='classroom';
@@ -184,6 +189,9 @@ function createPlayerNeeds(){
   screen.querySelector('img').src=MAIN_MENU_BACKGROUNDS[backdrop];
   screen.querySelector('.needsCause').textContent=NEEDS_CAUSES[cause];
   const saved=read();loadButton.hidden=!saved;
+  screen.dataset.count=saved?'2':'1';
+  restartButton.dataset.key=screen.dataset.count;
+  restartButton.setAttribute('aria-keyshortcuts',restartButton.dataset.key);
   screen.querySelector('.needsCheckpoint').textContent=saved?
    'Сохранение · '+gameDate(Math.floor(saved.time/NEEDS_DAY)+1).label+' · '+LOCATION_LOADING[saved.location][0]:
    'Сохранение пока недоступно.';
@@ -198,8 +206,7 @@ function createPlayerNeeds(){
   notices.push(...result.warnings);if(notices.length&&noticeTimer===null)notifyNext();
   return after;
  }
- loadButton.onclick=menuContinue.onclick=beginFromSave;
- restartButton.onclick=()=>{if(!sceneLoading.active){screen.hidden=true;frontEnd.start('story',true,null,frontEnd.testingStory?frontEnd.story.chapter:0);}};
+ menuContinue.onclick=beginFromSave;
  saveButton.onclick=()=>{saveStatus.textContent=save(true)?'Игра сохранена.':'Сохранение доступно, когда герой может свободно двигаться.';};
  addEventListener('game:story-step',save);
  addEventListener('game:meal-complete',()=>consume('meal'));
@@ -208,10 +215,7 @@ function createPlayerNeeds(){
  addEventListener('keydown',event=>{
   if(!defeated||screen.hidden)return;
   event.stopImmediatePropagation();
-  if(event.code==='Tab'){
-   const other=document.activeElement===loadButton?restartButton:loadButton;
-   event.preventDefault();(other.hidden?restartButton:other).focus();
-  }else if(!['Enter','Space'].includes(event.code))event.preventDefault();
+  gameDialogueKey(screen,event);
  },true);
  addEventListener('keyup',event=>{if(defeated&&!screen.hidden)event.stopImmediatePropagation();},true);
  updateControls();refresh();

@@ -1,0 +1,84 @@
+#firstDay .dream[data-fourth=true]{
+  background:radial-gradient(ellipse at 79% 96%,#bd6b5c 0%,#884d4c70 24%,transparent 54%),
+    radial-gradient(ellipse at 14% 18%,#36475d 0%,transparent 72%),#18182c
+}
+#firstDay .dream[data-fourth=true] .page {text-shadow:0 2px 12px #130d1f66}
+#firstDay .dream[data-fourth=true]::after {animation:dayBreak 16s ease-in-out infinite alternate}
+@keyframes dayBreak {to{transform:translate(-3%,2%) scale(1.07);opacity:.78}}
+#foodShop .supplyShelf {grid-column:1/-1;margin-bottom:2px}
+#foodShop .supplyShelf button:disabled::before{content:none}
+#foodShop .supplyShelf button:disabled{opacity:.78}
+#firstDay .classHint {
+  position:absolute;top:5%;left:50%;transform:translateX(-50%);width:max-content;
+  max-width:min(75vw,600px);text-align:center;text-shadow:0 1px 3px #000,0 0 5px #000,0 2px 9px #000;
+  font-size:clamp(15px,2vw,22px);font-weight:650;pointer-events:none
+}
+#firstDay .classHint b {display:block;color:#ffe2ac;font-size:.78em;letter-spacing:.09em;margin-bottom:5px}
+html[data-day-one=tools4].storyScene #utilityDock {visibility:visible;z-index:89}
+html[data-day-one=tools4].storyScene #phoneLauncher,
+html[data-day-one=tools4].storyScene #utilityHandle,
+html[data-day-one=tools4] #removeBackpack {display:none!important}
+html[data-day-one=tools4] #inventoryPanel {z-index:90;right:50%;transform:translate(50%,-50%)}
+html[data-day-one=tools4].inventoryOpen .classHint {display:none}
+html[data-day-one=tools4] #inventoryLauncher {outline:2px solid #ffe0a3;box-shadow:0 0 15px #ffbd57b0}
+html[data-day-one=tools4] .inventorySlot[data-take=true] {border-color:#ffdd93;background:#385443}
+html[data-day-one=tools4] .inventorySlot:disabled {opacity:.55;cursor:default}
+html[data-day-one=tools4] #inventoryHelp {line-height:1.42;display:flex;align-items:center;min-height:44px}
+html[data-day-one=tools4] #inventoryHelp button {margin-left:auto}
+@media(max-height:410px){
+  html[data-day-one=tools4] #inventoryPanel {padding:7px}
+  html[data-day-one=tools4] .backpackEquipment {display:none}
+  html[data-day-one=tools4] #inventoryHelp {margin-top:3px}
+}
+#firstDay .noteProgress {
+  position:absolute;top:5%;right:4%;color:#fffdfa;min-width:145px;
+  padding:10px 15px;background:#193630e8;border-radius:12px;font:600 clamp(13px,1.6vw,17px)/1.55 system-ui;
+  box-shadow:0 3px 20px #10152233;pointer-events:none
+}
+#firstDay .noteProgress time {float:right;margin-left:1.3em;color:#f8d99b;font-variant-numeric:tabular-nums}
+#firstDay .noteProgress div {height:5px;border-radius:5px;background:#ecfdf029;margin-top:.4em;overflow:hidden}
+#firstDay .noteProgress i {display:block;background:#99e6c1;height:100%;border-radius:inherit}
+#firstDay .finishNotes{
+ position:absolute;bottom:5%;right:4%;padding:11px 17px;background:#153933ed;
+ color:#f1fcf8;font:600 clamp(12px,1.7vw,16px) system-ui;border:1px solid #eaffe74d;border-radius:10px;
+ pointer-events:auto;cursor:pointer
+}
+#phoneContent .secondGroup header nav{display:flex;gap:3px;margin-bottom:4px}
+#phoneContent .secondGroup header button{flex:1;font:600 11px system-ui;border:0;border-radius:7px;padding:7px 2px;color:white;background:#ffffff13;cursor:pointer}
+#phoneContent .secondGroup header button[aria-pressed=true]{background:#d4f8e9;color:#10483d}
+#firstDay .foldGame{
+ position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;
+ color:#183b3a;background:#0a1d22a6;backdrop-filter:blur(5px);font:500 clamp(12px,2.75vh,18px)/1.35 system-ui
+}
+#firstDay .foldGame section{
+ box-sizing:border-box;width:min(89vw,137vh,850px);padding:3.8vh 4vw 5vh;background:#f7f2e6;
+ border-radius:3.4vh;box-shadow:0 3vh 9vh #0003;text-align:center
+}
+#firstDay .foldGame header{display:flex;justify-content:space-between;align-items:center;letter-spacing:.095em;font-size:.82em;font-weight:750}
+#firstDay .foldGame header b{background:#cfebd6;padding:.45em 1em;border-radius:4em;color:#235840;letter-spacing:.01em}
+#firstDay .foldGame h2{font-size:1.85em;margin:1vh 0 .1vh;letter-spacing:-.04em}
+#firstDay .foldGame[data-item="1"] .arm{height:93%;width:43%;border-radius:19% 18% 8% 8%}
+#firstDay .foldGame[data-item="2"] .collar{border-radius:50% 50% 23% 23%;top:-8%;background:#365877;height:37%;width:46%;left:27%}
+#firstDay .foldGame p{margin:0 0 3vh;color:#55625f}
+#firstDay .foldLayout{display:grid;grid-template-columns:56% 44%;align-items:center;height:50vh;max-height:390px}
+#firstDay .foldGame button{cursor:pointer;border:0;color:inherit;font:inherit;opacity:1;touch-action:manipulation}
+#firstDay .foldGame button:disabled{cursor:default}
+#firstDay .foldShirt{position:relative;justify-self:center;align-self:start;width:47%;height:54%;margin-top:4%;background:var(--cloth);
+  border-radius:14% 14% 0 0;filter:drop-shadow(0 1.7vh 1.2vh #392b231c);perspective:850px;transition:transform .44s}
+#firstDay .foldShirt .collar{position:absolute;top:-2%;left:32%;width:36%;height:24%;border-radius:0 0 80% 80%;background:#0004;border-bottom:1.1vh solid #fffa}
+#firstDay .foldShirt button{position:absolute;background:var(--cloth);padding:0;box-shadow:inset 0 -1vh #0001;transition:transform .42s ease,filter .3s}
+#firstDay .foldShirt .arm{top:2%;width:49%;height:61%;border-radius:12%}
+#firstDay .foldShirt .left{left:-44%;transform-origin:94% 0;transform:rotate(-17deg)}
+#firstDay .foldShirt .right{right:-44%;transform-origin:6% 0;transform:rotate(17deg)}
+#firstDay .foldShirt .hem{left:0;top:99%;width:100%;height:67%;border-radius:0 0 9% 9%;transform-origin:50% 0}
+#firstDay .foldShirt button.ready{outline:3px dashed #fffbeb;outline-offset:-6px;filter:brightness(1.09)}
+#firstDay .foldShirt button.ready:after{content:'→';display:inline-block;font-weight:900;font-size:2.1em;color:white}
+#firstDay .foldShirt .right.ready:after{content:'←'}
+#firstDay .foldShirt .hem.ready:after{content:'↑'}
+#firstDay .foldGame:not([data-fold="0"]) .left,#firstDay .foldGame:is([data-fold="2"],[data-fold="3"]) .right{transform:rotateY(180deg);filter:brightness(.93)}
+#firstDay .foldGame[data-fold="3"] .hem{transform:rotateX(180deg);filter:brightness(1.07)}
+#firstDay .foldGame[data-fold="3"] .foldShirt{transform:translateY(25%) scale(.85)}
+#firstDay .shelves{background:#a87149;padding:1.45vh;display:grid;gap:1.3vh;border-radius:2vh;height:93%;box-sizing:border-box}
+#firstDay .shelves button{display:flex;align-items:center;gap:8%;background:#e7ca9b;box-shadow:inset 0 .9vh 1.5vh #76452747;border-radius:.6vh;padding:0 6%;font-size:.9em}
+#firstDay .shelves i{width:27%;height:21%;background:var(--cloth);box-shadow:0 .9vh #0002,0 1.45vh var(--cloth);border-radius:1vh}
+#firstDay .shelves button:enabled:is(:hover,:focus-visible){background:#ffebbb}

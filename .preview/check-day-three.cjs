@@ -121,6 +121,9 @@ module.exports=async function checkDayThree({w,d,run,tick,advance,verify,act,fin
   w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true}));
   verify('englishQuestion');
   seek(1.02);assert(!button().hidden);
+  assert(!button().closest('.gameDialogue').hidden);
+  assert.equal(button().dataset.key,'1');
+  assert.equal(button().closest('section').querySelector('.answerCountdown i').style.transform,'scaleX(1)');
   assert.equal(d.querySelector('#firstDay .subtitle span').textContent,'А у вас есть парень?');
   seek(3.019);button().click();
   assert(question.paused);

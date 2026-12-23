@@ -34,7 +34,7 @@ const advance=()=>run('mainMenu.updateStory()');
 const verify=step=>{
  assert.equal(run('mainMenu.story.step'),step);
 };
-const finish=()=>{for(let i=0;i<240&&run('firstDay.busy')&&d.querySelector('.question').hidden&&!d.querySelector('.washGame');i++)tick();};
+const finish=()=>{for(let i=0;i<240&&run('firstDay.busy')&&d.querySelector('.question').hidden&&!d.querySelector('.washGame')&&run('firstDay.step')!=='tools4';i++)tick();};
 const go=(loc)=>{run("switchLocation('"+loc+"',{fresh:true,exitingCollege:true,fromApartment:true});activeWorld.scene.updateMatrixWorld(true)");advance()};
 const position=(x,z,yaw=0,pitch=0)=>run('C.position.set('+x+',1.7,'+z+');feetY=0;yaw='+yaw+';pitch='+pitch+';C.rotation.set(pitch,yaw,0);C.updateMatrixWorld(true)');
 const act=action=>{
@@ -98,7 +98,10 @@ run("openDoorChoices();knockAtDoor()");finish();
 assert.equal(run('firstDay.step'),'enter');
 position(21.6,-5.96);advance();finish();advance();
 assert.equal(run('firstDay.step'),'seat');
-position(16.08,-7.91);act('daySeat');finish();advance();act('meetBogdan');finish();advance();
+position(16.08,-7.91);act('daySeat');finish();advance();
+assert(run("playerBackpack.parent.name==='egor-108-chair'&&playerBackpack.visible&&playerInventory.backpackEquipped"));
+act('meetBogdan');finish();advance();
+assert(run("playerBackpack.parent===playerAvatar.model.names.body&&playerBackpack.visible"));
 
 assert.equal(run('firstDay.step'),'restroom');
 checkStaffRoom();

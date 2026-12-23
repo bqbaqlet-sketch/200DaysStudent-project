@@ -1,0 +1,104 @@
+:root{
+  --dialogue-shade:linear-gradient(0deg,#12110ff5,rgba(18,15,12,.75) 17%,rgba(18,15,12,.35) 33%,transparent 54%);
+  --dialogue-gold:#ffd28b;
+  --dialogue-ink:#fffaf0;
+}
+.gameDialogue[hidden],.gameDialogue [hidden]{display:none!important}
+.gameDialogue *{box-sizing:border-box}
+/* Keep the upper part of the shot visible, including on short landscape screens. */
+.gameDialogue {
+  box-sizing:border-box;grid-template-columns:minmax(0,1fr);
+  position:absolute;inset:0;display:grid;justify-items:center;align-items:end;outline:none;
+  padding:0 max(4vw,env(safe-area-inset-right)) max(5.7vh,calc(env(safe-area-inset-bottom) + 9px));
+  pointer-events:auto;background:var(--dialogue-shade);
+}
+.gameDialogue section{
+  width:min(100%,710px);margin:0;max-height:92dvh;animation:choiceIn .23s ease-out both;
+}
+.gameDialogue[data-count="3"] section{width:min(100%,940px)}
+.gameDialogue[data-count="1"] .dialogueButtons{max-width:390px;margin:auto}
+.gameDialogue .dialoguePrompt{
+  width:fit-content;max-width:100%;margin:0 auto clamp(12px,3vh,24px);white-space:pre-line;
+  font:680 clamp(16px,min(2.65vw,4.6vh),28px)/1.26 system-ui,sans-serif;letter-spacing:-.025em;
+  color:var(--dialogue-ink);text-shadow:0 2px 5px #000d,0 0 17px #100b08aa;text-align:center;text-wrap:balance;
+}
+.gameDialogue .dialoguePrompt::before{
+  content:"";display:block;margin:0 auto clamp(8px,1.8vh,16px);width:clamp(55px,9vw,108px);height:2px;
+  background:linear-gradient(90deg,transparent,var(--dialogue-gold) 35% 65%,transparent);
+}
+:is(#firstDay,.gameDialogue) .dialogueButtons{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(7px,1.25vw,16px);
+}
+:is(#firstDay,.gameDialogue) .dialogueButtons button{
+  display:flex;position:relative;align-items:center;gap:clamp(7px,1.16vw,14px);
+  cursor:pointer;touch-action:manipulation;min-width:0;min-height:clamp(53px,11vh,76px);padding:clamp(10px,1.9vh,18px) clamp(11px,1.65vw,24px);
+  color:#fffaf1;background:linear-gradient(115deg,#39362eee,#24231ff0);
+  box-shadow:inset 0 0 0 1px #fff4d342,0 5px 18px #100a0326;
+  border:0;border-radius:clamp(10px,1.4vw,16px);
+  text-align:left;letter-spacing:-.012em;font:600 clamp(14px,min(1.95vw,3.35vh),20px)/1.28 system-ui,sans-serif;
+  transition:background .14s,transform .14s,color .14s,box-shadow .14s;
+}
+:is(#firstDay,.gameDialogue) .dialogueButtons button::before{
+  content:attr(data-key);display:grid;place-items:center;flex:none;
+  width:clamp(23px,3.3vw,34px);aspect-ratio:1;font-size:.88em;font-weight:750;
+  color:var(--dialogue-gold);background:#ffd28b13;border-radius:50%;box-shadow:inset 0 0 0 1px #ffdb9f6e;
+}
+:is(#firstDay,.gameDialogue) .dialogueButtons button span{min-width:0;text-wrap:pretty;overflow-wrap:anywhere}
+:is(#firstDay,.gameDialogue) .dialogueButtons button:is(:focus-visible,:active):enabled{
+  outline:0;color:#332718;background:#ffdda4;box-shadow:0 6px 32px #0003;transform:translateY(-2px)
+}
+:is(#firstDay,.gameDialogue) .dialogueButtons button:is(:focus-visible,:active):enabled::before{color:#ffe5b2;background:#40321e}
+@media(hover:hover){
+  :is(#firstDay,.gameDialogue) .dialogueButtons button:hover:enabled{
+    color:#332718;background:#ffdda4;transform:translateY(-3px);box-shadow:0 6px 32px #0003
+  }
+  :is(#firstDay,.gameDialogue) .dialogueButtons button:hover:enabled::before{color:#ffe5b2;background:#40321e}
+}
+:is(#firstDay,.gameDialogue) .dialogueButtons button:disabled{opacity:.48;cursor:default}
+.gameDialogue[data-numeric=true] section{width:min(100%,790px)}
+.gameDialogue[data-numeric=true] .dialogueButtons{max-width:554px;margin:auto}
+#firstDay .gameDialogue[data-numeric=true] .dialogueButtons button{justify-content:center}
+#firstDay .gameDialogue[data-numeric=true] .dialogueButtons button span{font-size:1.45em;font-weight:720}
+#firstDay .gameDialogue[data-numeric=true] .dialogueButtons button::before{display:none}
+.gameDialogue[data-count="1"] .dialoguePrompt{font-size:clamp(15px,min(2.4vw,4vh),22px);line-height:1.38}
+#firstDay .answerCountdown{height:5px;background:#fff3;border-radius:5px;overflow:hidden;margin-top:clamp(10px,2.45vh,17px)}
+#firstDay .answerCountdown i{display:block;transform-origin:left center;height:100%;border-radius:inherit;background:var(--dialogue-gold)}
+.gameDialogue .dialoguePrompt:has(+.dialogueDetail){margin-bottom:6px}
+.gameDialogue .dialogueDetail{
+  font:560 clamp(14px,2.6vh,19px)/1.4 system-ui,sans-serif;text-shadow:0 1px 4px #000;
+  color:var(--dialogue-ink);text-align:center;text-wrap:balance;margin:0 auto clamp(11px,3vh,22px)
+}
+.gameDialogue.writingName{background-color:#17130f3b}
+.gameDialogue.writingName section{width:min(100%,510px)}
+.gameDialogue.writingName input{
+  display:block;width:100%;margin:0 0 15px;padding:10px 15px;border-radius:12px;
+  font:560 18px/1.4 system-ui,sans-serif;touch-action:manipulation;user-select:text;-webkit-user-select:text;
+  background:#282621ed;border:1px solid #ffdb9f80;caret-color:var(--dialogue-gold);color:var(--dialogue-ink)
+}
+.gameDialogue.writingName input:focus{outline:2px solid var(--dialogue-gold);outline-offset:-2px}
+#firstDay .quickReply{background:none;pointer-events:none}
+#firstDay .quickReply section{animation:none}
+#firstDay .quickReply .stopBogdan{pointer-events:auto;touch-action:none}
+#firstDay .stopBogdan time{font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
+#firstDay.stopping .subtitle{padding-bottom:calc(max(5.7vh,env(safe-area-inset-bottom)) + clamp(53px,11vh,76px) + clamp(10px,2.45vh,17px) + 20px)}
+#firstDay.stopping .subtitle::before{content:"";display:block;height:2px;width:94px;margin:0 auto 9px;background:linear-gradient(90deg,transparent,var(--dialogue-gold),transparent)}
+@keyframes choiceIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(max-height:410px),(max-width:740px){
+  .gameDialogue{padding-left:3vw;padding-right:3vw;padding-bottom:max(4vh,env(safe-area-inset-bottom))}
+  .gameDialogue .dialoguePrompt{font-size:clamp(15px,2.48vw,19px);margin-bottom:11px}
+  :is(#firstDay,.gameDialogue) .dialogueButtons button{font-size:clamp(12px,2vw,16px);min-height:45px;padding:8px 10px;gap:7px}
+  :is(#firstDay,.gameDialogue) .dialogueButtons button::before{width:21px}
+  .gameDialogue.writingName input{margin-bottom:8px;padding:7px 10px}
+  #firstDay.stopping .subtitle{padding-bottom:calc(max(4vh,env(safe-area-inset-bottom)) + 72px)}
+}
+@media (max-height:240px){
+  .gameDialogue section{overflow:auto;overscroll-behavior:contain}
+  .gameDialogue.writingName{padding:3px 3vw;background:#17130fbc}
+  .gameDialogue.writingName section{max-height:97dvh}
+  .gameDialogue.writingName .dialoguePrompt{margin-bottom:4px}
+  .gameDialogue.writingName .dialoguePrompt::before{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .gameDialogue section{animation:none}
+  :is(#firstDay,.gameDialogue) .dialogueButtons button{transition:none}
+}

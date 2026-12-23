@@ -21,24 +21,32 @@ function createEnglishLesson({story,go,actors,scene,layer,equipment,board,studen
   pen.position.set(.072,-.006,.006);
   pen.rotation.z=-.22;
   pen.visible=false;
+  const writingHands=createWritingHands();
+  const grip=writingHands.fit(polina,pen,.0945);
 
-  const stop=document.createElement('button');
+  const replyBox=makeGameDialogue('englishStopTitle','А у вас есть парень?');
+  replyBox.classList.add('quickReply');
+  replyBox.hidden=true;
+  // The question is already on screen as the current subtitle.
+  replyBox.querySelector('.dialoguePrompt').hidden=true;
+  const [stop]=dialogueButtons(replyBox,[[true,'Остановить Богдана']],scene.interrupt);
   stop.className='stopBogdan';
-  stop.type='button';
   stop.hidden=true;
-  stop.setAttribute('aria-label','Остановить Богдана');
-  stop.innerHTML='<kbd>Пробел</kbd>Остановить Богдана<span aria-hidden="true"></span>';
-  const counter=stop.querySelector('span');
+  stop.setAttribute('aria-keyshortcuts','1 Space Enter E');
+  const counter=document.createElement('time');
+  counter.setAttribute('aria-hidden','true');stop.append(counter);
+  const bar=document.createElement('div');bar.className='answerCountdown';
+  bar.innerHTML='<i></i>';replyBox.querySelector('section').append(bar);
   stop.onpointerdown=e=>{if(e.button===0){e.preventDefault();scene.interrupt();}};
-  stop.onclick=scene.interrupt;
-  layer.append(stop);
+  layer.append(replyBox);
   function hideStop(){
-    stop.hidden=true;
+    replyBox.hidden=stop.hidden=true;
     layer.classList.remove('stopping');
   }
   function dispose(){
     hideStop();
-    stop.remove();
+    replyBox.remove();
+    writingHands.dispose();
     pen.parent?.remove(pen);
     for(const mesh of pen.children){mesh.geometry.dispose();mesh.material.dispose();}
   }
@@ -80,24 +88,20 @@ function createEnglishLesson({story,go,actors,scene,layer,equipment,board,studen
     if(target){
       const side=target.z-z;
       const handZ=clamp(side+.25,-.68,.96);
-      actors.face(polina,x-.397,z+handZ,x,z+handZ,s);
+      actors.face(polina,x-.267,z+handZ,x,z+handZ,s);
       const tip=polina.root.worldToLocal(target.clone());
-      tip.z-=.075;
-      polina.pose({classroom:true,time:s,look:.14,lean:.05,headPitch:clamp(.55*(1.5-target.y),-.34,.29),
-        handTargets:[null,{x:tip.x,y:tip.y,z:tip.z,flex:-.16}]});
-      // The marker is attached to the moving hand. Aim its nib at the line of ink.
-      const local=pen.parent.worldToLocal(target.clone()).sub(pen.position);
-      if(local.lengthSq()>.00001)pen.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),local.normalize());
+      polina.pose({classroom:true,time:s,steady:true,look:.14,lean:.09,headPitch:clamp(.55*(1.5-target.y),-.34,.29),
+        handTargets:[null,grip.target(tip)]});
       C.position.set(x-1.96,1.66,z-.33);
       actors.lookAt(x,1.51,z+.12);
     }else{
-      pen.rotation.set(0,0,-.24);
+      grip.hold();
       toClass(s);
     }
-    if(close)display(column);
+    if(close||target?.y>1.872)display(column);
   }
   function warning(cue,s){
-    pen.rotation.set(.18,0,-.23+.19*Math.sin(6*s));
+    grip.hold();
     if(cue===16&&s<1.45){
       actors.walk(polina,[boardSide,front],s/1.45,s,focus);
     }else address(s,true);
@@ -215,6 +219,7 @@ function createEnglishLesson({story,go,actors,scene,layer,equipment,board,studen
       });
       task.start=()=>{
         if(minutes[n])advance(minutes[n]);
+        grip.hold();
         pen.visible=true;
       };
       lines.push(task);
@@ -224,6 +229,7 @@ function createEnglishLesson({story,go,actors,scene,layer,equipment,board,studen
   }
   function check(){
     advance(565);
+    grip.hold();
     pen.visible=true;
     board.english(22);
     sequence([
@@ -247,6 +253,7 @@ function createEnglishLesson({story,go,actors,scene,layer,equipment,board,studen
   }
   function question(){
     advance(568);
+    grip.release();
     pen.visible=false;
     board.english(25);
     let stopped=false;
@@ -257,8 +264,8 @@ function createEnglishLesson({story,go,actors,scene,layer,equipment,board,studen
       if(!during(s)){hideStop();return;}
       const left=englishStopAt+englishStopWindow-s;
       layer.classList.add('stopping');
-      stop.hidden=false;
-      stop.style.setProperty('--remaining',String(left/englishStopWindow));
+      replyBox.hidden=stop.hidden=false;
+      bar.firstChild.style.transform='scaleX('+left/englishStopWindow+')';
       counter.textContent=(Math.ceil(left*10)/10).toFixed(1).replace('.',',')+' с';
     });
     ask.interrupt=s=>{
@@ -303,6 +310,7 @@ function createEnglishLesson({story,go,actors,scene,layer,equipment,board,studen
     }
   }
   function reply(){
+    grip.release();
     pen.visible=false;
     address(0);
     board.english(29);

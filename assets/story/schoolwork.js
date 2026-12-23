@@ -32,8 +32,13 @@ function createComputingTest(layer,story,finish){
  form.id='computingPaper';form.hidden=true;
  form.setAttribute('role','dialog');form.setAttribute('aria-label','Входной тест по информатике');
  layer.append(form);
- form.onkeydown=event=>event.stopPropagation();
- let page=0,last=null,remaining=900,confirm=false;
+ let page=0,last=null,remaining=900,confirm=null;
+ form.onkeydown=event=>{
+  event.stopPropagation();
+  if(!confirm)return;
+  if(event.code==='Escape'){event.preventDefault();dismiss();}
+  else gameDialogueKey(confirm,event);
+ };
  const count=()=>story.answers.filter(x=>x!=null).length;
  function timer(){
   const n=Math.ceil(remaining),text=[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');
@@ -52,11 +57,31 @@ function createComputingTest(layer,story,finish){
    '<h2>Входная контрольная работа</h2><p>Студент <i>Егор Соколов</i> &emsp; Вариант 1</p><p>Отметьте один ответ на каждый вопрос.</p>'+markup+'</article></div>'+
    '<nav aria-label="Листы">'+[0,1,2,3,4].map(n=>'<button data-page="'+n+'" aria-pressed="'+(page===n)+'">'+(n+1)+'<small>'+story.answers.slice(n*5,n*5+5).filter(v=>v!=null).length+'/5</small></button>').join('')+
    (page<4?'<button data-page="'+(page+1)+'">Далее →</button>':'<button data-submit>Сдать</button>')+'</nav>';
-  if(confirm)form.innerHTML+='<div class="submitPaper"><section><h3>Сдать работу?</h3><p>Отвечено '+count()+' из 25. '+(count()<25?'За пропуски вы получите 0 баллов.':'Изменить ответы уже не получится.')+'</p><button data-back>Проверить</button><button data-done>Сдать</button></section></div>';
   timer();
  }
+ function askSubmit(){
+  confirm=makeGameDialogue('submitTitle','Сдать работу?');
+  confirm.classList.add('submitPaper');
+  const detail=document.createElement('p');
+  detail.className='dialogueDetail';detail.id='submitDetails';
+  detail.textContent='Отвечено '+count()+' из 25. '+(count()<25?'За пропуски вы получите 0 баллов.':'Изменить ответы уже не получится.');
+  confirm.querySelector('.dialoguePrompt').after(detail);
+  confirm.setAttribute('aria-describedby',detail.id);
+  const [back,done]=dialogueButtons(confirm,[[false,'Проверить'],[true,'Сдать']],yes=>yes?submit():dismiss());
+  back.dataset.back='';done.dataset.done='';
+  const trigger=document.activeElement;
+  if(form.contains(trigger))confirm.returnFocus=trigger;
+  for(const part of form.children)part.inert=true;
+  form.append(confirm);confirm.focus({preventScroll:true});
+ }
+ function dismiss(){
+  const trigger=confirm.returnFocus;
+  confirm.remove();confirm=null;
+  for(const part of form.children)part.inert=false;
+  (trigger||form.querySelector('[data-submit]')).focus({preventScroll:true});
+ }
  function close(){
-  form.hidden=true;form.replaceChildren();last=null;
+  form.hidden=true;form.replaceChildren();last=confirm=null;
   document.documentElement.classList.remove('storyScene');
  }
  function submit(){
@@ -75,10 +100,10 @@ function createComputingTest(layer,story,finish){
  };
  form.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.hasAttribute('data-done'))return submit();
-  if(confirm&&!b.hasAttribute('data-back'))return;
-  if(b.dataset.page!=null)page=Number(b.dataset.page);
-  confirm=b.hasAttribute('data-submit');draw();checkpoint();
+  if(confirm||!form.contains(b))return;
+  if(b.dataset.page!=null){page=Number(b.dataset.page);draw();}
+  if(b.hasAttribute('data-submit'))askSubmit();
+  checkpoint();
  };
  function checkpoint(){
   story.testSeconds=remaining;story.sheet=page;
@@ -88,7 +113,7 @@ function createComputingTest(layer,story,finish){
   open(){
    resetInput();gamePhone.close();clockFrame=null;
    story.answers??=Array(25).fill(null);remaining=story.testSeconds??900;
-   page=story.sheet??0;last=performance.now();confirm=false;
+   page=story.sheet??0;last=performance.now();confirm=null;
    document.documentElement.classList.add('storyScene');form.hidden=false;draw();checkpoint();
   },
   tick(now){

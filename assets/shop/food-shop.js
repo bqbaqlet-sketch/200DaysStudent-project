@@ -66,6 +66,9 @@ function createFoodShop(){
   const lesson=window.firstDay?.step==='counter';
   const price=lesson?firstDay.tutorialPrice(item.id):item.prices[opened.slot];
   if(price===null)return;
+  if(window.firstDay?.second?.savingFare&&gameCash.balance-price<BUS_ROUTE.fare){
+   result.textContent='Оставь '+BUS_ROUTE.fare+' ТИККов на автобус до колледжа.';return;
+  }
   if(gameCash.balance<price){result.textContent='Недостаточно наличных.';return;}
   if(!playerInventory.slots.includes(null)){result.textContent='В инвентаре нет свободных ячеек.';return;}
   purchasing=true;
@@ -92,6 +95,9 @@ function createFoodShop(){
   if(opened||frontEnd?.phase!=='game'||!target())return false;
   opened=counter();previousFocus=document.activeElement;
   title.textContent=opened.title+(window.firstDay?.step==='counter'?' · Обед первокурсника':'');result.textContent='Нажми на цену, чтобы купить. Покупки попадут в инвентарь.';refreshCash();catalog.replaceChildren();catalog.scrollTop=0;
+  if(opened.id==='grocery'&&currentLocation==='home'&&window.firstDay?.second?.savingFare){
+   firstDay.second.shop(catalog,result,()=>{bought=true;});
+  }
   for(const [label,drink] of [['Еда',false],['Напитки',true]]){
    const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=label;section.append(heading);
    for(const item of FOOD_MENU.filter(item=>!!item.drink===drink&&(item.id!=='bread'||opened.id==='grocery'))){

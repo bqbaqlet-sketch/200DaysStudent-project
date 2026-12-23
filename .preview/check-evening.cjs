@@ -110,12 +110,13 @@ module.exports=function eveningCheck({w,d,run,tick,advance,verify,act,finish,go,
   readGroup(false);
   run("gamePhone.open();gamePhone.show('alarm')");d.querySelector('#phoneAlarmToggle').click();
   run('gamePhone.close()');advance();verify('sleep3');
-  position(-3.64,-4.97,.76,-.63);act('sleepOnSofa');finish();advance();verify('complete');
+  position(-3.64,-4.97,.76,-.63);act('sleepOnSofa');finish();advance();verify('dream4');
   assert.equal(run('gameTime.get().day'),4);
-  assert.equal(checkpoint().story.step,'complete');
-  load(checkpoint());advance();verify('complete');
-  assert(!run('firstDay.active'));
+  assert.equal(checkpoint().story.step,'dream4');
+  load(checkpoint());advance();verify('dream4');
+  assert(run('firstDay.active'));
   assert.equal(dismissal.story.step,'return3');
   proto.play=play;
   console.log('PASS Wednesday dismissal, fare, bus, dinner, both choices, dishes resume, group, alarm and day 4');
+  require('./check-day-four.cjs')({w,d,run,tick,advance,verify,act,finish,go,position,pick,elapse,load,checkpoint});
 };

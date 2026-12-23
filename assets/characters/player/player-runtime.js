@@ -63,6 +63,7 @@ function relaxedLeftPalm(geometry){
  return result;
 }
 function playerClosedHands(geometry,profile){
+ if(profile==='writing')return deskSleeves(geometry,playerCharacterAsset.joints);
  if(profile==='spoon')return curlMealHand(geometry,new THREE.Vector3(...playerCharacterAsset.joints[11][2]),playerGripFrame(1,'spoon'));
  if(profile==='palm')return relaxedLeftPalm(geometry);
  // The supplied models have rigid open hands. Bend their existing fingers in
@@ -85,7 +86,12 @@ function applyPlaygroundGrips(model,grips){
  if(!grips)return;const hips=model.names.hips,body=model.names.body;hips.updateMatrix();body.updateMatrix();
  const bodyMatrix=new THREE.Matrix4().multiplyMatrices(hips.matrix,body.matrix),inverse=bodyMatrix.clone().invert(),bodyTurn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(bodyMatrix));
  for(const [i,side] of [-1,1].entries()){
-  const grip=grips[i];if(!grip)continue;const suffix=side<0?'L':'R',arm=model.names['arm'+suffix],elbow=model.names['elbow'+suffix],hand=model.names['hand'+suffix],frame=playerGripFrame(side,grip.profile);
+  const grip=grips[i];if(!grip)continue;const suffix=side<0?'L':'R',arm=model.names['arm'+suffix],elbow=model.names['elbow'+suffix],hand=model.names['hand'+suffix];
+  if(grip.profile==='writing'){
+   poseWritingArm(grip,side,arm,elbow,hand,inverse,bodyTurn);
+   continue;
+  }
+  const frame=playerGripFrame(side,grip.profile);
   const axis=grip.axis.clone().normalize().multiplyScalar(grip.profile==='bar'?-side:1),normal=grip.normal.clone().normalize();normal.addScaledVector(axis,-normal.dot(axis)).normalize();
   const forward=new THREE.Vector3().crossVectors(normal,axis).multiplyScalar(side),source=new THREE.Matrix4().makeBasis(frame.forward,frame.normal,frame.width.clone().multiplyScalar(side)),destination=new THREE.Matrix4().makeBasis(forward,normal,axis.clone().multiplyScalar(side));
   const orientation=grip.orientation??new THREE.Quaternion().setFromRotationMatrix(destination).multiply(new THREE.Quaternion().setFromRotationMatrix(source).invert());

@@ -53,7 +53,17 @@ module.exports=async function checkDayTwo({w,d,run,tick,advance,verify,act,finis
  paper=d.querySelector('#computingPaper');
  assert.equal(paper.querySelector('time').textContent,'14:00');
  assert.equal(paper.querySelector('#answerCount').textContent,'20 из 25');
- paper.querySelector('[data-submit]').click();paper.querySelector('[data-done]').click();
+ const showSubmit=()=>paper.querySelector('[data-submit]').click();
+ showSubmit();
+ assert(paper.querySelector('.submitPaper.gameDialogue .dialoguePrompt').textContent.includes('Сдать работу'));
+ assert.equal(paper.querySelectorAll('.dialogueButtons button').length,2);
+ const key=code=>paper.querySelector('.submitPaper').dispatchEvent(new w.KeyboardEvent('keydown',{code,bubbles:true}));
+ key('ArrowLeft');assert(d.activeElement.hasAttribute('data-done'));
+ key('ArrowRight');assert(d.activeElement.hasAttribute('data-back'));
+ key('Escape');assert(!paper.querySelector('.submitPaper'));
+ assert.equal(paper.querySelector('#answerCount').textContent,'20 из 25');
+ showSubmit();key('Digit1');assert(!paper.querySelector('.submitPaper'));
+ showSubmit();paper.querySelector('[data-done]').click();
  finish();advance();
  assert.equal(run('mainMenu.story.score'),80);verify('field');assert.equal(run('gameTime.get().minuteOfDay'),570);
  go('college');position(-33.9,21);advance();finish();advance();verify('laps');

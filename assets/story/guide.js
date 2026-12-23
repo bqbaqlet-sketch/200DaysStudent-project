@@ -93,6 +93,9 @@ function createDayGuide(layer) {
       if (['money','leave','stroll'].includes(step)) return via('Выход',step==='stroll'?[...reverse(wardrobe),[0,3.3]]:exitFlat);
     }
     if (currentLocation === 'home') {
+      if(step==='supplies4')return via('Канцтовары · 24/7',[...outdoors.slice(0,6),[88.625,-10.7],[88.625,-1.75],[88.625,-1.2],[92.6,-1.2],[92.6,-.31]]);
+      if(step==='bus'&&activeWorld.groceryStore?.inside(C.position.x,C.position.z))
+        return via('К выходу',[[92.6,-1.2],[88.625,-1.2],[88.625,-3.4]]);
       if (step === 'bus') return via('Автобус № 1',[...outdoors,[114.4,-10.7],[114.4,-19.5],[115.45,-19.5]]);
       if (step === 'cash') return drop ? point('100 ТИККов',drop.x,drop.z,.14) : point('Тротуар',14.8,8);
       if (step === 'shops') return via('Магазины',[...tail(outdoors,1),[84,-12]]);

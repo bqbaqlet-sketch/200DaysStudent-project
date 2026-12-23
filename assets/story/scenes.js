@@ -8,9 +8,10 @@ function createDayScenes(layer) {
   const root=document.documentElement;
   let tasks=[], current=null, elapsed=0, audio=null, paused=false, unavailable=false;
   let pages=marchDream,pageIndex=0, lastTurn=0, finish=null, answer=null;
-  let lastTick=0,dreamMusic=null,lastMediaTime=-1,stalled=0,retries=0;
+  let lastTick=0,dreamMusic=null,lastMediaTime=-1,stalled=0,retries=0,deadline=null;
   const upcoming=new Map();
-  const automaticPage=()=>pages===marchDream&&pageIndex>=9 || pages===thirdDream&&pageIndex>=pages.length-2;
+  const automaticPage=()=>pages===marchDream&&pageIndex>=9 || pages===thirdDream&&pageIndex>=pages.length-2 ||
+    pages===fourthDream&&pageIndex===pages.length-1;
   const source=task=>task.file||'assets/story/day-one/'+String(task.id).padStart(2,'0')+'.mp3';
   function prime(){
     for(const task of tasks.filter(item=>item.id).slice(0,2)){
@@ -70,6 +71,7 @@ function createDayScenes(layer) {
     clearSound();
     stopMusic();upcoming.clear();
     current=answer=finish=null;
+    deadline?.bar.remove();deadline=null;
     tasks=[];
     question.hidden=dream.hidden=shade.hidden=true;
     question.querySelector('input')?.remove();
@@ -142,7 +144,7 @@ function createDayScenes(layer) {
   function dreamPage() {
     clearSound();
     const [title,body,clip]=pages[pageIndex];
-    if(clip){retries=stalled=0;lastMediaTime=-1;audio=new Audio(secondVoice(clip).file);audio.onerror=retrySound;play();}
+    if(clip){retries=stalled=0;lastMediaTime=-1;audio=new Audio(pages===fourthDream?fourthVoice(clip).file:secondVoice(clip).file);audio.onerror=retrySound;play();}
     startMusic();
     const fading=automaticPage();
     page.querySelector('em').textContent=title;
@@ -165,12 +167,13 @@ function createDayScenes(layer) {
   }
   dream.onclick=advancePage;
   function beginDream(done,storyPages=marchDream) {
-    const track=storyPages===thirdDream?'dream-3':storyPages===tanyaDream?'dream-2':'dream';
+    const track=storyPages===fourthDream?'dream-4':storyPages===thirdDream?'dream-3':storyPages===tanyaDream?'dream-2':'dream';
     dreamMusic=new Audio('assets/story/'+track+'.mp3');
     dreamMusic.volume=0;
     dreamMusic.loop=true;
     pages=storyPages;
     dream.toggleAttribute('data-september',pages!==marchDream);
+    dream.dataset.fourth=String(pages===fourthDream);
     lock();
     pageIndex=0;
     dream.hidden=false;
@@ -178,26 +181,26 @@ function createDayScenes(layer) {
     dreamPage();
     dream.focus({preventScroll:true});
   }
-  function ask(message,options,done) {
+  function ask(message,options,done,timer=null) {
     lock();
     answer=done;
     question.hidden=false;
     question.querySelector('p').textContent=message;
-    answers.replaceChildren();
-    for(const [value,label,disabled] of options) {
-      const button=document.createElement('button');
-      button.type='button';
-      button.textContent=label;
-      button.disabled=!!disabled;
-      button.onclick=()=>{
-        if(!answer||button.disabled)return;
-        const callback=answer;
-        reset();
-        callback(value);
-      };
-      answers.append(button);
+    if(timer){
+      const bar=document.createElement('div');
+      bar.className='answerCountdown';bar.innerHTML='<i></i>';
+      answers.after(bar);
+      deadline={...timer,bar,left:timer.seconds};
     }
-    answers.querySelector('button:enabled')?.focus({preventScroll:true});
+    dialogueButtons(question,options,value=>{
+      if(!answer)return;
+      const expired=deadline&&lastTick&&deadline.left<=(performance.now()-lastTick)/1000;
+      const selection=expired?deadline.fallback:value;
+      const callback=answer;
+      reset();
+      callback(selection);
+    });
+    question.focus({preventScroll:true});
   }
   function askName(done,back) {
     const input=document.createElement('input');
@@ -222,7 +225,7 @@ function createDayScenes(layer) {
     if(current?.key){event.stopImmediatePropagation();event.preventDefault();current.key(event);return;}
     if(layer.querySelector('#computingPaper:not([hidden])'))return;
     event.stopImmediatePropagation();
-    if(current?.interrupt&&['Space','Enter','KeyE'].includes(event.code)){
+    if(current?.interrupt&&['Space','Enter','KeyE','Digit1','Numpad1'].includes(event.code)){
       event.preventDefault();
       if(!event.repeat)interrupt();
       return;
@@ -239,8 +242,8 @@ function createDayScenes(layer) {
     if(!dream.hidden&&['Space','Enter','KeyE','ArrowRight'].includes(event.code)) {
       event.preventDefault();
       if(!event.repeat)advancePage();
-    } else if(answer&&['Digit1','Digit2'].includes(event.code)) {
-      if(!event.repeat)answers.children[event.code==='Digit1'?0:1]?.click();
+    } else if(answer){
+      gameDialogueKey(question,event);
     } else if(event.code==='Tab') {
       event.preventDefault();
       const controls=[...layer.querySelectorAll('button:enabled')].filter(b=>b.getClientRects().length);
@@ -281,6 +284,14 @@ function createDayScenes(layer) {
       if(automaticPage()&&now-lastTurn>1150)advancePage();
       return true;
     }
+    if(deadline&&answer){
+      deadline.left-=delta;
+      deadline.bar.firstChild.style.transform='scaleX('+Math.max(0,deadline.left/deadline.seconds)+')';
+      if(deadline.left<=0){
+        const done=answer,value=deadline.fallback;reset();done(value);
+      }
+      return true;
+    }
     if(!current)return true;
     if(paused){paused=false;play();}
     elapsed+=delta;
@@ -313,7 +324,7 @@ function createDayScenes(layer) {
   }
   function actorsInView(){
     const seat=window.firstDay?.avatarPose;
-    return seat?.sitting===1&&currentLocation==='college1'&&(seat.externalView||C.position.distanceToSquared(seat.position)>2.85);
+    return !!seat&&currentLocation==='college1'&&(seat.externalView||seat.sitting===1&&C.position.distanceToSquared(seat.position)>2.85);
   }
   function blackout(amount) {
     shade.hidden=false;

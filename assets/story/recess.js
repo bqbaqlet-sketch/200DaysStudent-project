@@ -83,7 +83,7 @@ function createClassRecess(layer,scene,actors,classmates){
       })
     ],()=>{director.shadow.visible=true;director=null;done();});
   }
-  return {start,noisy,announcement,suspend(){room?.pause();},dispose(){
+  return {start,noisy,announcement,chatter,stop(){room?.pause();room=null;bubble.hidden=true;},suspend(){room?.pause();},dispose(){
     room?.pause();bubble.remove();if(director)director.shadow.visible=true;
   }};
 }

@@ -29,15 +29,67 @@ function createApartmentBackpack(scene,livingRoot,colliders){
  refresh();return {root,shelf,hitbox,refresh,position:root.position.clone()};
 }
 function installPlayerBackpack(){
- const root=createBackpackModel('equipped-pepe-backpack');root.position.set(0,-.09,-.191);root.rotation.set(-.062,Math.PI,0,'YXZ');
- root.scale.set(.88,1,.86);
+ const root=createBackpackModel('equipped-pepe-backpack'),body=playerAvatar.model.names.body;
+ // The GLB contains a second primitive, Shoulder_straps, fitted to a different torso.
+ // Leave the shelf model intact. Only the carried bag gets fitted webbing.
+ const shell=root.children[0];
+ shell.geometry=shell.geometry.clone();
+ shell.geometry.setDrawRange(0,backpackAsset.shellIndexCount??5058);
+ const worn=new THREE.Group(),hanging=new THREE.Group();
+ root.add(worn,hanging);
  const webbing=new THREE.MeshStandardMaterial({color:0x35452c,roughness:.91});
- for(const side of [-1,1]){
-  const strap=new THREE.CatmullRomCurve3([[.113,.375,-.025],[.137,.466,-.18],[.148,.427,-.313],[.164,.27,-.368],[.19,.15,-.258],[.16,.038,-.022]].map(([x,y,z])=>new THREE.Vector3(side*x,y,z)));
-  const strip=new THREE.Mesh(new THREE.TubeGeometry(strap,20,.019,7,false),webbing);
-  strip.name='backpack-strap';root.add(strip);
+ function band(group,points,side,width){
+  const curve=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(side*x,y,z)));
+  const geometry=new THREE.TubeGeometry(curve,32,1,8,false);
+  const position=geometry.attributes.position;
+  for(let row=0;row<=32;row++){
+   const t=row/32,centre=curve.getPointAt(t),tangent=curve.getTangentAt(t);
+   const normal=new THREE.Vector3(0,tangent.z,-tangent.y).normalize();
+   const across=tangent.clone().cross(normal);
+   if(group===worn){
+    // Tilt the webbing down towards the outside seam of the jacket.
+    const slope=.36*THREE.MathUtils.smoothstep(centre.y,.48,.55);
+    across.applyAxisAngle(tangent,side*slope);
+    normal.applyAxisAngle(tangent,side*slope);
+   }
+   for(let j=0;j<=8;j++){
+    const angle=j*Math.PI/4;
+    const v=centre.clone().addScaledVector(across,width*Math.cos(angle)).addScaledVector(normal,.006*Math.sin(angle));
+    position.setXYZ(row*9+j,v.x,v.y,v.z);
+   }
+  }
+  geometry.computeVertexNormals();
+  const strip=new THREE.Mesh(geometry,webbing);
+  strip.name='backpack-strap';group.add(strip);
  }
- root.traverse(object=>object.layers.set(1));playerAvatar.model.names.body.add(root);
+ for(const side of [-1,1]){
+  band(worn,[[.106,.35,.042],[.124,.421,.013],[.132,.481,.002],
+   [.137,.529,-.038],[.141,.554,-.093],[.145,.556,-.155],[.148,.539,-.205],
+   [.15,.502,-.27],[.153,.448,-.321],[.161,.369,-.354],[.177,.29,-.366],
+   [.197,.224,-.343],[.212,.179,-.257],[.211,.133,-.11],[.107,.106,.064]],side,.024);
+  // The top rail is 87.1 cm from the floor. Loop over it, then return
+  // behind the lower rail through the opening in the backrest.
+  band(hanging,[[.104,.357,.03],[.104,.407,-.044],[.102,.442,-.078],
+   [.102,.447,-.119],[.102,.427,-.142],[.106,.374,-.152],[.115,.335,-.146],
+   [.127,.308,-.101],[.136,.244,-.086],[.144,.111,-.067],[.1,.105,.075]],side,.022);
+ }
+ function place(chair){
+  const parent=chair||body;
+  if(root.parent===parent)return;
+  parent.add(root);
+  worn.visible=!chair;hanging.visible=!!chair;
+  if(chair){
+   root.position.set(-.312,.433,0);root.rotation.set(0,-Math.PI/2,0);
+   root.scale.set(.82,1,.84);
+  }else{
+   root.position.set(0,-.09,-.191);root.rotation.set(-.062,Math.PI,0,'YXZ');
+   root.scale.set(.88,1,.86);
+  }
+  root.traverse(object=>object.layers.set(chair?0:1));
+  root.updateWorldMatrix(true,true);
+ }
+ root.onChair=()=>root.parent?.name==='egor-108-chair';
+ root.place=place;place(null);
  const refresh=()=>{root.visible=playerInventory.backpackEquipped;locations.apartment?.livingRoom?.backpack?.refresh();};
  addEventListener('game:inventory-change',refresh);refresh();window.playerBackpack=root;
 }

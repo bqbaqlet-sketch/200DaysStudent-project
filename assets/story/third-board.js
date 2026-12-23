@@ -186,5 +186,22 @@ function createAlgorithmsBoard(world) {
     texture.needsUpdate=true;
     return tip;
   }
-  return {centre,socket,connect,desktop,write,english,dispose,app:pixel(640,304)};
+  let designNotes;
+  function design(cue,seconds=0){
+    const frame='design-'+cue+':'+Math.floor(seconds*20);
+    if(frame===lastFrame)return tip;
+    lastFrame=frame;
+    designNotes??=createDesignNotes({pen,box,text,path,pixel});
+    screen.visible=led.visible=true;
+    tip=designNotes(cue,seconds);
+    texture.needsUpdate=true;
+    return tip;
+  }
+  function display(paint){
+    screen.visible=led.visible=true;
+    lastFrame=null;
+    pen.save();paint({pen,box,text,path,pixel});pen.restore();
+    texture.needsUpdate=true;
+  }
+  return {centre,socket,connect,desktop,write,english,design,display,dispose,app:pixel(640,304)};
 }

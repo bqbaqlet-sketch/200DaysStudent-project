@@ -32,20 +32,17 @@
 #firstDay .shade.solid { background:#000 }
 #firstDay .shade.solid::before,#firstDay .shade.solid::after { display:none }
 #firstDay .subtitle, #firstDay .recessTalk, #notice.spokenLine {
-  left:50%; transform:translateX(-50%); width:max-content; max-width:min(84vw,760px);
-  background:transparent; border:0; border-radius:0; box-shadow:none; padding:0;
-  color:#fff; text-shadow:0 1px 2px #000,0 0 4px #000,0 2px 6px #000a;
-  font:650 clamp(15px,2.15vw,21px)/1.4 system-ui,sans-serif; text-align:center; text-wrap:balance;
+  left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;box-sizing:border-box;
+  border:0;border-radius:0;box-shadow:none;pointer-events:none;
+  padding:clamp(46px,13vh,140px) max(8vw,calc(50vw - 410px)) max(5.7vh,calc(9px + var(--sb)));
+  background:linear-gradient(0deg,#12110fe8,rgba(18,15,12,.67) 35%,transparent);
+  color:var(--dialogue-ink);text-shadow:0 2px 5px #000d,0 0 17px #100b08aa;
+  font:680 clamp(15px,min(2.4vw,4.3vh),24px)/1.32 system-ui,sans-serif;
+  letter-spacing:-.018em;text-align:center;text-wrap:balance;
 }
-#firstDay .subtitle, #firstDay .recessTalk { position:absolute; bottom:max(8%,calc(10px + var(--sb))) }
-.subtitle strong { color:#f7cb80; display:block; font-size:.82em; margin-bottom:.1em }
-#firstDay .question { position:absolute; inset:0; display:grid; place-content:center; background:#050b17aa; pointer-events:auto; padding:12px }
-#firstDay .question section { padding:clamp(16px,3vw,32px); width:min(88vw,460px); background:#142133; border:1px solid #fff3; border-radius:12px; box-shadow:0 15px 65px #0005 }
-#firstDay .question p { white-space:pre-line; margin:0 0 18px; font-size:clamp(16px,2.1vw,20px); line-height:1.45 }
-#firstDay .answers { display:flex; gap:10px }
-#firstDay .answers button { flex:1; background:#2c4054; border:0; padding:9px 12px; border-radius:7px; font-weight:600 }
-#firstDay .answers button:first-child { background:#f0cd91; color:#202938 }
-#firstDay .answers button:disabled { opacity:.55 }
+#firstDay .subtitle, #firstDay .recessTalk {position:absolute}
+#firstDay .subtitle strong {color:var(--dialogue-gold);display:block;font-size:.82em;margin-bottom:.12em}
+#notice.spokenLine {padding-inline:max(12vw,calc(50vw - 390px))}
 #firstDay .beacon { position:absolute; transform:translate(-50%,-50%); text-align:center; font-size:13px; font-weight:600; color:#fff1c7; text-shadow:0 1px 3px #000 }
 #firstDay .beacon i { display:block; margin:0 auto 6px; width:19px; height:22px; background:#ffd377; clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%) }
 #firstDay .beacon span { display:block; padding:3px 8px; border-radius:5px; background:#101927dc; white-space:nowrap }
@@ -57,7 +54,6 @@ html[data-mode="story"] #storyObjective { max-width:min(325px,46vw); text-wrap:p
 @media(max-height:540px) {
  html[data-mode="story"] #storyObjective { font-size:12px; max-width:min(280px,46vw); padding:6px 9px; line-height:1.3 }
  #firstDay .beacon { font-size:11px }
- #firstDay .subtitle, #firstDay .recessTalk { bottom:max(6%,calc(8px + var(--sb))) }
 }
 @media(prefers-reduced-motion:reduce) { .dream::before,.dream .snow { animation:none } }
 html.storyScene #firstDay { pointer-events:auto; touch-action:none }
@@ -75,14 +71,6 @@ html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(151px + v
  html[data-mode="story"][data-screen="game"] #storyObjective { top:calc(121px + var(--st)); max-width:42vw }
 }
 
-/* Keep Misha's face visible while the player considers the two replies. */
-html[data-day-one="queue"] #firstDay .question {
-  place-content:center end;
-  background:linear-gradient(90deg,#050b1706 35%,#050b179b);
-  padding-right:4vw
-}
-html[data-day-one="queue"] #firstDay .question section { width:min(37vw,375px); padding:clamp(12px,2vw,25px) }
-html[data-day-one="queue"] #firstDay .answers button { padding:7px 3px; font-size:clamp(14px,1.7vw,18px) }
 html[data-day-one="alarm"] .phoneAppButton[data-app="alarm"],
 html[data-day-one="alarm"] #phoneAlarmToggle[aria-checked="false"],
 html[data-day-one="phone"] #phoneLauncher,
@@ -90,6 +78,4 @@ html[data-day-one="eat"] #inventoryLauncher {
   outline:3px solid #ffd377; outline-offset:2px; border-radius:9px
 }
 @media (max-height:390px) {
- #firstDay .question section { padding:12px }
- #firstDay .question p { font-size:15px; margin-bottom:12px; line-height:1.3 }
 }

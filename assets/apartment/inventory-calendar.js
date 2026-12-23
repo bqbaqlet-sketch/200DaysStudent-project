@@ -6,7 +6,11 @@ function createPlayerInventory(){
  const pockets=Array(5).fill(null),backpackStorage=Array(15).fill(null);
  const definitions=new Map([
   ['intercomKey',{name:'Домофонный ключ',description:'Открывает дверь четвёртого подъезда.',icon:'key',fixed:true}],
-  ['watch',{name:'Часы',description:'Показывают игровое время.',icon:'watch'}]
+  ['watch',{name:'Часы',description:'Показывают игровое время.',icon:'watch'}],
+  ['school-book',{name:'Тетрадь',description:'Тетрадь в клетку, 24 листа.',icon:'notebook'}],
+  ['class-book',{name:'Тетрадь',description:'Учебная тетрадь от колледжа.',icon:'notebook'}],
+  ['school-pen',{name:'Ручка',description:'Синяя шариковая ручка.',icon:'ballpen'}],
+  ['class-pen',{name:'Ручка',description:'Запасная ручка из кабинета.',icon:'ballpen'}]
  ]);
  let equipped=false,watchWorn=false;
  const carried=()=>equipped?[...pockets,...backpackStorage]:[...pockets];
@@ -33,6 +37,15 @@ function createPlayerInventory(){
   get capacity(){return equipped?20:5;},get backpackEquipped(){return equipped;},
   get storedItems(){return equipped?[]:backpackStorage.filter(Boolean);},
   get backpackContents(){return [...backpackStorage];},
+  packSupply(id){
+   if(!equipped||!['school-book','school-pen','class-book','class-pen'].includes(id))return false;
+   if(id!=='school-book'&&owns(id))return false;
+   const slot=backpackStorage.indexOf(null);
+   if(slot<0)return false;
+   backpackStorage[slot]=id;refresh();
+   dispatchEvent(new CustomEvent('game:item-collected',{detail:{id}}));
+   return true;
+  },
   snapshot(){return {pockets:[...pockets],backpack:[...backpackStorage],equipped,watchWorn};},
   restore(saved){
    for(let i=0;i<pockets.length;i++){const id=saved.pockets?.[i];pockets[i]=definitions.has(id)?id:null;}
