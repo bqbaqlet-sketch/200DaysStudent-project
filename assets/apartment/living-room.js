@@ -72,6 +72,11 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
  const backpack=createApartmentBackpack(scene,root,colliders);
  const sofa=box(scene,p.sofa,-2.89,.48,-2.605,.88,.94,2.46);sofa.visible=false;sofa.name='apartment-sofa-sleep';
  const canSleep=({hour,minuteOfDay})=>hour>=22||minuteOfDay<6*60+55;
+ const nextWake=time=>window.firstDay?.step==='sleep4'
+  ?{day:5,hour:6,minute:0,label:'06:00',tone:null}
+  :['free5','care5'].includes(window.firstDay?.step)&&gamePhone.alarm.wakeTime(time).day===time.day
+   ?{day:time.day+1,hour:7,minute:0,label:'07:00',tone:null}
+   :gamePhone.alarm.wakeTime(time);
  function refreshItems(){for(const item of items)item.root.visible=!playerInventory.owns(item.id);backpack.refresh();}
  function reset(){for(const cabinet of cabinets){cabinet.open=cabinet.target=0;cabinet.hinge.rotation.y=0;}refreshItems();}
  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),position=new THREE.Vector3();
@@ -97,8 +102,8 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
   }
   const time=gameTime.get();
   if(canSleep(time)&&near(sofa)&&ray.intersectObject(sofa).length){
-   const wake=gamePhone.alarm.wakeTime(time);
-   const hint=wake.tone?'Спать до '+wake.label:'Спать 8 часов';
+   const wake=nextWake(time);
+   const hint=window.firstDay?.step==='sleep4'?'Лечь спать':wake.tone?'Спать до '+wake.label:'Спать 8 часов';
    return {id:sofa.name,action:'sleepOnSofa',allowed:true,caption:'Спать',hint:hint+' · E или кнопка'};
   }
   return null;
@@ -108,7 +113,7 @@ function createApartmentLivingRoom(scene,floorScale,p,colliders){
    const time=gameTime.get();
    if(currentLocation!=='apartment'||!canSleep(time)||!near(sofa))return;
    resetInput();closeDoorChoices();gameAudio?.pause();activeWorld.pauseMedia?.();
-   const wake=gamePhone.alarm.wakeTime(time);
+   const wake=nextWake(time);
    window.firstDay.bedtime(()=>{
     gameTime.set(wake.day,wake.hour,wake.minute,{survival:true});
     if(window.playerNeeds?.stopped)return;

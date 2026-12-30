@@ -10,6 +10,8 @@ function createPlayerInventory(){
   ['school-book',{name:'Тетрадь',description:'Тетрадь в клетку, 24 листа.',icon:'notebook'}],
   ['class-book',{name:'Тетрадь',description:'Учебная тетрадь от колледжа.',icon:'notebook'}],
   ['school-pen',{name:'Ручка',description:'Синяя шариковая ручка.',icon:'ballpen'}],
+  ...[['tissues','Салфетки'],['plaster','Пластыри'],['soap','Мыло'],['kit','Дорожная аптечка']].map(([id,name])=>
+    ['pharmacy-'+id,{name,description:'Покупка из аптеки.',icon:'item',useLabel:'Использовать'}]),
   ['class-pen',{name:'Ручка',description:'Запасная ручка из кабинета.',icon:'ballpen'}]
  ]);
  let equipped=false,watchWorn=false;

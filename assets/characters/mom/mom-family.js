@@ -30,18 +30,21 @@ function createMomFamily(){
  function updateSnore(mom){
   const asleep=mom.state?.activity==='sleep'&&mom.state?.settled;
   if(!playable()||currentLocation!=='apartment'||!asleep){stopSnore();return;}
-  if(!snore){snore=new Audio(apartmentMomSnore);snore.loop=true;snore.preload='auto';snore.volume=0;}
+  const illness=!!window.firstDay?.second?.momSick;
+  if(snore&&snore.illness!==illness){stopSnore();snore=null;}
+  if(!snore){snore=new Audio(illness?'assets/story/day-five/friday/snore.mp3':apartmentMomSnore);snore.illness=illness;snore.loop=true;snore.preload='auto';snore.volume=0;}
   const head=mom.model.names.head.getWorldPosition(new THREE.Vector3()),distance=head.distanceTo(C.position),room=activeWorld.roomAt(C.position.x,C.position.z);
   const muffle=room==='Комната'?1:room==='Коридор'?.40:.16;
   const volume=.46/(1+(distance/2.5)**2)*muffle;
   snoreVolume=THREE.MathUtils.lerp(snoreVolume,volume,.17);snore.volume=snoreVolume;snoreWanted=true;startSnore();
  }
  function updateHome(ms,mom){
-  updateSnore(mom);if(!playable()||currentLocation!=='apartment'||playerAvatar?.state.sleeping)return;
+  updateSnore(mom);if(window.firstDay?.second?.momSick||!playable()||currentLocation!=='apartment'||playerAvatar?.state.sleeping)return;
   const minute=minuteAt(ms),slot=minute===440?'breakfast':minute===1125?'dinner':null;
   if(slot&&!daily(ms)[slot]){daily(ms)[slot]=true;speak('meal');}
  }
  function leave(ms,mom){
+  if(window.firstDay?.second?.momSick)return false;
   const gettingUp=mom.state?.events?.wakeEnd!==undefined&&mom.state.elapsed<mom.state.events.wakeEnd;
   if(!playable()||minuteAt(ms)<420||mom.state?.activity==='sleep'||mom.state?.sleeping>.05||gettingUp||daily(ms).farewell)return false;
   daily(ms).farewell=true;return speak('farewell',true);

@@ -124,10 +124,11 @@ module.exports=function continuation({w,d,run,tick,advance,verify,act,finish,go,
  run("gamePhone.show('smartclass')");q('[data-school-tab=grades]').click();
  assert.equal(d.querySelectorAll('.electronicDiary .result').length,3);
  run("gamePhone.close()");advance();verify('sleep4');
- position(-3.64,-4.97,.76,-.63);act('sleepOnSofa');finish();advance();verify('complete');
+ position(-3.64,-4.97,.76,-.63);act('sleepOnSofa');tickUntil('dream5');
  assert.equal(stages().finishedDay4,true);
  assert.equal(run('gameTime.get().day'),5);
- assert.equal(checkpoint().story.step,'complete');load(checkpoint());advance();verify('complete');
+ assert.equal(checkpoint().story.step,'dream5');load(checkpoint());advance();verify('dream5');
  proto.play=play;
  console.log('PASS day 4 bus home, shower, both clothing decisions, no duplicate payment, TIMC, diary, sleep and reload');
+ require('./check-day-five.cjs')({w,d,run,tick,advance,verify,act,finish,go,position,pick,elapse,load,checkpoint});
 };

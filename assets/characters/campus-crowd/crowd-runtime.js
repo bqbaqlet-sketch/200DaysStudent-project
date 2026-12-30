@@ -285,6 +285,10 @@ function installCampusCrowd(world,id){
  container.remove(shadow);
  const conversationDuration=campusCrowdMotion.talk.reduce((total,clip)=>total+clip.duration,1.16);
  function update(clockMs,player,sync=false){
+  if(window.firstDay?.second?.emptyCampus){
+   for(const {root} of actors)root.visible=false;
+   return;
+  }
   const seconds=clockMs/1000,minute=clockMs/REAL_MS_PER_GAME_MINUTE%GAME_DAY_MINUTES;
   for(const actor of actors){
    const {root,seed}=actor;

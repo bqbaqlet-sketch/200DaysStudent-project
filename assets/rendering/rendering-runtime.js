@@ -65,7 +65,7 @@ function createRenderingRecovery(){
   renderer.domElement.addEventListener('webglcontextrestored',()=>{
    if(renderer!==R||!blocked)return;
    restores++;clearTimer();
-   try{renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));paint();}
+   try{resize();paint();}
    catch(error){console.warn('Unable to redraw the restored context',error);schedule();}
   });
  }

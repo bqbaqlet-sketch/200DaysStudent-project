@@ -23,7 +23,7 @@ function createFirstDay() {
   const guide=createDayGuide(layer);
   const {line,wait,sequence,blackout,eyelids}=scene;
   const heading=document.querySelector('#storyObjective span');
-  let second=null,story=null,drop=null,phoneShown=false,waitingForDinner=false;
+  let earlyShop=null,second=null,story=null,drop=null,phoneShown=false,waitingForDinner=false;
   const distance=(x,z)=>Math.hypot(x-C.position.x,z-C.position.z);
   const in108=()=>currentLocation==='college1'&&/108/.test(activeWorld.roomAt(C.position.x,C.position.z,feetY));
   const door108=()=>activeWorld.interactiveClassroomDoors?.find(door=>door.number==='108');
@@ -49,12 +49,12 @@ function createFirstDay() {
     const {mom}=activeWorld, state=mom.state;
     const start=state.action==='sleep'?state.elapsed:0;
     const standing=playerAvatar.model.standingHeight;
-    const prep=state.action==='tv'||(state.action==='sleep'&&!state.settled)?Math.max(0,4.85-start):0;
+    const prep=second?.momSick?0:state.action==='tv'||(state.action==='sleep'&&!state.settled)?Math.max(0,4.85-start):0;
     const mix=THREE.MathUtils.lerp;
     const ease=x=>characterEase(THREE.MathUtils.clamp(x,0,1));
     bedtimeView={position:C.position.clone(),mask:C.layers.mask,yaw,pitch};
     // Sample the regular TV → bedroom routine without advancing the simulation.
-    const moveMom=seconds=>mom.bedtime(start+seconds);
+    const moveMom=seconds=>!second?.momSick&&mom.bedtime(start+seconds);
     const shots=[];
     if(prep>0)shots.push(wait(prep,(t,s)=>{
       moveMom(s);
@@ -82,7 +82,7 @@ function createFirstDay() {
       C.position.set(-2.27-.18*rest,1.59+.25*rest,-4.97-.07*rest);
       actors.lookAt(-4.47,1.14-.46*rest,-4.02-.19*rest);
       blackout(1-ease(s/.42)+ease((s-4.22)/.98));
-    }),{...wait(15,()=>blackout(1)),sound:apartmentMomSnore});
+    }),{...wait(second?.momSick?5:15,()=>blackout(1)),sound:second?.momSick?'assets/story/day-five/friday/snore.mp3':apartmentMomSnore});
     sequence(shots,()=>{
       restoreView();
       wake();
@@ -91,6 +91,8 @@ function createFirstDay() {
 
 
   function reset() {
+    earlyShop?.remove();earlyShop=null;
+    layer.querySelector('.rollView')?.remove();
     restoreView();
     second?.reset();second=null;
     scene.reset();
@@ -133,11 +135,24 @@ function createFirstDay() {
     second.start();
     return story;
   }
+  function fifthDay(){
+    second?.reset();
+    if(story.chapter!==5){
+      gamePhone.alarm.restore({...gamePhone.alarm.snapshot(),enabled:false});
+      Object.assign(story,{chapter:5,completed:false,finishedDay4:true});
+      go('dream5');
+    }
+    document.documentElement.dataset.dayOne=story.step;
+    second=createFifthDay(story,layer,scene,actors,guide,go,interact,in108);
+    second.start();
+    return story;
+  }
   function start(saved) {
     reset();
     layer.hidden=false;
     story={chapter:1,dayOne:true,step:'dream',rodeBus:false,completed:false,...saved};
     updateReputation();
+    if(story.chapter===5)return fifthDay();
     if(story.chapter===4)return fourthDay(story.tone);
     if(story.chapter===3)return thirdDay(story.tone);
     if(story.chapter===2||(story.step==='complete'&&currentLocation==='apartment'&&gameTime.get().day===2))return nextDay();
@@ -362,6 +377,7 @@ function createFirstDay() {
 
   function update() {
     if(!story||story.completed||scene.busy||frontEnd.phase!=='game'||sceneLoading.active)return;
+    if(currentLocation==='college1')attendance108(activeWorld).refresh(in108());
     const step=story.step;
     if(second)return second.update();
     const world=currentLocation, time=performance.now()/1000;
@@ -431,6 +447,9 @@ function createFirstDay() {
     if(currentLocation==='apartment'&&playerInventory.backpackEquipped&&['shelve','unpack','unpack3','unpack4'].includes(story?.step)&&distance(-3.19,-.46)<1.72)
       return interact('putBag','Положить','Оставить рюкзак на полке над телевизором');
     const custom=second?.target();if(custom)return custom;
+    if(pharmacyCounter5())return interact('pharmacy5','Купить','Аптека');
+    if(in108()&&!actors.avatarPose&&distance(23.38,-9.09)<2.15)
+      return interact('readRoll108','Прочитать','Лист посещаемости за учительским стулом');
     if(currentLocation==='apartment'&&activeWorld.roomAt(C.position.x,C.position.z)==='Ванная'&&
        C.position.z<2.35&&C.position.x< -1.85&&(C.position.z<1.95||pitch<-.24)&&Math.cos(yaw)>.05) {
       return interact('shower','Душ','Принять душ');
@@ -442,6 +461,18 @@ function createFirstDay() {
   }
   function handle(target) {
     if(scene.busy)return true;
+    if(target.action==='pharmacy5'&&pharmacyCounter5()&&!story?.care5){
+      const hidden=layer.hidden;
+      layer.hidden=false;
+      earlyShop=shopCounter5({scene,layer,story,reserve:story&&!story.completed?BUS_ROUTE.fare:0},()=>{
+        earlyShop=null;layer.hidden=hidden;playerNeeds.save();
+      });return true;
+    }
+    if(target.action==='readRoll108'){
+      const sheet=attendance108(activeWorld);
+      sheet.refresh(true);
+      showAttendance108(layer,scene,sheet);return true;
+    }
     if(target.action==='shower'){shower();return true;}
     if(target.action==='putBag'){
       playerInventory.unequipBackpack();showNotice('Рюкзак на полке над телевизором.',2300);update();return true;
@@ -512,6 +543,7 @@ function createFirstDay() {
     playerNeeds.save();
   }
   function frame(now) {
+    if(!story&&currentLocation==='college1'&&frontEnd.phase==='game')attendance108(activeWorld).refresh(in108());
     if(second?.frame(now))return true;
     if(scene.busy)return scene.tick(now);
     if(story&&frontEnd.phase==='game'&&gamePhone.opened&&story.step==='phone'&&!phoneShown) {
@@ -542,7 +574,8 @@ function createFirstDay() {
       if(story?.step==='sleep'){nextDay(wake.tone);return true;}
       if(story?.step==='night'){thirdDay(wake.tone);return true;}
       if(story?.step==='sleep3'){fourthDay(wake.tone);return true;}
-      if(story?.step==='sleep4'){story.finishedDay4=true;go('complete');playerNeeds.save();return true;}
+      if(story?.chapter===5)return second.slept();
+      if(story?.step==='sleep4'){fifthDay();return true;}
       return false;
     },
     suspend(){scene.suspend();second?.suspend();}};

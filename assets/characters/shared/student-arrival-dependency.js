@@ -10,6 +10,7 @@ function gateStudentArrivalAfter(routine,predecessor,afterSeconds){
   const reset=day!==currentDay||lastClock===null||clockMs<lastClock,seek=reset||sync||clockMs-lastClock>1500;
   if(reset){dependency.releasedAt=null;dependency.day=currentDay;day=currentDay;}
   lastClock=clockMs;
+  if(predecessor.root.userData.sick108)dependency.releasedAt=dayBase+nominalStart;
   if(dependency.releasedAt===null&&predecessor.state.phase==='seated')dependency.releasedAt=seek?dayBase+nominalStart:clockMs+afterSeconds*1000;
   const waiting=dependency.releasedAt===null||clockMs<dependency.releasedAt;
   update(dayBase+sourceStart+(waiting?-1:clockMs-dependency.releasedAt),player,waiting||seek);

@@ -1,43 +1,77 @@
 const mobileGraphics = (()=>{
- const mobile = navigator.maxTouchPoints>0 && window.matchMedia?.('(pointer: coarse)').matches;
+ const lowMemory = navigator.deviceMemory>0 && navigator.deviceMemory<=4;
+ const mobile = lowMemory || navigator.maxTouchPoints>0 && (window.matchMedia?.('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent));
+ const limited = mobile && (lowMemory || navigator.hardwareConcurrency<=4);
  const frustum = new THREE.Frustum(), projection = new THREE.Matrix4();
  const bounds = new THREE.Box3(), matrix = new THREE.Matrix4(), center = new THREE.Vector3();
  const lights = new WeakMap(), reducedImages = new WeakMap();
  const characterImages = new WeakMap(), textureQueue = [];
+ const staticPaint = new WeakMap(), decoded = new WeakMap();
  let decoding = 0, collegeAssets = false;
  let maximum = mobile ? 1 : 1.5;
  let quality = 1, frameAverage = 0, measuredFrames = 0, lastChange = -Infinity;
 
- function limitAfterLoss(){maximum=1;if(mobile)quality=Math.min(quality,.8);}
+ function limitAfterLoss(){maximum=1;quality=Math.min(quality,.76);}
+
+ // Avoid the temporary array of boxed numbers created by Array.from on an iterator.
+ function bytes(source){
+  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(source);
+  const data=atob(source),out=new Uint8Array(data.length);
+  for(let i=0;i<data.length;i++)out[i]=data.charCodeAt(i);
+  return out;
+ }
+ function scaled(input,divisor){
+  const out=new Float32Array(input.length);
+  for(let i=0;i<input.length;i++)out[i]=input[i]/divisor;
+  return out;
+ }
 
  function pixelRatio(width,height,college=false){
-  const budget = mobile ? (college ? 260000 : 430000) : 2550000;
+  const budget = limited ? (college ? 210000 : 330000) : mobile ? (college ? 260000 : 430000) : 2550000;
   return Math.min(window.devicePixelRatio||1,maximum,Math.sqrt(budget/(width*height)))*quality;
  }
  function buildCollege(builder){
   collegeAssets=mobile;
   try{return builder();}finally{collegeAssets=false;}
  }
+ function pinCanvas(canvas){staticPaint.delete(canvas);return canvas;}
  function paintCanvas(canvas,width,height,draw){
-  const context=canvas.getContext('2d');
+  pinCanvas(canvas);
+  renderCanvas(canvas,width,height,draw);
+ }
+ function renderCanvas(canvas,width,height,draw){
+  // Avoid caching a GPU backing texture twice (Canvas2D + WebGL) on phones.
+  const context=canvas.getContext('2d',mobile?{willReadFrequently:true}:undefined);
   context.save();context.scale(canvas.width/width,canvas.height/height);
   try{draw(context,width,height);}finally{context.restore();}
  }
- function collegeCanvas(width,height,draw){
+ function surface(width,height,draw,areaSide,longSide,canSleep){
   const canvas=document.createElement('canvas');
-  const scale=mobile?Math.min(1,Math.sqrt(512*512/(width*height)),1024/Math.max(width,height)):1;
+  const scale=Math.min(1,areaSide/Math.sqrt(width*height),longSide/Math.max(width,height));
   canvas.width=Math.max(1,Math.floor(width*scale));canvas.height=Math.max(1,Math.floor(height*scale));
-  paintCanvas(canvas,width,height,draw);
+  const start=canSleep?performance.now():0;
+  renderCanvas(canvas,width,height,draw);
+  // Only the college's procedural decorations are reproducible. Never park a
+  // notebook, mirror, board, face, photo atlas, or any other live surface.
+  if(canSleep && canvas.width*canvas.height>=16384 && performance.now()-start<2){
+   staticPaint.set(canvas,{width,height,draw,w:canvas.width,h:canvas.height,parked:false});
+  }
   return canvas;
  }
- function characterTexture(source,compact=collegeAssets){
+ function collegeCanvas(width,height,draw){
+  return surface(width,height,draw,limited?208:mobile?256:640,limited?448:mobile?640:1536,mobile);
+ }
+ function sceneryCanvas(width,height,draw){
+  return surface(width,height,draw,limited?256:mobile?320:1024,mobile?768:2048,false);
+ }
+ function characterTexture(source,compact=collegeAssets,side=compact?(limited?256:384):512){
   const image=new Image(),map=new THREE.Texture(image);
   map.flipY=false;map.anisotropy=4;
-  if(!mobile||!compact){
+  if(!mobile){
    image.onload=()=>{map.needsUpdate=true;};image.src=source;
    return map;
   }
-  const asset={source,image,map,loading:null};
+  const asset={source,image,map,side,loading:null};
   characterImages.set(image,asset);
   void enqueueTexture(asset).catch(()=>{});
   return map;
@@ -50,14 +84,14 @@ const mobileGraphics = (()=>{
   return asset.loading;
  }
  function startTextureDecodes(){
-  while(decoding<2&&textureQueue.length){
+  while(decoding<(limited?1:2)&&textureQueue.length){
    const {asset,resolve,reject}=textureQueue.shift();decoding++;
    decodeTexture(asset).then(resolve,error=>{asset.loading=null;reject(error);}).finally(()=>{
     decoding--;startTextureDecodes();
    });
   }
  }
- async function decodeTexture({source,image,map}){
+ async function decodeTexture({source,image,map,side}){
   // Assign sources only when a decoder is available. Keep the smaller copy for later visits.
   const load=typeof image.decode==='function'?null:new Promise((resolve,reject)=>{
    image.onload=resolve;image.onerror=()=>reject(Error('Cannot load character texture'));
@@ -66,10 +100,10 @@ const mobileGraphics = (()=>{
   try{
    await (load??image.decode());
    const canvas=document.createElement('canvas');
-   const scale=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));
+   const scale=Math.min(1,side/Math.max(image.naturalWidth,image.naturalHeight));
    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+   canvas.getContext('2d',{willReadFrequently:true}).drawImage(image,0,0,canvas.width,canvas.height);
    map.image=canvas;map.anisotropy=2;map.needsUpdate=true;
   }finally{image.onload=image.onerror=null;image.removeAttribute('src');}
  }
@@ -135,7 +169,7 @@ const mobileGraphics = (()=>{
  function assets(scenes){
   const resources={geometries:new Set(),materials:new Set(),textures:new Set(),instances:new Set(),images:new Map()};
   function track(texture){
-   if(!texture?.isTexture)return;
+   if(!texture?.isTexture||resources.textures.has(texture))return;
    resources.textures.add(texture);
    const image=texture.image;
    if(!image||texture.isVideoTexture||texture.isRenderTargetTexture)return;
@@ -158,19 +192,37 @@ const mobileGraphics = (()=>{
   }
   return resources;
  }
- function release(scenes, keep=[]){
+ function release(scenes, keep=[], leaving=false){
   const previous=assets(scenes), retained=assets(keep);
   for(const kind of ['instances','geometries','materials','textures']){
    for(const resource of previous[kind])if(!retained[kind].has(resource))resource.dispose();
   }
+  if(leaving&&mobile){
+   for(const image of previous.images.keys()){
+    const recipe=staticPaint.get(image);
+    if(!recipe||recipe.parked||retained.images.has(image))continue;
+    image.width=1;image.height=1;recipe.parked=true;
+   }
+  }
   R.renderLists?.dispose();
  }
  async function prepareImage(image,textures){
+  const recipe=staticPaint.get(image);
+  if(recipe?.parked){
+   image.width=recipe.w;image.height=recipe.h;
+   renderCanvas(image,recipe.width,recipe.height,recipe.draw);
+   for(const texture of textures)texture.needsUpdate=true;
+   recipe.parked=false;
+  }
   const characterImage=characterImages.get(image);
   if(characterImage){await enqueueTexture(characterImage);return;}
   if(typeof image.decode==='function'){
    if(!image.src)return;
-   await image.decode();
+   if(!image.complete||decoded.get(image)!==image.src){
+    const src=image.src;
+    await image.decode();
+    decoded.set(image,src);
+   }
   }
   for(const texture of textures){
    if(typeof image.decode==='function'&&texture.image===image&&texture.version===0)texture.needsUpdate=true;
@@ -181,7 +233,7 @@ const mobileGraphics = (()=>{
   if(!copy){
    const ratio=512/Math.max(image.width,image.height);copy=document.createElement('canvas');
    copy.width=Math.max(1,Math.round(image.width*ratio));copy.height=Math.max(1,Math.round(image.height*ratio));
-   copy.getContext('2d').drawImage(image,0,0,copy.width,copy.height);
+   copy.getContext('2d',{willReadFrequently:true}).drawImage(image,0,0,copy.width,copy.height);
    reducedImages.set(image,copy);
   }
   for(const texture of textures){
@@ -191,6 +243,6 @@ const mobileGraphics = (()=>{
    texture.image=copy;texture.needsUpdate=true;
   }
  }
- return {mobile,get collegeAssets(){return collegeAssets},pixelRatio,frame,buildCollege,paintCanvas,collegeCanvas,
+ return {mobile,limited,bytes,scaled,pinCanvas,sceneryCanvas,get collegeAssets(){return collegeAssets},pixelRatio,frame,buildCollege,paintCanvas,collegeCanvas,
   characterTexture,partition,prepareView,updateLights,assets,release,prepareImage,limitAfterLoss};
 })();

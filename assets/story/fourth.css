@@ -14,21 +14,21 @@
   font-size:clamp(15px,2vw,22px);font-weight:650;pointer-events:none
 }
 #firstDay .classHint b {display:block;color:#ffe2ac;font-size:.78em;letter-spacing:.09em;margin-bottom:5px}
-html[data-day-one=tools4].storyScene #utilityDock {visibility:visible;z-index:89}
-html[data-day-one=tools4].storyScene #phoneLauncher,
-html[data-day-one=tools4].storyScene #utilityHandle,
-html[data-day-one=tools4] #removeBackpack {display:none!important}
-html[data-day-one=tools4] #inventoryPanel {z-index:90;right:50%;transform:translate(50%,-50%)}
-html[data-day-one=tools4].inventoryOpen .classHint {display:none}
-html[data-day-one=tools4] #inventoryLauncher {outline:2px solid #ffe0a3;box-shadow:0 0 15px #ffbd57b0}
-html[data-day-one=tools4] .inventorySlot[data-take=true] {border-color:#ffdd93;background:#385443}
-html[data-day-one=tools4] .inventorySlot:disabled {opacity:.55;cursor:default}
-html[data-day-one=tools4] #inventoryHelp {line-height:1.42;display:flex;align-items:center;min-height:44px}
-html[data-day-one=tools4] #inventoryHelp button {margin-left:auto}
+html:is([data-day-one=tools4],[data-day-one=tools5]).storyScene #utilityDock {visibility:visible;z-index:89}
+html:is([data-day-one=tools4],[data-day-one=tools5]).storyScene #phoneLauncher,
+html:is([data-day-one=tools4],[data-day-one=tools5]).storyScene #utilityHandle,
+html:is([data-day-one=tools4],[data-day-one=tools5]) #removeBackpack {display:none!important}
+html:is([data-day-one=tools4],[data-day-one=tools5]) #inventoryPanel {z-index:90;right:50%;transform:translate(50%,-50%)}
+html:is([data-day-one=tools4],[data-day-one=tools5]).inventoryOpen .classHint {display:none}
+html:is([data-day-one=tools4],[data-day-one=tools5]) #inventoryLauncher {outline:2px solid #ffe0a3;box-shadow:0 0 15px #ffbd57b0}
+html:is([data-day-one=tools4],[data-day-one=tools5]) .inventorySlot[data-take=true] {border-color:#ffdd93;background:#385443}
+html:is([data-day-one=tools4],[data-day-one=tools5]) .inventorySlot:disabled {opacity:.55;cursor:default}
+html:is([data-day-one=tools4],[data-day-one=tools5]) #inventoryHelp {line-height:1.42;display:flex;align-items:center;min-height:44px}
+html:is([data-day-one=tools4],[data-day-one=tools5]) #inventoryHelp button {margin-left:auto}
 @media(max-height:410px){
-  html[data-day-one=tools4] #inventoryPanel {padding:7px}
-  html[data-day-one=tools4] .backpackEquipment {display:none}
-  html[data-day-one=tools4] #inventoryHelp {margin-top:3px}
+  html:is([data-day-one=tools4],[data-day-one=tools5]) #inventoryPanel {padding:7px}
+  html:is([data-day-one=tools4],[data-day-one=tools5]) .backpackEquipment {display:none}
+  html:is([data-day-one=tools4],[data-day-one=tools5]) #inventoryHelp {margin-top:3px}
 }
 #firstDay .noteProgress {
   position:absolute;top:5%;right:4%;color:#fffdfa;min-width:145px;

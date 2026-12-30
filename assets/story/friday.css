@@ -1,0 +1,88 @@
+@font-face{font-family:FridayHand;src:url("assets/story/day-five/friday/caveat-cyrillic.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0400-052F}
+@font-face{font-family:FridayHand;src:url("assets/story/day-five/friday/caveat-latin.woff2") format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF}
+.copybook5,.packing5,.shopPanel5{
+ position:fixed;inset:0;pointer-events:auto;display:grid;place-items:center;background:#101c25a8;backdrop-filter:blur(5px);
+ color:#203c44;text-shadow:none;line-height:1.3;font:500 clamp(13px,2.55vh,17px) Arial,sans-serif;text-align:left;z-index:4
+}
+:is(.copybook5,.packing5,.shopPanel5) button{cursor:pointer;color:inherit;font:inherit;border:0;background:none;padding:0;touch-action:manipulation}
+:is(.copybook5,.packing5,.shopPanel5) button:focus-visible{outline:3px solid #df9939}
+.paper5,.packing5 article,.shopPanel5 article{
+ box-sizing:border-box;display:flex;flex-direction:column;position:relative;overflow:hidden;border-radius:14px;
+ width:min(790px,89vw);max-height:91dvh;background:#fcfaf2;box-shadow:0 20px 70px #0b151fa1,0 4px #cec8b8,0 7px #efe6d2
+}
+.copybook5.title5 .paper5{width:min(580px,80vw);height:min(335px,80dvh)}
+.paper5{height:min(640px,89dvh);--rule:clamp(30px,5.68vh,44px)}
+:is(.paper5,.packing5,.shopPanel5) header{display:flex;gap:1.2em;align-items:center;padding:.87em 1.5em;letter-spacing:.02em}
+:is(.paper5,.packing5,.shopPanel5) header b{margin-right:auto;font-size:1.1em}
+.paper5 header strong,.packing5 strong{font-weight:700;color:#167267}
+.paper5 time,.paper5 strong{font-variant-numeric:tabular-nums}
+.inkTrack{height:4px;background:#dedfd6}
+.inkTrack i{display:block;background:#158479;height:100%;transition:width .12s}
+.inkSheet{
+ position:relative;overflow:auto;flex:1;--cell:calc(var(--rule) / 2);
+ background:linear-gradient(90deg,transparent 6%,#d97372a8 6%,#d97372a8 calc(6% + 1px),transparent calc(6% + 1px)),
+ linear-gradient(#8db2d453 1px,transparent 1px) 0 0/100% var(--cell),
+ linear-gradient(90deg,#8db2d445 1px,transparent 1px) 0 0/var(--cell) 100%,#fffef7;
+ background-attachment:local;overscroll-behavior:contain;cursor:text;scrollbar-width:thin;
+}
+.inkText{padding:var(--cell) 4% var(--rule) 9%;font:400 calc(var(--rule)*.83)/var(--rule) FridayHand,"Segoe Print",cursive;letter-spacing:0;color:#72859e9e}
+.inkWord{display:inline-block;white-space:nowrap}
+.inkWord i{font:inherit;font-style:normal}
+.inkWord .written{color:#1949a4}
+.inkWord .next{background:#ffca5d63;color:#8a641b;box-shadow:inset 2px 0 #cc882c}
+.inkWord .miss{color:#a43232;background:#fce2d4}
+.paper5 input{position:absolute;opacity:.01;pointer-events:none;left:6%;bottom:4%;width:1px;height:1px;font-size:16px}
+:is(.paper5,.packing5,.shopPanel5) footer{padding:.65em 1.42em;display:flex;align-items:center;justify-content:space-between;color:#48646a;min-height:1.65em}
+.paper5 footer button,.shopPanel5 header button{border-radius:8px;padding:.46em .9em;background:#e5ede9;color:#15594e;font-weight:600}
+html[data-day-one=poll5]:not(.phoneOpen) #utilityDock{visibility:visible}
+html[data-day-one=poll5] #storyObjective{display:none}
+html[data-day-one=poll5] #gamePhonePanel{
+ height:min(90dvh,680px);width:min(345px,48vw);right:5vw;bottom:5dvh
+}
+html[data-day-one=poll5] #phoneContent .phoneSchoolHead,html[data-day-one=poll5] #phoneContent .phoneSchoolTabs{display:none}
+html[data-day-one=poll5] #phoneContent .phonePage{padding:6px}
+html[data-day-one=poll5] .leader5>div{grid-template-columns:repeat(3,1fr)}
+html[data-day-one=poll5] .leader5>div:not(:has(button)){display:block}
+html[data-day-one=poll5] .leader5>h3{font-size:1.08em}
+html[data-day-one=poll5] .leader5>button{min-height:28px}
+html[data-day-one=poll5] .leader5{padding:9px}
+html[data-day-one=poll5] .leader5>b{display:block;position:sticky;top:0;z-index:1;background:#eae7fc;padding:3px 0}
+html[data-day-one=poll5] .leader5 button{padding:5px 0;min-height:clamp(26px,6.4dvh,38px)}
+html[data-day-one=poll5] #phoneContent:has(.leader5) .electronicDiary{background:none!important;border:0;padding:0}
+html[data-day-one=poll5] #inventoryLauncher,html.phoneOpen[data-day-one=poll5] .classHint{display:none}
+.electronicDiary .leader5{border-radius:12px;background:#eae7fc;color:#342b5f;padding:12px;margin-bottom:12px;font:600 13px/1.4 Arial}
+.leader5 h3{margin:0 0 3px}
+.leader5>div{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:9px}
+.leader5>div:not(:has(button)){display:block}
+.electronicDiary .leader5 button{color:#44367d;background:white;border:1px solid #d5cff2;border-radius:8px;padding:8px 2px;font:600 13px Arial;min-height:34px;cursor:pointer}
+.electronicDiary .leader5 button:hover{background:#594ab3;color:white}
+#firstDay .shopPanel5 article header button{color:#11453c;font-weight:700}
+.shopPanel5 header,.packing5 header{background:#115751;color:#f6fcf8}
+.shopPanel5 header small{font-size:1.1em}
+.shopPanel5 main{display:grid;grid-template-columns:repeat(3,1fr);gap:.65em;padding:1em;overflow:auto;background:#eaf2ee}
+.shopPanel5 main button{background:#fff;border-radius:10px;display:flex;gap:1em;align-items:center;padding:1.2em .85em;text-align:left;box-shadow:0 2px 3px #20423913}
+.shopPanel5 main button:hover{box-shadow:inset 0 0 0 2px #268674}
+.shopPanel5 main button:disabled{opacity:.51;cursor:default}
+.shopPanel5 main button span{display:grid;gap:.42em}
+.shopPanel5 main small{color:#546663;font-size:.78em}
+.shopPanel5 main button:first-child small{color:#984429;font-weight:bold}
+.shopPanel5 main strong{color:#197561;font-weight:700}
+.shopPanel5 main i{display:block;flex:none;width:2em;height:3.24em;background:linear-gradient(156deg,#f3f2e7 42%,var(--accent,#419885) 43% 68%,#eaebdc 69%);transform:rotate(-8deg);box-shadow:inset -5px 0 #27372c15,0 5px 5px #1123371c;border-radius:3px}
+.shopPanel5 main button:nth-child(2n){--accent:#dd8c59}
+.shopPanel5 main button:nth-child(3n){--accent:#417caa}
+.packing5 header strong{color:#bcf1d7}
+.packing5 main{display:flex;align-items:stretch;padding:2vh 2vw;background:#e7e1d1;gap:2vw}
+.packing5 main div{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw;flex:1}
+.packing5 main div button{display:grid;place-items:center;position:relative;gap:.7em;padding:1.25em .4em .75em;background:#fffdf4ac;border-radius:10px;touch-action:none;cursor:grab;user-select:none}
+.packing5 main div i{background:linear-gradient(80deg,#b65d33,#eda75c);display:block;width:2.8em;height:3.3em;clip-path:polygon(0 0,100% 0,84% 100%,16% 100%);transform:rotate(-14deg);border-top:4px solid ivory}
+.packing5 main div button:nth-child(2) i{clip-path:none;background:#c39b67;border:1px solid #a17e54;transform:skewY(10deg);box-shadow:inset -1em 0 #ae7e51}
+.packing5 main div button:nth-child(3) i{background:repeating-linear-gradient(#8e8c80 1px,#eeebd9 2px 5px);clip-path:none;border:4px solid #d5cdb7;transform:rotate(11deg)}
+.packing5 main div button:nth-child(4) i{clip-path:polygon(36% 0,64% 0,64% 20%,83% 40%,83% 100%,17% 100%,17% 40%,36% 20%);background:linear-gradient(90deg,#377b6c,#92c3b5,#246b60);border-color:#31685e}
+.packing5 main div button:nth-child(5) i{clip-path:none;background:linear-gradient(70deg,#8b443d,#dc7353);border-radius:18%;border:solid #a2a79e;border-width:4px 0}
+.packing5 main div button:nth-child(6) i{background:#fff;clip-path:polygon(0 12%,50% 0,85% 20%,98% 70%,60% 98%,24% 86%,12% 56%)}
+#firstDay .packing5 .bag5{width:30%;background:#b3b7a7;color:#f8f3df;display:grid;place-items:center;border-radius:16px;position:relative}
+.packing5 .bag5 i{position:absolute;width:73%;height:82%;transform:scaleY(var(--fill));transform-origin:bottom;background:linear-gradient(118deg,#243137,#436068 43%,#15242b 70%,#364e56);border-radius:40% 40% 23% 29% / 60% 65% 21% 30%}
+.packing5 .bag5 i:before{content:"";position:absolute;top:0;width:74%;left:13%;height:21%;background:#101b1d;border-radius:50%;box-shadow:0 0 0 5px #394c4e}
+.packing5 .bag5 b{color:#fff;position:relative;top:10%;padding:.7em .6em}
+.packing5 .bag5:not(:disabled) b{background:#207262;border-radius:8px}
+@media(max-height:420px){.packing5 main div button{padding:.55em .3em}.shopPanel5 main button{padding:.67em}.shopPanel5 main i{width:1.42em;height:2.3em}}

@@ -72,6 +72,32 @@ function createClassPhone(story,advance){
   delay=.6;
  }
  if(Number.isInteger(story.chatStart3))posts.splice(story.chatStart3,posts.length,...discussion());
+ function fridayChat(){
+  if(story.chatStart5==null){
+    story.group=true;story.chatStart5=story.messages=posts.length;delay=.6;
+  }
+  posts.splice(story.chatStart5,posts.length,...[
+    ['Кира','У всех дневник закрыл голосование? Я в последнюю секунду нажала'],
+    ['Саня','Я вообще только фамилии успел прочитать'],
+    ['Маша','Ставлю на Ульяну. Она даже пока болеет расписание раньше всех узнаёт'],
+    ['Ульяна','Так вот почему за утро 34 сообщения 😭'],
+    ['Валя','Если ты староста, первое задание — узнать, когда физра В ЗАЛЕ'],
+    ['Богдан','У меня был другой кандидат'],
+    ['Миша','Я тебя заблокирую'],
+    ['Илья','Кстати по инфе. У кого последняя строчка есть?'],
+    ['Алексей','Границы пересеклись — дальше искать нечего'],
+    ['Дима','А если массив изначально вперемешку?'],
+    ['Ксюша','Тогда сначала сортируй. Она два раза сказала'],
+    ['Борис','У меня за три минуты почерк стал как у врача'],
+    ['Денис','Дайте угадаю, на следующей паре тест'],
+    ['Соня','Давайте хоть до понедельника про тесты забудем'],
+    ['Ева','Я за. И пускай староста напомнит про сменку'],
+    ['Андрей','Мы ещё даже не знаем кто это 😂'],
+    ['Алан','В понедельник Айнура скажет'],
+    ['Влад','Ладно, всем хороших выходных!']
+  ].map(([name,msg])=>[name,name==='Богдан'?'bogdan':'',msg]));
+ }
+ if(story.chatStart5!=null)fridayChat();
  const messages4=()=>[
    ['Айнура','Группа, посмотрела оценки. У всех есть слабые места, а у некоторых совсем плохие баллы. Пожалуйста, исправьте их.'],
    ['Андрей','А конспект ещё можно донести? Я сегодня только дату успел написать.'],
@@ -97,7 +123,7 @@ function createClassPhone(story,advance){
      b.setAttribute('aria-pressed',String(!!i===timc));
      b.onclick=()=>switchChat(content,!!i);
    });
-   chat.querySelector('small').textContent=timc?'19 участников · Айнура, куратор':'18 участников';
+   chat.querySelector('small').textContent=timc?'19 участников · Айнура, куратор':story.chatStart5==null?'18 участников':'19 участников';
    if(timc){
      chat.insertAdjacentHTML('beforeend','<div class="groupEvent">4 сентября · Айнура добавила вас в группу</div>');
      messages4().slice(0,story.timc4).forEach(([name,body],i)=>{
@@ -160,7 +186,9 @@ function createClassPhone(story,advance){
   notice('WhatsApp · Без куратора','Кира добавила вас в группу.','whatsapp');
  }
  function renderPost(i){
-  if(i===story.chatStart3){
+  if(i===story.chatStart5){
+   const day=document.createElement('div');day.className='groupEvent';day.textContent='5 сентября';chat.append(day);
+  }else if(i===story.chatStart3){
    const day=document.createElement('div');day.className='groupEvent';day.textContent='3 сентября';
    chat.append(day);
   }
@@ -177,7 +205,7 @@ function createClassPhone(story,advance){
  }
  function whatsapp(content){
   if(!story.group)return false;
-  if(story.timc4){switchChat(content,true);remaining=0;alert.hidden=true;return true;}
+  if(story.timc4||story.chatStart5!=null){switchChat(content,story.chatStart5==null);remaining=0;alert.hidden=true;return true;}
   content.innerHTML='<div class="secondGroup"><header><b>Без куратора</b><small>18 участников</small></header><div class="groupEvent">Кира добавила вас в группу</div></div>';
   chat=content.firstChild;
   for(let i=0;i<story.messages;i++)renderPost(i);
@@ -193,7 +221,7 @@ function createClassPhone(story,advance){
   alert.hidden=remaining<=0||gamePhone.opened||inventoryUI.opened||document.documentElement.classList.contains('storyScene');
   if(story.messages>=posts.length)return;
   const watching=gamePhone.opened&&gamePhone.app==='whatsapp'&&chat?.isConnected;
-  const tonight=Number.isInteger(story.chatStart3);
+  const tonight=story.chatStart5!=null||Number.isInteger(story.chatStart3);
   if(!tonight&&!watching&&story.messages>=3)return;
   delay-=dt;
   if(delay>0)return;
@@ -209,9 +237,9 @@ function createClassPhone(story,advance){
    renderPost(i);
    if(follow)content.scrollTop=content.scrollHeight;
    if(!tonight&&i>=3&&!story.discussed){story.discussed=true;advance();}
-  }else if(!tonight||(i-story.chatStart3)%5===0)notice('WhatsApp · Без куратора',posts[i][0]+'. '+posts[i][2],'whatsapp');
+  }else if(!tonight||(i-(story.chatStart5??story.chatStart3))%5===0)notice('WhatsApp · Без куратора',posts[i][0]+'. '+posts[i][2],'whatsapp');
   if(tonight&&story.messages===posts.length&&story.openedChat3)advance();
-  if(tonight&&(story.messages===posts.length||(i-story.chatStart3)%4===0))playerNeeds.save();
+  if(tonight&&(story.messages===posts.length||(i-(story.chatStart5??story.chatStart3))%4===0))playerNeeds.save();
  }
  function diary(slot,tab){
   slot.className='electronicDiary';
@@ -239,6 +267,10 @@ function createClassPhone(story,advance){
      (Number.isInteger(score)?'<h4>2 сентября · Информатика</h4><section class="result">Входная работа<strong>'+score+' / 100</strong>Оценка «'+schoolGrade(score)+'»<small>Верно '+story.correct+' из 25 · Екатерина</small></section><section>Каждый верный ответ даёт 4 балла.<small>0–50 · 2 &nbsp; 51–69 · 3<br>70–89 · 4 &nbsp; 90–100 · 5</small></section>':'');
    story.sawGrade=true;advance();
   }else slot.textContent='Оценок пока нет.';
+  if(story.ballot5){
+    renderBallot5(slot,story);
+    if(story.ballot5.released)slot.querySelector('.leader5 b').textContent='Староста · '+story.ballot5.winner;
+  }
  }
- return {tick,invite,evening,news,whatsapp,diary,get caughtUp(){return story.messages>=posts.length;},reset(){alert.remove();chat=null;}};
+ return {tick,invite,evening,fridayChat,news,whatsapp,diary,get caughtUp(){return story.messages>=posts.length;},reset(){alert.remove();chat=null;}};
 }

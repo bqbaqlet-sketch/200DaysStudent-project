@@ -25,11 +25,13 @@ function buildClothingSeller(scene,shop,world){
    let target=0;root.updateWorldMatrix(true,false);
    if(player&&Math.abs(player.feet-stand.y)<.55){point.set(player.x,stand.y+1.6,player.z);root.worldToLocal(point);if(point.z>0&&Math.hypot(point.x,point.z)<3.4)target=THREE.MathUtils.clamp(Math.atan2(point.x,point.z),-.48,.48);}
    attention=seek?target:THREE.MathUtils.lerp(attention,target,1-Math.exp(-Math.min(dt,.1)*4));
-   const hands=[-.201,.201].map(x=>({x,y:shop.counter.height-stand.y+.024,z:.41,flex:.055}));
+   const hands=[-.177,.177].map(x=>({x,y:shop.counter.height-stand.y-.01,z:.42,flex:.06,weight:1}));
    const look=attention*.82+.019*Math.sin(seconds*.37);
    model.pose({height:model.standingHeight,time:seconds,steady:true,lean:0,leanSide:0,
-    torsoTurn:.1*attention,look,headPitch:.028,handTargets:hands});
-   model.names.hips.quaternion.identity();model.names.body.rotation.z=0;model.names.body.rotation.x=.015;
+    torsoTurn:0,look,headPitch:.018,handTargets:hands});
+   model.names.hips.rotation.set(0,0,0);
+   model.names.body.rotation.set(0,0,0);
+   root.updateWorldMatrix(true,true);
    eyes.sample(seconds,look);
    shadow.position.set(stand.x,stand.y+.008,stand.z);Object.assign(state,{phase:'working',elapsed:0,closed:eyes.closed});return;
   }

@@ -38,6 +38,7 @@ function buildKiraRoutine(anchor,chair,crossing,doorX,doorZ,misha){
   const reset=day!==currentDay||lastClock===null||clockMs<lastClock,seek=reset||sync||clockMs-lastClock>1500;
   if(reset){dependency.releasedAt=null;dependency.day=currentDay;day=currentDay;attention=0;}
   const dt=lastClock===null||seek?0:Math.min(.1,(clockMs-lastClock)/1000);lastClock=clockMs;
+  if(misha.root.userData.sick108)dependency.releasedAt=dayBase+nominalStart;
   if(dependency.releasedAt===null&&misha.state.phase==='seated')dependency.releasedAt=seek?dayBase+nominalStart:clockMs+KIRA.afterMishaSeconds*1000;
   const waiting=dependency.releasedAt===null||clockMs<dependency.releasedAt;
   const virtualClock=dayBase+nominalStart+(waiting?-1:clockMs-dependency.releasedAt);

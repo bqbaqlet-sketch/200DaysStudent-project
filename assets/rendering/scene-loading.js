@@ -103,15 +103,19 @@ const sceneLoading = (()=>{
     const destination=locations[task.destination]?.scene;
     if(destination!==activeWorld.scene)activeWorld.bathroomMirror?.dispose();
     const keep=[playerAvatar.root];if(destination)keep.push(destination);
-    mobileGraphics.release([activeWorld.scene,...(frontEnd?.previews||[]).map(view=>view.scene)],keep);
+    mobileGraphics.release([activeWorld.scene,...(frontEnd?.previews||[]).map(view=>view.scene)],keep,destination!==activeWorld.scene);
     if(mobileGraphics.mobile&&destination!==activeWorld.scene)await frame();
     task.changed=task.enter();task.entered=true;
    }else mobileGraphics.release([activeWorld.scene]);
    status.textContent='Загружаем текстуры…';
    const images=[...mobileGraphics.assets([activeWorld.scene,playerAvatar.root]).images];
-   for(let i=0;i<images.length;i+=12){
-    await Promise.all(images.slice(i,i+12).map(([image,textures])=>mobileGraphics.prepareImage(image,textures)));
-    await frame();
+   const batch=mobileGraphics.limited?2:mobileGraphics.mobile?4:12;
+   let yielded=performance.now();
+   for(let i=0;i<images.length;i+=batch){
+    await Promise.all(images.slice(i,i+batch).map(([image,textures])=>mobileGraphics.prepareImage(image,textures)));
+    // Ready textures need no extra animation frame. Yield when actual painting
+    // or image decoding consumed this slice of the frame.
+    if(performance.now()-yielded>10){await frame();yielded=performance.now();}
    }
    status.textContent='Проверяем первый кадр…';
    for(let attempt=0;;attempt++){
@@ -120,7 +124,7 @@ const sceneLoading = (()=>{
     catch(error){
      if(attempt>0)throw error;
      const gl=R.getContext();
-     if(mobileGraphics.mobile&&error.graphicsError===gl.OUT_OF_MEMORY){
+     if(error.graphicsError===gl.OUT_OF_MEMORY){
       status.textContent='Снижаем нагрузку на графику…';
       mobileGraphics.release([activeWorld.scene]);mobileGraphics.limitAfterLoss();resize();
      }else if(!renderingRecovery.blocked&&!gl.isContextLost())throw error;

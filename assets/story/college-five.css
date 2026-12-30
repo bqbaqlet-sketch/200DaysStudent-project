@@ -1,0 +1,32 @@
+#firstDay .lock108{
+ position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at center,#14212bcf,#0a1018f2);backdrop-filter:blur(6px);
+ gap:2vh;pointer-events:auto;text-align:center;color:#fff8e9;user-select:none;touch-action:none
+}
+.lockTitle small{display:block;color:#f4cf92;font:750 clamp(10px,2.2vh,16px) system-ui;letter-spacing:.22em}
+.lockTitle strong{font:700 clamp(22px,5vh,40px)/1.35 system-ui;letter-spacing:-.03em}
+.lock108 svg{height:48vh;width:min(94vw,139.63vh);overflow:hidden;cursor:grab;touch-action:none}
+.lock108 svg:active{cursor:grabbing}
+.lock108 .key108,.lock108 .handle{filter:drop-shadow(0 4px 4px #05101880)}
+.lock108:not([data-phase="0"]) .insertArrow,.lock108:not([data-phase="1"]) .turnArrow{display:none}
+.lock108[data-phase="2"] .handle,.lock108[data-phase="1"] .key108{filter:drop-shadow(0 0 6px #ffe2a5)}
+.lockFooter{display:grid;grid-template-columns:auto 1fr;gap:1.6vh 15px;align-items:center;width:min(70vw,340px)}
+.lockFooter span{font-size:clamp(12px,2.6vh,17px);color:#f3e6cc}
+.lockMeter,#pairProgress{height:5px;border-radius:8px;background:#ffffff2b;overflow:hidden}
+.lockMeter i,#pairProgress i{display:block;height:100%;background:#f9cc83;transform-origin:left;transition:transform .08s}
+#firstDay .lockFooter button{
+ grid-column:1/-1;padding:1.25vh 18px;background:#f7cf91;color:#221d1a;border:none;border-radius:16px;
+ font:750 clamp(16px,3.4vh,22px) system-ui;box-shadow:0 3px 0 #bf8e57;transition:transform .12s
+}
+#firstDay .lockFooter button:active{transform:translateY(2px)}
+#pairProgress{margin-top:8px;height:4px}
+#pairProgress i{transition:transform .34s}
+#firstDay .rollView{
+ position:absolute;inset:0;background:#101b26b8;backdrop-filter:blur(4px);
+ display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:zoom-out
+}
+.rollView canvas{height:min(93vh,103vw);width:auto;box-shadow:0 20px 52px #0005}
+#firstDay .rollView button{
+ position:absolute;top:5vh;right:5vw;border:1px solid #f9e3bf80;border-radius:50%;
+ background:#182635;color:#fff;font-size:26px;width:46px;height:46px
+}

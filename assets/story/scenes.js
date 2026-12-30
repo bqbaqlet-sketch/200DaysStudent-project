@@ -11,7 +11,9 @@ function createDayScenes(layer) {
   let lastTick=0,dreamMusic=null,lastMediaTime=-1,stalled=0,retries=0,deadline=null;
   const upcoming=new Map();
   const automaticPage=()=>pages===marchDream&&pageIndex>=9 || pages===thirdDream&&pageIndex>=pages.length-2 ||
-    pages===fourthDream&&pageIndex===pages.length-1;
+    pages===fourthDream&&pageIndex===pages.length-1 ||
+    pages===fifthDream&&pageIndex>=pages.length-2;
+  const pageDelay=()=>pages===fifthDream?(pageIndex===pages.length-1?3100:1360):1150;
   const source=task=>task.file||'assets/story/day-one/'+String(task.id).padStart(2,'0')+'.mp3';
   function prime(){
     for(const task of tasks.filter(item=>item.id).slice(0,2)){
@@ -144,6 +146,7 @@ function createDayScenes(layer) {
   function dreamPage() {
     clearSound();
     const [title,body,clip]=pages[pageIndex];
+    dream.dataset.punchline=String(pages===fifthDream&&pageIndex===pages.length-1);
     if(clip){retries=stalled=0;lastMediaTime=-1;audio=new Audio(pages===fourthDream?fourthVoice(clip).file:secondVoice(clip).file);audio.onerror=retrySound;play();}
     startMusic();
     const fading=automaticPage();
@@ -155,7 +158,8 @@ function createDayScenes(layer) {
     lastTurn=performance.now();
   }
   function advancePage() {
-    if(dream.hidden||performance.now()-lastTurn<(audio?1050:240))return;
+    const minimum=pages===fifthDream&&automaticPage()?pageDelay():(audio?1050:240);
+    if(dream.hidden||performance.now()-lastTurn<minimum)return;
     if(audio&&!audio.ended&&!unavailable)return;
     if(++pageIndex<pages.length)dreamPage();
     else {
@@ -167,13 +171,14 @@ function createDayScenes(layer) {
   }
   dream.onclick=advancePage;
   function beginDream(done,storyPages=marchDream) {
-    const track=storyPages===fourthDream?'dream-4':storyPages===thirdDream?'dream-3':storyPages===tanyaDream?'dream-2':'dream';
+    const track=storyPages===fifthDream?'dream-5':storyPages===fourthDream?'dream-4':storyPages===thirdDream?'dream-3':storyPages===tanyaDream?'dream-2':'dream';
     dreamMusic=new Audio('assets/story/'+track+'.mp3');
     dreamMusic.volume=0;
     dreamMusic.loop=true;
     pages=storyPages;
     dream.toggleAttribute('data-september',pages!==marchDream);
     dream.dataset.fourth=String(pages===fourthDream);
+    dream.dataset.fifth=String(pages===fifthDream);
     lock();
     pageIndex=0;
     dream.hidden=false;
@@ -222,6 +227,7 @@ function createDayScenes(layer) {
   }
   addEventListener('keydown',event=>{
     if(!root.classList.contains('storyScene'))return;
+    if(current?.typing&&event.target.closest?.('.copybook5 input'))return;
     if(current?.key){event.stopImmediatePropagation();event.preventDefault();current.key(event);return;}
     if(layer.querySelector('#computingPaper:not([hidden])'))return;
     event.stopImmediatePropagation();
@@ -281,7 +287,7 @@ function createDayScenes(layer) {
         const target=ending?gain*characterEase(1-(now-lastTurn)/1000):gain;
         dreamMusic.volume+=(target-dreamMusic.volume)*(1-Math.exp(-delta*(talking?14:4)));
       }
-      if(automaticPage()&&now-lastTurn>1150)advancePage();
+      if(automaticPage()&&now-lastTurn>=pageDelay())advancePage();
       return true;
     }
     if(deadline&&answer){

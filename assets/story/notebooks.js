@@ -7,7 +7,7 @@ function createDesignDesks(world,actors){
   const pupils=[world.student108,world.sanya108,world.alexey108,world.misha108,world.frontStudent108,
     world.kira108,world.ksyusha108,world.sonya108,world.valya108,world.masha108,world.eva108,
     world.boris108,world.andrey108,world.alan108,world.denis108,world.vlad108,world.bogdan108];
-  const lines=[
+  const lines=gameTime.get().day===5?['5 сентября','Информатика','Бинарный поиск','Поиск в упорядоченном','массиве. Ставим левую','и правую границы.','Смотрим середину.','Сравниваем с целью.','Если они равны,','возвращаем индекс.','Если цель меньше,','ищем слева, иначе','справа. Каждый шаг','сокращает область','поиска вдвое.','Границы пересеклись.']:[
     '4 сентября     ·     Дизайн','Основы композиции','и визуальная иерархия',
     'Две секунды на главное.','Что увидит зритель?','1. Иерархия','Если выделено всё,',
     'не выделено ничего.','Порядок элементов','I   Заголовок, логотип,','главная картинка.',
@@ -127,7 +127,7 @@ function createDesignDesks(world,actors){
     draw(0);
     return {desk,pen,folder,writing,friend,player,origin,pupil,draw};
   }
-  const students=pupils.map(book),egor=book(null,17);
+  const students=pupils.filter(p=>!sickStudents108(gameTime.get().day).includes(p.name)).map(book),egor=book(null,17);
   const bogdan=students.find(a=>a.friend);
   function animate(time,k=0,mode='empty',cover=0,turn=0,working=true,playerProgress=0){
     students.forEach((student,i)=>{

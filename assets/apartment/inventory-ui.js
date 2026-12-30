@@ -43,7 +43,7 @@ function createInventoryInterface(){
  function available(){return frontEnd?.phase==='game'&&!document.hidden&&sw>=sh&&!renderingRecovery.blocked;}
  function refresh(){
   const data=playerInventory.slots,equipped=playerInventory.backpackEquipped;
-  const lesson=window.firstDay?.step==='tools4'?firstDay.second.stationery:null;
+  const lesson=['tools4','tools5'].includes(window.firstDay?.step)?firstDay.second.stationery:null;
   if(selected!==null&&(selected>=data.length||!data[selected]))selected=null;
   panel.dataset.capacity=String(data.length);count.textContent=data.filter(Boolean).length+' / '+data.length;
   bagLabel.textContent=!equipped?'Рюкзак дома':window.playerBackpack?.onChair()?'Рюкзак на спинке стула':'Рюкзак надет';

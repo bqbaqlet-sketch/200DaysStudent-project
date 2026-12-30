@@ -1,0 +1,77 @@
+/* Near-dawn light, blurred headlights and their reflection in the windscreen. */
+#firstDay .dream[data-fifth=true]{
+ background:radial-gradient(ellipse at 78% 91%,#bb7965 0%,#ae6d7059 23%,transparent 48%),
+ radial-gradient(ellipse at 6% 56%,#345579,transparent 53%),linear-gradient(171deg,#0c1026,#2c294a 64%,#101323);
+}
+#firstDay .dream[data-fifth=true]::before{
+ inset:0;background:
+ radial-gradient(ellipse 16% 1% at 22% 77%,#fbc2996b,transparent),
+ radial-gradient(ellipse 12% 1% at 18% 80%,#ffc38b4f,transparent),
+ radial-gradient(circle at 22% 77%,#f9ca9a,transparent 1.25%),
+ radial-gradient(circle at 18% 77.4%,#ffd7a5,transparent 1.5%),
+ radial-gradient(circle at 87% 69%,#ffd4abbb,transparent 1.1%),
+ radial-gradient(circle at 79% 67%,#fbab9ab5,transparent 2.2%),
+ radial-gradient(circle at 73% 66%,#fbab9a75,transparent 1.5%);
+ filter:blur(5px);animation:dayBreak 13s ease-in-out infinite alternate;
+}
+#firstDay .dream[data-fifth=true] .page{max-width:min(79vw,34em);text-shadow:0 2px 12px #110e23a3;text-wrap:balance}
+#firstDay .dream[data-fifth=true][data-punchline=true] .page{font:italic clamp(21px,min(4vw,7.6vh),54px)/1.28 Georgia,serif}
+#firstDay .earlyCall{
+ position:absolute;left:50%;top:12%;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(13px,2vw,24px);
+ color:var(--dialogue-ink);text-shadow:0 2px 9px #0009;white-space:nowrap;
+}
+#firstDay .earlyCall img{
+ width:clamp(58px,13vh,102px);aspect-ratio:1;object-fit:cover;border-radius:50%;
+ border:2px solid #f6cf93;box-shadow:0 4px 20px #100b155c;
+}
+#firstDay .earlyCall b{display:block;font:700 clamp(25px,5.7vh,48px)/1.25 system-ui;letter-spacing:-.04em}
+#firstDay .earlyCall small{font:680 clamp(11px,2.3vh,17px)/1.5 system-ui;letter-spacing:.11em;color:var(--dialogue-gold)}
+#firstDay .earlyCall[data-phase=ring] img{animation:callPulse 1.9s ease-out infinite}
+#firstDay .earlyCall i{display:flex;align-items:center;gap:4px;height:36px}
+#firstDay .earlyCall em{height:65%;width:3px;border-radius:6px;background:#ffd899;animation:callMeter .83s ease-in-out infinite alternate}
+#firstDay .earlyCall em:nth-child(2n){height:100%;animation-delay:-.66s}
+#firstDay .earlyCall em:nth-child(3){animation-delay:-.42s}
+#firstDay .earlyCall[data-phase=ended] i{visibility:hidden}
+#firstDay .earlyCall[data-phase=live] small{color:#bff4df}
+#firstDay .earlyCall[data-phase=ended] small{color:#e4dcd0}
+#firstDay .egorThought{
+ position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:min(80vw,635px);
+ font:italic clamp(19px,min(3vw,5.6vh),35px)/1.34 Georgia,serif;text-align:center;text-wrap:balance;
+ color:#fff3db;text-shadow:0 2px 5px #000,0 0 14px #140e0ad9;animation:thoughtIn .42s ease both;
+}
+#firstDay .earlyCall::before{
+ content:"";position:absolute;inset:-16vh -100vw -12vh;background:linear-gradient(#12111ad4,#12152399 50%,transparent);
+ pointer-events:none;z-index:-1
+}
+#firstDay .pickUp .dialoguePrompt{display:none}
+#firstDay .pickUp button::after{
+ content:"";width:22px;height:22px;margin-left:auto;background:currentColor;
+ clip-path:polygon(4% 10%,23% 5%,36% 27%,28% 42%,42% 59%,61% 73%,76% 64%,98% 77%,92% 96%,74% 96%,52% 87%,27% 68%,9% 44%,2% 25%);
+}
+@keyframes callPulse{0%{box-shadow:0 0 0 0 #ffcd8d7a}100%{box-shadow:0 0 0 2.7vh #ffcd8d00}}
+@keyframes callMeter{from{transform:scaleY(.21)}to{transform:scaleY(1)}}
+@keyframes thoughtIn{from{opacity:0}to{opacity:1}}
+.morningFatigue{
+ position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;
+ background:radial-gradient(ellipse at center,transparent 44%,#22192935 78%,#120e1c8a 100%);
+}
+.morningFatigue::before,.morningFatigue::after{
+ content:"";position:absolute;left:-14%;width:128%;height:51%;top:-1px;
+ background:linear-gradient(#100f19f5 30%,#14111ccc 78%,transparent);
+ border-radius:0 0 50% 50%;transform:translateY(-89%);
+ animation:heavyLids 16.2s linear infinite;
+}
+.morningFatigue::after{top:auto;bottom:-1px;rotate:180deg}
+@keyframes heavyLids{
+ 0%,10%,19%,30%,64%,73%,100%{transform:translateY(-89%)}
+ 13%,67%{transform:translateY(-58%)}
+ 14.6%,68.8%{transform:translateY(-14%)}
+ 15.5%,69.5%{transform:translateY(-13%)}
+ 45%,52%{transform:translateY(-85%)}
+ 48%{transform:translateY(-53%)}
+}
+.morningFatigue[hidden],html:not([data-screen=game]) .morningFatigue,html:is(.storyScene,.inventoryOpen) .morningFatigue{display:none}
+@media(prefers-reduced-motion:reduce){
+ #firstDay .dream[data-fifth=true]::before,#firstDay .earlyCall img,#firstDay .earlyCall em,
+ #firstDay .egorThought,.morningFatigue::before,.morningFatigue::after{animation:none}
+}

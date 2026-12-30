@@ -237,6 +237,9 @@ function buildApartmentMom(scene,floorScale,door,television){
   return {sequence,final,access,events};
  }
  const transitions=apartmentMomSchedule.map(({action},i)=>createTransition(apartmentMomSchedule.at(i-1).action,action));
+ const sickSchedule=[{minute:0,action:'sleep'},...[450,600,750,900,1050,1200,1335].flatMap(minute=>[
+   {minute,action:'bathroom'},{minute:minute+16,action:'sleep'}])];
+ const sickTracks=sickSchedule.map(({action},i)=>createTransition(sickSchedule.at(i-1).action,action));
  let lastClock=null,phase=-1,elapsed=0,activity=null,ownsDoor=false;
   const point=new THREE.Vector3(),gripPoint=new THREE.Vector3(),tipPoint=new THREE.Vector3(),remotePosition=new THREE.Vector3(),remoteRotation=new THREE.Quaternion(),aimMatrix=new THREE.Matrix4(),tvPosition=new THREE.Vector3();
   let snapshot=null;
@@ -245,9 +248,11 @@ function buildApartmentMom(scene,floorScale,door,television){
   clockMs=window.firstDay?.second?.momTime(clockMs)??clockMs;
   const dayMs=GAME_DAY_MINUTES*REAL_MS_PER_GAME_MINUTE,day=Math.floor(clockMs/dayMs),local=clockMs%dayMs;
   const minute=local/REAL_MS_PER_GAME_MINUTE;
-  let index=apartmentMomSchedule.length-1;
-  while(minute<apartmentMomSchedule[index].minute)index--;
-  const slot=apartmentMomSchedule[index],track=transitions[index],id=day*apartmentMomSchedule.length+index;
+  const sick=window.firstDay?.second?.momSick;
+  const schedule=sick?sickSchedule:apartmentMomSchedule;
+  let index=schedule.length-1;
+  while(minute<schedule[index].minute)index--;
+  const slot=schedule[index],track=(sick?sickTracks:transitions)[index],id=(sick?-1:1)*(1+day*schedule.length+index);
   const scheduled=(local-slot.minute*REAL_MS_PER_GAME_MINUTE)/1000;
   const seek=sync||lastClock===null||clockMs<lastClock||clockMs-lastClock>1500;
   const delta=lastClock===null?0:Math.max(0,clockMs-lastClock)/1000;
@@ -282,7 +287,7 @@ function buildApartmentMom(scene,floorScale,door,television){
   root.rotation.set(sample.pitch??0,sample.yaw,0,'YXZ');
   shadow.visible=activity!=='sleep';shadow.position.set(sample.x,.009,sample.z);
    let handTargets,spoonGrip=null,headPitch=sample.headPitch??0,look=sample.look??0,torsoTurn=sample.torsoTurn??0,leanSide=sample.leanSide??0;
-  const previous=apartmentMomSchedule.at(index-1).action;
+  const previous=schedule.at(index-1).action;
   const held=slot.action==='tv'?next>=events.pickupAt:previous==='tv'&&next<events.putDownAt;
   const aiming=sample.aimRemote??0,pressing=sample.pressRemote??0;
    const focusTV=slot.action==='tv'&&next>=events.powerOnAt||previous==='tv'&&next<events.powerOffAt;
@@ -344,7 +349,7 @@ function buildApartmentMom(scene,floorScale,door,television){
    if(sample.footLock){const k=ease(sample.sitting??0),feet=sofaFeet.map((point,i)=>point.map((v,j)=>mix(v,seatedFeet[i][j],k)));applyApartmentMomFeet(model,anchor,feet,stations.sofa.yaw)}
    if(remoteWeight)props.remote.orientHand(root,remoteWeight);
    orientMomSleepingHands(model,activity==='sleep'?1:ease(((sample.bedRest??0)-.55)/.45));
-   eyes.sample(time,sleeping);
+   eyes.sample(time,window.firstDay?.step==='request5'?0:sleeping);
   if(spoonGrip){
    const hand=model.names.handR;
    hand.updateWorldMatrix(true,false);

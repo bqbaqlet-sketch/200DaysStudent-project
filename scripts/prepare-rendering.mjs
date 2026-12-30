@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {optimizeLoaders} from './lib/optimize-loaders.mjs';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const file=path.join(root,fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.html')));
@@ -37,6 +38,7 @@ if(runtime.includes(old)){runtime=runtime.replace(old,updated);fs.writeFileSync(
 if(!runtime.includes(updated))throw Error('Player renderer hook missing');
 if(html.includes(old.replace(/\n/g,nl)))html=html.replace(old.replace(/\n/g,nl),updated.replace(/\n/g,nl));
 if(!html.includes(updated.replace(/\n/g,nl)))throw Error('Embedded player hook missing');
+html=optimizeLoaders(html);
 new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 fs.writeFileSync(file,html);
 console.log('Updated rendering recovery without resetting game state.');

@@ -128,6 +128,7 @@ function createPlayerNeeds(){
 
  function validStory(story){
   if(!story)return false;
+  if(story.chapter===5)return Object.hasOwn(dayFiveGoals,story.step);
   if(story.chapter===4)return Object.hasOwn(dayFourGoals,story.step);
   if(story.chapter===3)return Object.hasOwn(dayThreeGoals,story.step);
   if(story.chapter===2)return Object.hasOwn(dayTwoGoals,story.step);
