@@ -5,11 +5,11 @@ const {createHash}=require('node:crypto');
 const root=path.resolve(__dirname,'..');
 const engineURL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 
-function buildGame(dest,{offline=false,three}={}){
+function buildGame(dest,{offline=false,three,pages=false}={}){
  const filename=fs.readdirSync(root).find(name=>name!=='index.html'&&name.endsWith('.html'));
  const source=fs.readFileSync(path.join(root,filename),'utf8');
  if(!source.includes(engineURL)||source.split('<script>').length!==2)throw Error('Game entry point changed');
- if(path.resolve(dest)===root)throw Error('Build to a separate folder');
+ if(!pages&&path.resolve(dest)===root)throw Error('Build to a separate folder');
  fs.mkdirSync(path.join(dest,'assets/packed'),{recursive:true});
  function emit(data,ext){
   const id=createHash('sha256').update(data).digest('hex').slice(0,20);
@@ -58,6 +58,18 @@ function buildGame(dest,{offline=false,three}={}){
  if(!count||body.length>source.length/2)throw Error('Missing asset blocks');
  new vm.Script(body.match(/<script>([\s\S]*?)<\/script>/)[1]);
  let html=body.replace('<script>',()=>scripts.join('\n')+'\n<script>');
+ if(pages){
+  // GitHub Pages publishes main at the repo root. Keep the editable HTML
+  // and the original relative paths used by the story, phone and audio.
+  const output=path.join(dest,'assets/packed');
+  if(!three||!html.includes('<head>'))throw Error('Missing player or document head');
+  const engine=emit(fs.readFileSync(path.join(three,'build/three.min.js')),'js');
+  fs.copyFileSync(path.join(three,'LICENSE'),path.join(output,'three.LICENSE.txt'));
+  html=html.replace(engineURL,engine).replace('<head>','<head><base href="../../">');
+  fs.writeFileSync(path.join(output,'play.html'),html);
+  console.log('Pages build:',output,'HTML bytes:',Buffer.byteLength(html));
+  return;
+ }
  if(three){
   fs.mkdirSync(path.join(dest,'vendor'),{recursive:true});
   fs.copyFileSync(path.join(three,'build/three.min.js'),path.join(dest,'vendor/three.min.js'));
@@ -79,4 +91,7 @@ function buildGame(dest,{offline=false,three}={}){
  console.log('Build:',dest,'HTML bytes:',Buffer.byteLength(html),'data blocks:',count,'scripts:',scripts.length);
 }
 module.exports={buildGame};
-if(require.main===module)buildGame(path.join(root,'dist'),{three:path.dirname(require.resolve('three/package.json'))});
+if(require.main===module){
+ const pages=process.argv.includes('--pages');
+ buildGame(pages?root:path.join(root,'dist'),{pages,three:path.dirname(require.resolve('three/package.json'))});
+}

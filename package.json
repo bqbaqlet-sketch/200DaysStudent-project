@@ -12,6 +12,7 @@
     "prepare:rendering": "node scripts/prepare-rendering.mjs",
     "profile:transitions": "node .preview/profile-transitions.cjs",
     "build:web": "node scripts/build-web.cjs",
+    "build:pages": "node scripts/build-web.cjs --pages",
     "preview:web": "node scripts/serve.cjs --dist",
     "test:rendering": "node .preview/check-rendering-recovery.cjs",
     "test:loading": "node .preview/check-scene-loading.cjs",
